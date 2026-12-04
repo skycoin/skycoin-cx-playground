@@ -168,3 +168,37 @@ killed and the reply ends with `Timed out.`
 
 The Dockerfile predates the move to skycoin-cx and has not been rebuilt. It
 needs skycoin-cx to be published, or both repositories in the build context.
+
+## Dependency graph
+
+Made with [goda](https://github.com/loov/goda):
+
+```
+go run github.com/loov/goda@latest graph github.com/skycoin/skycoin-cx-playground/... | dot -Tsvg -o docs/skycoin-cx-playground-goda-graph.svg
+```
+
+![Dependency Graph](docs/skycoin-cx-playground-goda-graph.svg "github.com/skycoin/skycoin-cx-playground Dependency Graph")
+
+## Lines of code
+
+Made with [gocloc](https://github.com/hhatto/gocloc) (excludes `vendor/`, `node_modules/`, `.git/`):
+
+```
+gocloc --not-match-d='(vendor|node_modules|\.git)' .
+```
+
+```
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+Go                              13            198            147           2367
+Plain Text                      80             11              0           1056
+JavaScript                       2             17             19            160
+Markdown                         2             36              0            149
+HTML                             2              0              0             53
+Bourne Shell                     1              2             12             48
+Makefile                         1              7              0             30
+-------------------------------------------------------------------------------
+TOTAL                          101            271            178           3863
+-------------------------------------------------------------------------------
+```
