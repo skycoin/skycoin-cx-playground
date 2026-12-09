@@ -5,13 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/prashantv/gostub"
 )
 
-func TestGetExampleFileList(t *testing.T) {
+func TestFunctionalGetExampleFileList(t *testing.T) {
 	req, err := http.NewRequest("GET", "/", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -35,11 +36,7 @@ func TestGetExampleFileList(t *testing.T) {
 	}
 }
 
-func TestGetExampleFileContent(t *testing.T) {
-	type args struct {
-		w http.ResponseWriter
-		r *http.Request
-	}
+func TestFunctionalGetExampleFileContent(t *testing.T) {
 	mockSuccesBody := `{"examplename": "test.cx"}`
 	req, err := http.NewRequest("POST", "/", strings.NewReader(mockSuccesBody))
 	if err != nil {
@@ -68,14 +65,14 @@ func TestGetExampleFileContent(t *testing.T) {
 
 }
 
-func TestRunProgram(t *testing.T) {
+func TestIntegrationRunProgram(t *testing.T) {
 	mockSuccesRequest := `package main; import "sys/string";
 
 	func main() {
 		string.PrintLine("Hello, World!");
 	}
 	`
-	mockSuccesResponse := `Hello, World!`
+	mockSuccesResponse := "Hello, World!"
 	data, _ := json.Marshal(&SourceCode{
 		Code: mockSuccesRequest,
 	})
@@ -94,9 +91,18 @@ func TestRunProgram(t *testing.T) {
 		t.Errorf("handler returned wrong status code: got %v want %v",
 			status, http.StatusOK)
 	}
-	if !(rr.Body.String() != mockSuccesResponse) {
+	if !strings.HasPrefix(rr.Body.String(), mockSuccesResponse+"\n") {
 		t.Errorf("handler returned wrong Body: got:%v want:%v",
 			rr.Body.String(),
 			mockSuccesResponse)
 	}
+}
+
+// TestMain serves the child process that RunProgram starts, which is this
+// test binary run with ChildEvalArg.
+func TestMain(m *testing.M) {
+	if code, ok := RunChild(os.Args); ok {
+		os.Exit(code)
+	}
+	os.Exit(m.Run())
 }
