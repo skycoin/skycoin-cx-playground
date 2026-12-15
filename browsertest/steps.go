@@ -86,6 +86,8 @@ func (r *stepRunner) stepRun(line string) error {
 		return os.WriteFile(r.resultPath(args[0]+".txt"), []byte(text+"\n"), 0o644)
 	case "click":
 		return r.stepClick(rest)
+	case "click-at", "drag":
+		return r.stepPointer(verb, args)
 	case "key":
 		for _, k := range args {
 			if err := r.keyPress(k); err != nil {
@@ -194,6 +196,57 @@ func (r *stepRunner) stepClick(selector string) error {
 	return nil
 }
 
+// stepPointer runs click-at SELECTOR X Y, a click at X, Y from the top left
+// of the element, or drag SELECTOR X1 Y1 X2 Y2, a press at X1, Y1, moves
+// to X2, Y2 and a release there.
+func (r *stepRunner) stepPointer(verb string, args []string) error {
+	want := 3
+	if verb == "drag" {
+		want = 5
+	}
+	if len(args) != want {
+		return fmt.Errorf("want %s SELECTOR and %d coordinates", verb, want-1)
+	}
+	var numbers []float64
+	for _, a := range args[1:] {
+		n, err := strconv.ParseFloat(a, 64)
+		if err != nil {
+			return err
+		}
+		numbers = append(numbers, n)
+	}
+	var origin struct{ X, Y float64 }
+	err := r.conn.cdpEvaluate(r.ctx, fmt.Sprintf(`(() => { const b = document.querySelector(%s).getBoundingClientRect();
+		return {X: b.left, Y: b.top}; })()`, jsString(args[0])), &origin)
+	if err != nil {
+		return err
+	}
+	mouse := func(kind string, x, y float64) error {
+		return r.conn.cdpCall(r.ctx, "Input.dispatchMouseEvent", map[string]any{
+			"type": kind, "x": origin.X + x, "y": origin.Y + y, "button": "left", "clickCount": 1,
+		}, nil)
+	}
+	x1, y1 := numbers[0], numbers[1]
+	x2, y2 := x1, y1
+	if verb == "drag" {
+		x2, y2 = numbers[2], numbers[3]
+	}
+	if err := mouse("mouseMoved", x1, y1); err != nil {
+		return err
+	}
+	if err := mouse("mousePressed", x1, y1); err != nil {
+		return err
+	}
+	for i := 1; verb == "drag" && i <= 8; i++ {
+		f := float64(i) / 8
+		if err := mouse("mouseMoved", x1+(x2-x1)*f, y1+(y2-y1)*f); err != nil {
+			return err
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	return mouse("mouseReleased", x2, y2)
+}
+
 type keyDefinition struct {
 	key, code, text string
 	virtualCode     int
@@ -251,6 +304,37 @@ func (r *stepRunner) keyEvents(ev map[string]any) error {
 	return r.conn.cdpCall(r.ctx, "Input.dispatchKeyEvent", up, nil)
 }
 
+// characterPunctuationCodes maps a punctuation character of a US keyboard
+// to the code of its key and whether it takes shift.
+var characterPunctuationCodes = map[rune]struct {
+	code  string
+	shift bool
+}{
+	'\'': {"Quote", false}, '"': {"Quote", true}, ',': {"Comma", false}, '<': {"Comma", true},
+	'-': {"Minus", false}, '_': {"Minus", true}, '.': {"Period", false}, '>': {"Period", true},
+	'/': {"Slash", false}, '?': {"Slash", true}, ';': {"Semicolon", false}, ':': {"Semicolon", true},
+	'=': {"Equal", false}, '+': {"Equal", true}, '[': {"BracketLeft", false}, '{': {"BracketLeft", true},
+	']': {"BracketRight", false}, '}': {"BracketRight", true}, '\\': {"Backslash", false}, '|': {"Backslash", true},
+	'`': {"Backquote", false}, '~': {"Backquote", true}, ' ': {"Space", false},
+}
+
+// characterCode returns the KeyboardEvent code of the key that types c on a
+// US keyboard, which a canvas program reads, and whether shift is held.
+func characterCode(c rune) (string, bool) {
+	switch {
+	case c >= 'a' && c <= 'z':
+		return "Key" + strings.ToUpper(string(c)), false
+	case c >= 'A' && c <= 'Z':
+		return "Key" + string(c), true
+	case c >= '0' && c <= '9':
+		return "Digit" + string(c), false
+	}
+	if p, ok := characterPunctuationCodes[c]; ok {
+		return p.code, p.shift
+	}
+	return "", false
+}
+
 // typeText sends one key event per character, ENTER for a newline and TAB
 // for a tab.
 func (r *stepRunner) typeText(text string) error {
@@ -265,7 +349,14 @@ func (r *stepRunner) typeText(text string) error {
 			continue
 		default:
 			s := string(c)
-			err = r.keyEvents(map[string]any{"key": s, "text": s, "unmodifiedText": s})
+			ev := map[string]any{"key": s, "text": s, "unmodifiedText": s}
+			if code, shift := characterCode(c); code != "" {
+				ev["code"] = code
+				if shift {
+					ev["modifiers"] = 8
+				}
+			}
+			err = r.keyEvents(ev)
 		}
 		if err != nil {
 			return err

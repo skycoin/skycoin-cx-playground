@@ -1,0 +1,4 @@
+- bounce a link through four relays in TRACE
+- beat the trace with DROP before it reaches HOME
+- paint something in BevelDesk Sketch
+- write a note: write note.txt hello

@@ -1,0 +1,2 @@
+contains log.txt boot 1024 768
+contains log.txt desktop ready

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEEPLINE, a desktop written in CX</title>
+<script src="coi-register.js"></script>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #02060e; color: #5fd8ff; font: 13px/1.5 ui-monospace, monospace; }
+#cxfx-canvas { position: absolute; inset: 0; display: block; outline: none; cursor: default; }
+#loader { position: absolute; left: 2em; top: 2em; white-space: pre; }
+#loader a { color: #9fe8ff; }
+#log { display: none; }
+</style>
+</head>
+<body>
+<canvas id="cxfx-canvas"></canvas>
+<pre id="loader">DEEPLINE
+loading cx.wasm and compiling the desktop, a CX program...</pre>
+<pre id="log"></pre>
+<script src="jsfs.js"></script>
+<script src="wasm_exec.js"></script>
+<script src="fsbridge.js"></script>
+<script src="proc.js"></script>
+<script src="js/os.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+00:00:00 boot DEEPLINE 1.0
+00:00:01 compositor up, 1 surface per window
+00:00:01 netmap loaded, 15 relays
+00:00:02 session cx@deepline opened

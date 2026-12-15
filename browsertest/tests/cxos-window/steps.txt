@@ -1,0 +1,22 @@
+# A click on the TERM icon opens its window, a drag of its title bar moves
+# it, its close box closes it, and the keyboard opens VAULT from the deck
+# and closes it with escape.
+open /os.html
+wait-text #log desktop ready
+click-at #cxfx-canvas 64 70
+wait-text #log open term
+drag #cxfx-canvas 250 74 450 174
+wait-text #log move term 350 164
+wait 1000
+screenshot moved
+click-at #cxfx-canvas 948 176
+wait-text #log close term
+type `
+wait-text #log deck open
+key ArrowDown ArrowDown Enter
+wait-text #log open vault
+wait 1000
+screenshot vault
+key Escape
+wait-text #log close vault
+eval-save log document.getElementById("log").textContent

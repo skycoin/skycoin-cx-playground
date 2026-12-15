@@ -1,0 +1,10 @@
+# The DEEPLINE desktop, a CX program in examples/cxos, compiles in the
+# page, shows its boot screen and reaches the desktop on the canvas.
+open /os.html
+wait-text #log boot 1024 768
+wait 1500
+screenshot boot
+wait-text #log desktop ready
+wait 2000
+screenshot desktop
+eval-save log document.getElementById("log").textContent

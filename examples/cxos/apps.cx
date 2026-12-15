@@ -1,0 +1,695 @@
+package main
+
+import "sys/os"
+import "sys/string"
+
+// CX has no function values, so the window manager reaches each app
+// through these switches on the app number.
+
+func appsSetup() {
+	termSetup()
+	traceSetup()
+	sketchSetup()
+}
+
+func appOpened(app i32) {
+	global vaultPath
+	if app == AppVault {
+		vaultOpen(vaultPath)
+	} else if app == AppBevel {
+		bevelOpened()
+	}
+}
+
+// appsTick runs once a frame and marks the windows that animate dirty.
+func appsTick() {
+	global windows, timeNow, pulseRenderTime
+	if windows[AppPulse].open && timeNow - pulseRenderTime > 1.0D {
+		pulseRenderTime = timeNow
+		windows[AppPulse].dirty = true
+	}
+	traceTick()
+	bevelTick()
+}
+
+// appRender draws the content of an app below the title of its window.
+func appRender(app i32, win Window) {
+	if app == AppTerm {
+		termRender(win)
+	} else if app == AppVault {
+		vaultRender(win)
+	} else if app == AppPulse {
+		pulseRender(win)
+	} else if app == AppTrace {
+		traceRender(win)
+	} else if app == AppBevel {
+		bevelRender(win)
+	} else if app == AppAbout {
+		aboutRender(win)
+	} else if app == AppJotter {
+		jotterRender(win)
+	} else if app == AppSketch {
+		sketchRender(win)
+	} else if app == AppMachine {
+		machineRender(win)
+	}
+}
+
+// appOverlay draws what moves every frame over the surface of a window.
+func appOverlay(app i32, win Window) {
+	if app == AppTerm {
+		termOverlay(win)
+	} else if app == AppTrace {
+		traceOverlay(win)
+	}
+}
+
+// appPress gets a press at x, y of the content of a window.
+func appPress(app i32, win Window, x i32, y i32) {
+	if app == AppVault {
+		vaultPress(win, x, y)
+	} else if app == AppTrace {
+		tracePress(win, x, y)
+	} else if app == AppBevel {
+		bevelPress(win, x, y)
+	} else if app == AppAbout {
+		aboutPress(x, y)
+	}
+}
+
+func appRelease() {
+	sketchRelease()
+}
+
+func appDrag(x i32, y i32) {
+	sketchDrag(x, y)
+}
+
+func appKey(app i32, key i32, mods i32) {
+	if app == AppTerm {
+		termKey(key, mods)
+	} else if app == AppVault {
+		vaultKey(key)
+	} else if app == AppTrace {
+		traceKey(key)
+	} else if app == AppBevel {
+		bevelKey(key, mods)
+	}
+}
+
+// appByName returns the app a name or a prefix of it names, or -1.
+func appByName(name str) (app i32) {
+	global windows
+	app = -1
+	if string.ByteLength(name) == 0 {
+		return
+	}
+	for i := 0; i < AppJotter; i++ {
+		if string.ByteIndexOfFirstSubstring(windows[i].name, name) == 0 {
+			app = i
+			return
+		}
+	}
+}
+
+// linesSplit splits text at its new lines.
+func linesSplit(text str) (lines []str) {
+	var rest str = text
+	var at i32 = string.ByteIndexOfFirstSubstring(rest, "\n")
+	for at >= 0 {
+		lines = append(lines, string.SubstringByByteRange(rest, 0, at))
+		rest = string.SubstringByByteRange(rest, at + 1, string.ByteLength(rest))
+		at = string.ByteIndexOfFirstSubstring(rest, "\n")
+	}
+	if string.ByteLength(rest) > 0 {
+		lines = append(lines, rest)
+	}
+}
+
+func textEndsWith(s str, suffix str) (ends bool) {
+	var n i32 = string.ByteLength(s)
+	var m i32 = string.ByteLength(suffix)
+	ends = n >= m && string.EqualityByByteValue(string.SubstringByByteRange(s, n - m, n), suffix)
+}
+
+// pathJoin resolves name against the folder dir. "" is the home folder,
+// the root of what the program sees.
+func pathJoin(dir str, name str) (path str) {
+	if string.ByteLength(name) == 0 || string.EqualityByByteValue(name, ".") {
+		path = dir
+	} else if string.EqualityByByteValue(name, "~") || string.EqualityByByteValue(name, "/") {
+		path = ""
+	} else if string.EqualityByByteValue(name, "..") {
+		var at i32 = string.ByteIndexOfLastSubstring(dir, "/")
+		if at < 0 {
+			path = ""
+		} else {
+			path = string.SubstringByByteRange(dir, 0, at)
+		}
+	} else if string.ByteLength(dir) == 0 {
+		path = name
+	} else {
+		path = sprintf("%s/%s", dir, name)
+	}
+	if textEndsWith(path, "/") {
+		path = string.SubstringByByteRange(path, 0, string.ByteLength(path) - 1)
+	}
+}
+
+func pathForSystem(path str) (p str) {
+	p = path
+	if string.ByteLength(path) == 0 {
+		p = "."
+	}
+}
+
+// TERM, the console.
+
+var termLines []str
+var termKinds []i32
+var termInput str
+var termCwd str
+
+const TermText = 0
+const TermEcho = 1
+const TermError = 2
+const TermAccent = 3
+
+func termSetup() {
+	termPrint("DEEPLINE term. type help for the commands.", TermAccent)
+	termPrint("", TermText)
+}
+
+func termPrint(s str, kind i32) {
+	global termLines, termKinds, windows
+	var columns i32 = (windows[AppTerm].w - 16) / 12
+	var rest str = s
+	for string.ByteLength(rest) > columns {
+		termLines = append(termLines, string.SubstringByByteRange(rest, 0, columns))
+		termKinds = append(termKinds, kind)
+		rest = string.SubstringByByteRange(rest, columns, string.ByteLength(rest))
+	}
+	termLines = append(termLines, rest)
+	termKinds = append(termKinds, kind)
+	if len(termLines) > 300 {
+		var keepLines []str
+		var keepKinds []i32
+		for i := len(termLines) - 200; i < len(termLines); i++ {
+			keepLines = append(keepLines, termLines[i])
+			keepKinds = append(keepKinds, termKinds[i])
+		}
+		termLines = keepLines
+		termKinds = keepKinds
+	}
+	windowDirty(AppTerm)
+}
+
+func termPrompt() (s str) {
+	global termCwd
+	if string.ByteLength(termCwd) == 0 {
+		s = "cx@deepline:~$ "
+	} else {
+		s = sprintf("cx@deepline:~/%s$ ", termCwd)
+	}
+}
+
+func termRows(win Window) (rows i32) {
+	rows = (win.h - TitleHeight - 12) / 16
+}
+
+// termInputShown is the prompt and the input as the last row shows them,
+// cut from the left to fit.
+func termInputShown(win Window) (s str) {
+	global termInput
+	var columns i32 = (win.w - 16) / 12 - 1
+	s = sprintf("%s%s", termPrompt(), termInput)
+	var n i32 = string.ByteLength(s)
+	if n > columns {
+		s = string.SubstringByByteRange(s, n - columns, n)
+	}
+}
+
+func termRender(win Window) {
+	global termLines, termKinds
+	var rows i32 = termRows(win)
+	var first i32 = len(termLines) - (rows - 1)
+	if first < 0 {
+		first = 0
+	}
+	var y f32 = 30.0
+	for i := first; i < len(termLines); i++ {
+		var kind i32 = termKinds[i]
+		if kind == TermEcho {
+			colorSet(0.45, 0.75, 1.0, 1.0)
+		} else if kind == TermError {
+			colorSet(1.0, 0.4, 0.5, 1.0)
+		} else if kind == TermAccent {
+			colorSet(0.4, 1.0, 0.8, 1.0)
+		} else {
+			colorSet(0.65, 0.9, 1.0, 1.0)
+		}
+		textDraw(termLines[i], 8.0, y, 2.0)
+		y = y + 16.0
+	}
+	colorSet(0.45, 0.75, 1.0, 1.0)
+	textDraw(termInputShown(win), 8.0, y, 2.0)
+}
+
+// termOverlay draws the blinking cursor.
+func termOverlay(win Window) {
+	global termLines, timeNow
+	if windowFocused(DeskMain) != AppTerm || f64.i32(timeNow * 2.0D) % 2 == 1 {
+		return
+	}
+	var rows i32 = termRows(win)
+	var row i32 = len(termLines)
+	if row > rows - 1 {
+		row = rows - 1
+	}
+	var x i32 = win.x + 8 + string.ByteLength(termInputShown(win)) * 12
+	colorSet(0.4, 0.9, 1.0, 0.85)
+	rectFillI(x, win.y + 30 + row * 16, 10, 15)
+}
+
+func termKey(key i32, mods i32) {
+	global termInput
+	var n i32 = string.ByteLength(termInput)
+	if key == 257 {
+		var line str = termInput
+		termPrint(sprintf("%s%s", termPrompt(), line), TermEcho)
+		termInput = ""
+		termRun(string.TrimSurroundingWhitespace(line))
+		windowDirty(AppTerm)
+		return
+	}
+	if key == 259 {
+		if n > 0 {
+			termInput = string.SubstringByByteRange(termInput, 0, n - 1)
+			windowDirty(AppTerm)
+		}
+		return
+	}
+	if mods & 2 == 2 {
+		if key == 76 {
+			termClear()
+		} else if key == 85 {
+			termInput = ""
+			windowDirty(AppTerm)
+		}
+		return
+	}
+	var c i32 = keyCharacter(key, mods)
+	if c > 0 && n < 120 {
+		termInput = sprintf("%s%s", termInput, characterString(c))
+		windowDirty(AppTerm)
+	}
+}
+
+func termClear() {
+	global termLines, termKinds
+	var noLines []str
+	var noKinds []i32
+	termLines = noLines
+	termKinds = noKinds
+	windowDirty(AppTerm)
+}
+
+// termRun runs a command line.
+func termRun(line str) {
+	global termCwd, windows, frameRate, traceNodeNames, traceNodeAddresses
+	if string.ByteLength(line) == 0 {
+		return
+	}
+	logLine(sprintf("term> %s", line))
+	var command str = line
+	var argument str = ""
+	var at i32 = string.ByteIndexOfFirstSubstring(line, " ")
+	if at > 0 {
+		command = string.SubstringByByteRange(line, 0, at)
+		argument = string.TrimSurroundingWhitespace(string.SubstringByByteRange(line, at + 1, string.ByteLength(line)))
+	}
+	if string.EqualityByByteValue(command, "help") {
+		termPrint("ls [dir]       list a folder", TermText)
+		termPrint("cd DIR         change folder, cd .. goes up", TermText)
+		termPrint("cat FILE       print a file", TermText)
+		termPrint("write FILE TXT write a line to a file", TermText)
+		termPrint("mkdir DIR / rm FILE", TermText)
+		termPrint("open APP       term vault pulse trace bevel about", TermText)
+		termPrint("ps / scan / date / uptime / whoami / uname", TermText)
+		termPrint("echo TEXT / clear / exit / reboot", TermText)
+		termPrint("keys: ` deck, tab, esc, ctrl+arrows", TermAccent)
+	} else if string.EqualityByByteValue(command, "clear") {
+		termClear()
+	} else if string.EqualityByByteValue(command, "echo") {
+		termPrint(argument, TermText)
+	} else if string.EqualityByByteValue(command, "pwd") {
+		termPrint(sprintf("~/%s", termCwd), TermText)
+	} else if string.EqualityByByteValue(command, "whoami") {
+		termPrint("cx", TermText)
+	} else if string.EqualityByByteValue(command, "uname") {
+		termPrint("DEEPLINE 1.0 cx wasm32 webgl2", TermText)
+	} else if string.EqualityByByteValue(command, "date") {
+		termPrint(clockText(), TermText)
+	} else if string.EqualityByByteValue(command, "uptime") {
+		termPrint(sprintf("up %s, %d fps", uptimeText(), frameRate), TermText)
+	} else if string.EqualityByByteValue(command, "ls") {
+		termList(pathJoin(termCwd, argument))
+	} else if string.EqualityByByteValue(command, "cd") {
+		var target str = pathJoin(termCwd, argument)
+		var names str
+		var listed bool
+		names, listed = os.DirectoryList(pathForSystem(target))
+		if listed {
+			termCwd = target
+		} else {
+			termPrint(sprintf("cd: %s: no such folder", argument), TermError)
+		}
+	} else if string.EqualityByByteValue(command, "cat") {
+		var text str
+		var read bool
+		text, read = os.ReadAllText(pathJoin(termCwd, argument))
+		if read {
+			var lines []str = linesSplit(text)
+			for i := 0; i < len(lines); i++ {
+				termPrint(lines[i], TermText)
+			}
+		} else {
+			termPrint(sprintf("cat: %s: cannot read", argument), TermError)
+		}
+	} else if string.EqualityByByteValue(command, "write") {
+		termWrite(argument)
+	} else if string.EqualityByByteValue(command, "mkdir") {
+		if os.DirectoryCreate(pathJoin(termCwd, argument)) {
+			termPrint(sprintf("made %s", argument), TermText)
+		} else {
+			termPrint(sprintf("mkdir: %s: failed", argument), TermError)
+		}
+	} else if string.EqualityByByteValue(command, "rm") {
+		if string.ByteLength(argument) > 0 && os.Remove(pathJoin(termCwd, argument)) {
+			termPrint(sprintf("removed %s", argument), TermText)
+		} else {
+			termPrint(sprintf("rm: %s: failed", argument), TermError)
+		}
+	} else if string.EqualityByByteValue(command, "open") {
+		var app i32 = appByName(argument)
+		if app >= 0 {
+			windowOpen(app)
+		} else {
+			termPrint(sprintf("open: no app %s", argument), TermError)
+		}
+	} else if string.EqualityByByteValue(command, "ps") {
+		termPrint("PID  APP     STATE", TermAccent)
+		for i := 0; i < AppCount; i++ {
+			var state str = "idle"
+			if windows[i].open {
+				state = "open"
+			}
+			termPrint(sprintf("%d  %s  %s", 100 + i * 7, textFit(sprintf("%s        ", windows[i].name), 7), state), TermText)
+		}
+	} else if string.EqualityByByteValue(command, "scan") {
+		termPrint("scanning the relay mesh...", TermAccent)
+		for i := 0; i < len(traceNodeNames); i++ {
+			termPrint(sprintf("  %s %s  port 7 open", textFit(sprintf("%s          ", traceNodeNames[i]), 9), traceNodeAddresses[i]), TermText)
+		}
+	} else if string.EqualityByByteValue(command, "exit") {
+		windowClose(AppTerm)
+	} else if string.EqualityByByteValue(command, "reboot") {
+		rebootStart()
+	} else {
+		termPrint(sprintf("%s: command not found, try help", command), TermError)
+	}
+}
+
+func termList(path str) {
+	var names str
+	var listed bool
+	names, listed = os.DirectoryList(pathForSystem(path))
+	if !listed {
+		termPrint(sprintf("ls: %s: no such folder", path), TermError)
+		return
+	}
+	var entries []str = linesSplit(names)
+	if len(entries) == 0 {
+		termPrint("(empty)", TermText)
+	}
+	for i := 0; i < len(entries); i++ {
+		if textEndsWith(entries[i], "/") {
+			termPrint(entries[i], TermAccent)
+		} else {
+			termPrint(entries[i], TermText)
+		}
+	}
+}
+
+// termWrite writes the text after the file name as a line of the file.
+func termWrite(argument str) {
+	global termCwd
+	var at i32 = string.ByteIndexOfFirstSubstring(argument, " ")
+	if at <= 0 {
+		termPrint("write: write FILE TEXT", TermError)
+		return
+	}
+	var name str = string.SubstringByByteRange(argument, 0, at)
+	var text str = sprintf("%s\n", string.SubstringByByteRange(argument, at + 1, string.ByteLength(argument)))
+	var handle i32 = os.Create(pathJoin(termCwd, name))
+	if handle < 0 {
+		termPrint(sprintf("write: %s: cannot create", name), TermError)
+		return
+	}
+	var written bool = os.WriteUI8Slice(handle, string.BytesOfString(text))
+	var closed bool = os.Close(handle)
+	if !written || !closed {
+		termPrint(sprintf("write: %s: failed", name), TermError)
+		return
+	}
+	termPrint(sprintf("wrote %d bytes to %s", string.ByteLength(text), name), TermText)
+}
+
+// VAULT, the file browser.
+
+var vaultPath str
+var vaultEntries []str
+var vaultSelected i32
+var vaultScroll i32
+var vaultPreview []str
+
+const VaultRowTop = 54
+const VaultRows = 19
+
+func vaultOpen(path str) {
+	global vaultPath, vaultEntries, vaultSelected, vaultScroll
+	var names str
+	var listed bool
+	names, listed = os.DirectoryList(pathForSystem(path))
+	if !listed {
+		return
+	}
+	var entries []str
+	if string.ByteLength(path) > 0 {
+		entries = append(entries, "../")
+	}
+	var list []str = linesSplit(names)
+	for i := 0; i < len(list); i++ {
+		entries = append(entries, list[i])
+	}
+	vaultPath = path
+	vaultEntries = entries
+	vaultSelected = 0
+	vaultScroll = 0
+	vaultPreviewLoad()
+	logLine(sprintf("vault ~/%s %d", path, len(entries)))
+}
+
+func vaultPreviewLoad() {
+	global vaultPath, vaultEntries, vaultSelected, vaultPreview
+	var preview []str
+	if vaultSelected < len(vaultEntries) {
+		var name str = vaultEntries[vaultSelected]
+		if textEndsWith(name, "/") {
+			var names str
+			var listed bool
+			names, listed = os.DirectoryList(pathForSystem(pathJoin(vaultPath, name)))
+			preview = append(preview, sprintf("folder, %d entries", len(linesSplit(names))))
+			preview = append(preview, "click again or Enter opens it")
+		} else {
+			var text str
+			var read bool
+			text, read = os.ReadAllText(pathJoin(vaultPath, name))
+			if read {
+				preview = linesSplit(text)
+			} else {
+				preview = append(preview, "(cannot read)")
+			}
+		}
+	}
+	vaultPreview = preview
+	windowDirty(AppVault)
+}
+
+func vaultRender(win Window) {
+	global vaultPath, vaultEntries, vaultSelected, vaultScroll, vaultPreview
+	var w f32 = i32.f32(win.w)
+	var h f32 = i32.f32(win.h)
+	colorSet(0.3, 0.7, 0.95, 1.0)
+	textDraw(sprintf("~/%s", vaultPath), 10.0, 31.0, 2.0)
+	colorSet(0.1, 0.35, 0.55, 1.0)
+	rectFill(8.0, 50.0, w - 16.0, 1.0)
+	rectFill(262.0, 54.0, 1.0, h - 62.0)
+	for row := 0; row < VaultRows; row++ {
+		var i i32 = vaultScroll + row
+		if i >= len(vaultEntries) {
+			break
+		}
+		var y f32 = i32.f32(VaultRowTop + row * 18)
+		if i == vaultSelected {
+			rectGradientSide(8.0, y, 248.0, 18.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.12, 0.22, 1.0)
+		}
+		var name str = vaultEntries[i]
+		if textEndsWith(name, "/") {
+			colorSet(0.35, 1.0, 0.8, 1.0)
+		} else {
+			colorSet(0.65, 0.9, 1.0, 1.0)
+		}
+		textDraw(textFit(name, 20), 14.0, y + 1.0, 2.0)
+	}
+	var columns i32 = (win.w - 280) / 12
+	colorSet(0.55, 0.8, 0.95, 1.0)
+	for line := 0; line < len(vaultPreview) && line < VaultRows; line++ {
+		textDraw(textFit(vaultPreview[line], columns), 272.0, i32.f32(VaultRowTop + line * 18 + 1), 2.0)
+	}
+}
+
+func vaultSelect(i i32) {
+	global vaultEntries, vaultSelected, vaultScroll
+	if i < 0 || i >= len(vaultEntries) {
+		return
+	}
+	vaultSelected = i
+	if vaultSelected < vaultScroll {
+		vaultScroll = vaultSelected
+	}
+	if vaultSelected >= vaultScroll + VaultRows {
+		vaultScroll = vaultSelected - VaultRows + 1
+	}
+	vaultPreviewLoad()
+}
+
+func vaultEnter() {
+	global vaultEntries, vaultSelected, vaultPath
+	if vaultSelected < len(vaultEntries) && textEndsWith(vaultEntries[vaultSelected], "/") {
+		vaultOpen(pathJoin(vaultPath, vaultEntries[vaultSelected]))
+	}
+}
+
+func vaultPress(win Window, x i32, y i32) {
+	global vaultScroll, vaultSelected
+	var top i32 = VaultRowTop - TitleHeight
+	if x < 8 || x > 256 || y < top {
+		return
+	}
+	var i i32 = vaultScroll + (y - top) / 18
+	if i == vaultSelected {
+		vaultEnter()
+	} else {
+		vaultSelect(i)
+	}
+}
+
+func vaultKey(key i32) {
+	global vaultSelected, vaultPath
+	if key == 265 {
+		vaultSelect(vaultSelected - 1)
+	} else if key == 264 {
+		vaultSelect(vaultSelected + 1)
+	} else if key == 257 {
+		vaultEnter()
+	} else if key == 259 {
+		vaultOpen(pathJoin(vaultPath, ".."))
+	}
+}
+
+// PULSE, the system monitor.
+
+var pulseRenderTime f64
+
+func pulseRender(win Window) {
+	global frameRate, frameWorkMs, frameWorkIndex, statSurfaceRenders, statQuads, windows
+	var w f32 = i32.f32(win.w)
+	colorSet(0.4, 1.0, 0.8, 1.0)
+	textDraw(sprintf("%d FPS", frameRate), 12.0, 34.0, 4.0)
+	var newest f32 = frameWorkMs[(frameWorkIndex + len(frameWorkMs) - 1) % len(frameWorkMs)]
+	colorSet(0.6, 0.9, 1.0, 1.0)
+	textDraw(sprintf("frame work %d.%d ms", f32.i32(newest), f32.i32(newest * 10.0) % 10), 170.0, 36.0, 2.0)
+	textDraw(sprintf("uptime %s", uptimeText()), 170.0, 54.0, 2.0)
+	// The work of the last 60 frames, 25 ms to the top.
+	var gx f32 = 12.0
+	var gy f32 = 80.0
+	var gh f32 = 90.0
+	colorSet(0.03, 0.12, 0.2, 1.0)
+	rectFill(gx, gy, w - 24.0, gh)
+	colorSet(0.1, 0.35, 0.55, 1.0)
+	rectOutline(gx, gy, w - 24.0, gh, 1.0)
+	rectFill(gx, gy + gh - gh * 16.6 / 25.0, w - 24.0, 1.0)
+	var barWidth f32 = (w - 28.0) / 60.0
+	for i := 0; i < 60; i++ {
+		var ms f32 = frameWorkMs[(frameWorkIndex + i) % 60]
+		var bh f32 = gh * ms / 25.0
+		if bh > gh - 2.0 {
+			bh = gh - 2.0
+		}
+		if ms > 16.6 {
+			colorSet(1.0, 0.45, 0.5, 1.0)
+		} else {
+			colorSet(0.3, 0.85, 1.0, 1.0)
+		}
+		rectFill(gx + 2.0 + i32.f32(i) * barWidth, gy + gh - 1.0 - bh, barWidth - 1.0, bh)
+	}
+	colorSet(0.3, 0.6, 0.8, 1.0)
+	textDraw("work per frame, line at 16.6 ms", gx, gy + gh + 4.0, 1.0)
+	colorSet(0.6, 0.9, 1.0, 1.0)
+	textDraw(sprintf("surfaces drawn %d", statSurfaceRenders), 12.0, 190.0, 2.0)
+	textDraw(sprintf("quads drawn %d", statQuads), 12.0, 208.0, 2.0)
+	colorSet(0.4, 1.0, 0.8, 1.0)
+	textDraw("PID  APP      STATE", 12.0, 234.0, 2.0)
+	var y f32 = 252.0
+	for i := 0; i < AppJotter; i++ {
+		if windows[i].open {
+			colorSet(0.6, 0.9, 1.0, 1.0)
+			textDraw(sprintf("%d  %s  running", 100 + i * 7, textFit(sprintf("%s        ", windows[i].name), 7)), 12.0, y, 2.0)
+			y = y + 16.0
+		}
+	}
+}
+
+// pulseTaskbarDraw shows the frame rate at the right of the task bar.
+func pulseTaskbarDraw() {
+	global frameRate, screenWidth, screenHeight
+	var text str = sprintf("%d FPS", frameRate)
+	colorSet(0.4, 1.0, 0.8, 1.0)
+	textDraw(text, i32.f32(screenWidth - textWidth(text, 2) - 12), i32.f32(screenHeight - 24), 2.0)
+}
+
+// ABOUT.
+
+func aboutRender(win Window) {
+	textGlowDraw("DEEPLINE", 20.0, 40.0, 6.0, 0.3, 0.85, 1.0)
+	colorSet(0.6, 0.9, 1.0, 1.0)
+	textDraw("version 1.0, a desktop written in CX", 20.0, 100.0, 2.0)
+	textDraw("runs in this tab on WebAssembly", 20.0, 120.0, 2.0)
+	textDraw("drawn with sys/gl on WebGL2", 20.0, 140.0, 2.0)
+	textDraw("font, icons and map drawn in CX", 20.0, 160.0, 2.0)
+	colorSet(0.4, 1.0, 0.8, 1.0)
+	textDraw("` deck  tab focus  esc close", 20.0, 192.0, 2.0)
+	textDraw("ctrl+arrows move a window", 20.0, 210.0, 2.0)
+	colorSet(0.05, 0.3, 0.5, 1.0)
+	rectFill(20.0, 240.0, 150.0, 26.0)
+	colorSet(0.4, 0.9, 1.0, 1.0)
+	rectOutline(20.0, 240.0, 150.0, 26.0, 1.0)
+	textDraw("OPEN TERM", 41.0, 245.0, 2.0)
+}
+
+func aboutPress(x i32, y i32) {
+	if x >= 20 && x < 170 && y >= 240 - TitleHeight && y < 266 - TitleHeight {
+		windowOpen(AppTerm)
+	}
+}

@@ -1,0 +1,29 @@
+# Commands typed into TERM run: help, echo, cd and ls over the files of
+# the page, and write, whose file the page then reads from bottle's
+# filesystem.
+open /os.html
+wait-text #log desktop ready
+click-at #cxfx-canvas 64 70
+wait-text #log open term
+type help
+key Enter
+wait-text #log term> help
+type echo hello deepline
+key Enter
+wait-text #log term> echo hello deepline
+type cd notes
+key Enter
+type ls
+key Enter
+type cd ..
+key Enter
+type write note.txt Typed in the DEEPLINE console.
+key Enter
+wait-text #log term> write note.txt
+type cat note.txt
+key Enter
+wait-text #log term> cat note.txt
+wait 1500
+screenshot console
+eval-save note new TextDecoder().decode(jsfs.readFile("/home/cx/note.txt"))
+eval-save log document.getElementById("log").textContent

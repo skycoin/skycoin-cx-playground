@@ -1,0 +1,5 @@
+contains log.txt trace link HOME > OSLO > CAIRO > SINGAPORE > SYDNEY
+contains log.txt open jotter
+contains log.txt open sketch
+contains log.txt open pulse
+contains log.txt fps

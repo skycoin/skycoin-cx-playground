@@ -66,6 +66,36 @@ two Conway's Game of Life examples do not compile in skycoin-cx itself.
 `.github/workflows/pages.yml` builds the site and publishes it on every push
 to main.
 
+## DEEPLINE, a desktop written in CX
+
+`os.html` runs DEEPLINE, a desktop of windows written in CX, from the files of
+`examples/cxos`. The page copies the sources to `/home/cx/deepline` and the
+files under `examples/cxos/home` to `/home/cx`, then runs cx with
+`--enable=file,clock,graphics` on a canvas the size of the page. It has its own
+page rather than an entry of the example list because it is a program of many
+files that wants the whole page, and the list loads one file into the editor.
+
+The desktop, its window manager, the 5 by 7 font, the icons and the world map
+are CX. It draws with `sys/gl` on WebGL2. A call of the CX interpreter costs a
+few microseconds in the browser, so each window draws its chrome and content
+into its own framebuffer texture only when they change, and a frame draws the
+textures as quads, with the few things that move each frame drawn on top.
+
+| App | Does |
+| --- | --- |
+| TERM | a console: `ls`, `cd`, `cat`, `write`, `mkdir`, `rm` over the files of the page, `open`, `ps`, `scan`, `date`, `uptime` and `help` |
+| VAULT | a file browser with a preview of the selected file |
+| PULSE | the frame rate, the work of each frame as a graph, surfaces and quads drawn, and the open apps |
+| TRACE | a world map of relays: click relays to bounce a link through them, LINK, then DROP before the trace runs back to HOME |
+| BEVELDESK | a demo of a grey bevelled 1990s style desktop with its own icons, task bar, Launch menu and windows: Jotter, a note pad, Sketch, a paint grid, and This Machine |
+| ABOUT | what DEEPLINE is and its keys |
+
+The keys are `` ` `` for the deck, the launch menu, Tab to focus the next window,
+Escape to close the focused window and Ctrl with an arrow to move it. The
+program prints a line for each window it opens, moves and closes, for each
+command of TERM and the frame rate every 5 seconds, which the browser tests
+read from `#log`.
+
 # Browser tests
 
 `make browser-test` builds the site and the cx-forth REPL page into
@@ -90,8 +120,9 @@ folder and the skycoin-cx-playground-android files.
 | `open PATH` | loads the page and waits until it is complete |
 | `wait-text SELECTOR TEXT`, `wait-eval JS` | waits up to 60 s for the text in the element, or for the expression to be true |
 | `click SELECTOR` | presses and releases the left mouse button at the centre of the element |
+| `click-at SELECTOR X Y`, `drag SELECTOR X1 Y1 X2 Y2` | clicks at X, Y from the top left of the element, or presses at X1, Y1, moves to X2, Y2 in eight steps and releases there |
 | `key NAME...` | Enter, Tab, Backspace, Escape, the arrow keys or ctrl+a to ctrl+z, as key events |
-| `type TEXT`, `type-file FILE` | one key event per character, ENTER for a newline |
+| `type TEXT`, `type-file FILE` | one key event per character with the code of its key on a US keyboard, which a canvas program reads, ENTER for a newline |
 | `files PATH FOLDER` | copies a host file or folder into bottle's filesystem |
 | `files-flat PREFIX FOLDER` | copies the host files whose names start with PREFIX into FOLDER, the rest of each name its path with `+` for `/` |
 | `spawn NAME CWD ARGV...` | runs a bottle process in a Worker, saves `NAME.stdout`, `NAME.stderr` and `NAME.exit` |
@@ -120,6 +151,10 @@ folder and the skycoin-cx-playground-android files.
 | `ui-stop-endless-loop` | the stop button ends a program that never ends with status 130 |
 | `opengl-<example>` | each OpenGL example draws at least two colours on the canvas and exits 0 after stop, or fails with its known message |
 | `opengl-input-events` | keys and a click on the canvas reach the GLFW key and mouse button callbacks with the GLFW codes and the cursor position |
+| `cxos-boot` | DEEPLINE compiles in the page, shows its boot screen and reaches the desktop |
+| `cxos-window` | a click on an icon opens a window, a drag of its title bar moves it, its close box closes it, and the deck and escape open and close another from the keyboard |
+| `cxos-console` | commands typed into TERM run, and a file it writes is in bottle's filesystem |
+| `cxos-apps` | TRACE links through four relays, BevelDesk opens Jotter from its menu, Sketch paints with a drag, and PULSE shows the frame rate |
 | `cx-stdin-typed-lines` | lines typed into the input box reach CX `read()` of a running program, in order |
 | `cx-ir-build-and-run` | `cx build` in the browser and on the host, and `cxcorefile` runs both IR files in the browser |
 | `cx-net-tcp-loopback`, `cx-net-udp-loopback` | the TCP and UDP tests of skycoin-cx run live on loopback and from their replay records |

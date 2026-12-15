@@ -1,0 +1,666 @@
+package main
+
+import "sys/string"
+
+// The apps, one window each. The window of an app has the index of its app.
+// TERM to ABOUT live on the DEEPLINE desktop, desk 0, and JOTTER to
+// MACHINE inside the BevelDesk demo, desk 1.
+const (
+	AppTerm = iota
+	AppVault
+	AppPulse
+	AppTrace
+	AppBevel
+	AppAbout
+	AppJotter
+	AppSketch
+	AppMachine
+	AppCount
+)
+
+const DeskMain = 0
+const DeskBevel = 1
+
+const TitleHeight = 24
+const TopBarHeight = 28
+const TaskBarHeight = 32
+const LauncherWidth = 240
+const LauncherItemHeight = 26
+
+type Window struct {
+	app i32
+	desk i32
+	x i32
+	y i32
+	w i32
+	h i32
+	name str
+	title str
+	open bool
+	dirty bool
+	made bool
+	surface Surface
+}
+
+var windows []Window
+// zOrder holds every window index, the bottom one first.
+var zOrder []i32
+
+var desktopSurface Surface
+var desktopDirty bool = true
+var taskbarSurface Surface
+var taskbarDirty bool = true
+var launcherSurface Surface
+var launcherOpen bool
+var launcherDirty bool = true
+var launcherHover i32 = -1
+
+// Dragging a window by its title bar.
+var dragWindow i32 = -1
+var dragOffsetX i32
+var dragOffsetY i32
+
+
+var launcherItems []str = []str{"TERM      console", "VAULT     files", "PULSE     system", "TRACE     netmap", "BEVELDESK retro demo", "ABOUT     deepline", "REBOOT"}
+var launcherApps []i32 = []i32{AppTerm, AppVault, AppPulse, AppTrace, AppBevel, AppAbout, -1}
+
+func windowAdd(app i32, desk i32, name str, title str, x i32, y i32, w i32, h i32) {
+	global windows, zOrder
+	var win Window
+	win.app = app
+	win.desk = desk
+	win.name = name
+	win.title = title
+	win.x = x
+	win.y = y
+	win.w = w
+	win.h = h
+	win.dirty = true
+	windows = append(windows, win)
+	zOrder = append(zOrder, app)
+}
+
+// windowsSetup places the windows for a screen of the given size.
+func windowsSetup(sw i32, sh i32) {
+	var dx i32 = (sw - 1024) / 2
+	var dy i32 = (sh - 768) / 2
+	if dx < 0 {
+		dx = 0
+	}
+	if dy < 0 {
+		dy = 0
+	}
+	windowAdd(AppTerm, DeskMain, "term", "TERM // console", 150 + dx, 64 + dy, 612, 372)
+	windowAdd(AppVault, DeskMain, "vault", "VAULT // files", 230 + dx, 110 + dy, 640, 400)
+	windowAdd(AppPulse, DeskMain, "pulse", "PULSE // system", 590 + dx, 52 + dy, 408, 324)
+	windowAdd(AppTrace, DeskMain, "trace", "TRACE // netmap", 140 + dx, 96 + dy, 612, 414)
+	windowAdd(AppBevel, DeskMain, "bevel", "BEVELDESK // retro demo", 110 + dx, 44 + dy, 720, 520)
+	windowAdd(AppAbout, DeskMain, "about", "ABOUT // deepline", 300 + dx, 170 + dy, 456, 300)
+	windowAdd(AppJotter, DeskBevel, "jotter", "Jotter", 140, 36, 372, 236)
+	windowAdd(AppSketch, DeskBevel, "sketch", "Sketch", 230, 96, 360, 276)
+	windowAdd(AppMachine, DeskBevel, "machine", "This Machine", 170, 150, 348, 188)
+}
+
+func windowName(app i32) (name str) {
+	global windows
+	name = windows[app].name
+}
+
+func windowDirty(app i32) {
+	global windows
+	windows[app].dirty = true
+	if windows[app].desk == DeskBevel {
+		windows[AppBevel].dirty = true
+	}
+}
+
+// windowRaise moves app to the top of zOrder.
+func windowRaise(app i32) {
+	global zOrder, taskbarDirty, windows
+	var order []i32
+	for i := 0; i < len(zOrder); i++ {
+		if zOrder[i] != app {
+			order = append(order, zOrder[i])
+		}
+	}
+	order = append(order, app)
+	zOrder = order
+	taskbarDirty = true
+	if windows[app].desk == DeskBevel {
+		windowDirty(app)
+	}
+}
+
+func windowOpen(app i32) {
+	global windows
+	if !windows[app].open {
+		windows[app].open = true
+		windows[app].dirty = true
+		appOpened(app)
+		logLine(sprintf("open %s", windows[app].name))
+	}
+	windowRaise(app)
+	if windows[app].desk == DeskBevel {
+		windowRaise(AppBevel)
+		windowDirty(app)
+	}
+	logLine(sprintf("focus %s", windows[app].name))
+}
+
+func windowClose(app i32) {
+	global windows, taskbarDirty, dragWindow
+	if !windows[app].open {
+		return
+	}
+	windows[app].open = false
+	taskbarDirty = true
+	dragWindow = -1
+	if windows[app].desk == DeskBevel {
+		windows[AppBevel].dirty = true
+	}
+	logLine(sprintf("close %s", windows[app].name))
+}
+
+// windowFocused returns the top open window of desk, or -1.
+func windowFocused(desk i32) (app i32) {
+	global zOrder, windows
+	app = -1
+	for i := len(zOrder) - 1; i >= 0; i-- {
+		var w i32 = zOrder[i]
+		if windows[w].open && windows[w].desk == desk {
+			app = w
+			return
+		}
+	}
+}
+
+// windowAt returns the top open window of desk under x, y, or -1. On the
+// bevel desk x and y are in the BevelDesk content.
+func windowAt(desk i32, x i32, y i32) (app i32) {
+	global zOrder, windows
+	app = -1
+	for i := len(zOrder) - 1; i >= 0; i-- {
+		var w i32 = zOrder[i]
+		var win Window = windows[w]
+		if win.open && win.desk == desk && x >= win.x && x < win.x + win.w && y >= win.y && y < win.y + win.h {
+			app = w
+			return
+		}
+	}
+}
+
+// windowFocusCycle raises the lowest open window of the desktop, as Tab does.
+func windowFocusCycle() {
+	global zOrder, windows
+	for i := 0; i < len(zOrder); i++ {
+		var w i32 = zOrder[i]
+		if windows[w].open && windows[w].desk == DeskMain {
+			windowRaise(w)
+			logLine(sprintf("focus %s", windows[w].name))
+			return
+		}
+	}
+}
+
+func windowMoveTo(app i32, x i32, y i32) {
+	global windows, screenWidth, screenHeight
+	var win Window = windows[app]
+	var minY i32 = TopBarHeight
+	var maxX i32 = screenWidth - 60
+	var maxY i32 = screenHeight - TaskBarHeight - TitleHeight
+	if win.desk == DeskBevel {
+		minY = 0
+		maxX = windows[AppBevel].w - 40
+		maxY = windows[AppBevel].h - TitleHeight - BevelTaskHeight - 20
+	}
+	if x < 60 - win.w {
+		x = 60 - win.w
+	}
+	if x > maxX {
+		x = maxX
+	}
+	if y < minY {
+		y = minY
+	}
+	if y > maxY {
+		y = maxY
+	}
+	windows[app].x = x
+	windows[app].y = y
+	if win.desk == DeskBevel {
+		windows[AppBevel].dirty = true
+	}
+}
+
+// windowRender draws the chrome and content of a window into its surface.
+func windowRender(app i32) {
+	global windows
+	var win Window = windows[app]
+	if !win.made {
+		windows[app].surface = surfaceNew(win.w, win.h)
+		windows[app].made = true
+		win = windows[app]
+	}
+	surfaceBegin(win.surface)
+	if win.desk == DeskMain {
+		chromeDraw(win)
+	} else {
+		bevelChromeDraw(win)
+	}
+	appRender(app, win)
+	surfaceEnd()
+	windows[app].dirty = false
+}
+
+// chromeDraw draws the DEEPLINE frame of a window: a dark glass panel, a
+// title strip with corner ticks and the close box.
+func chromeDraw(win Window) {
+	var w f32 = i32.f32(win.w)
+	var h f32 = i32.f32(win.h)
+	rectGradient(0.0, 0.0, w, h, 0.02, 0.07, 0.14, 0.96, 0.01, 0.03, 0.08, 0.96)
+	rectGradientSide(0.0, 0.0, w, 24.0, 0.05, 0.25, 0.42, 1.0, 0.02, 0.09, 0.18, 1.0)
+	colorSet(0.2, 0.75, 1.0, 1.0)
+	rectFill(0.0, 23.0, w, 1.0)
+	colorSet(0.12, 0.42, 0.62, 1.0)
+	rectOutline(0.0, 0.0, w, h, 1.0)
+	colorSet(0.35, 0.9, 1.0, 1.0)
+	rectFill(0.0, 0.0, 10.0, 2.0)
+	rectFill(0.0, 0.0, 2.0, 10.0)
+	rectFill(w - 10.0, h - 2.0, 10.0, 2.0)
+	rectFill(w - 2.0, h - 10.0, 2.0, 10.0)
+	colorSet(0.7, 0.95, 1.0, 1.0)
+	textDraw(win.title, 10.0, 4.0, 2.0)
+	colorSet(1.0, 0.35, 0.5, 1.0)
+	rectOutline(w - 22.0, 4.0, 16.0, 16.0, 1.0)
+	lineDraw(w - 18.0, 8.0, w - 10.0, 16.0, 2.0)
+	lineDraw(w - 10.0, 8.0, w - 18.0, 16.0, 2.0)
+}
+
+// desktopRender draws the wallpaper, the icons and the top bar of DEEPLINE.
+func desktopRender() {
+	global desktopSurface, desktopDirty, screenWidth, screenHeight
+	var w f32 = i32.f32(screenWidth)
+	var h f32 = i32.f32(screenHeight)
+	surfaceBegin(desktopSurface)
+	rectGradient(0.0, 0.0, w, h, 0.0, 0.04, 0.1, 1.0, 0.01, 0.02, 0.05, 1.0)
+	// A perspective floor of lines toward a horizon, faint.
+	var horizon f32 = h * 0.62
+	colorSet(0.1, 0.4, 0.8, 0.10)
+	for i := 0; i < 13; i++ {
+		var fx f32 = i32.f32(i - 6)
+		lineDraw(w * 0.5 + fx * 30.0, horizon, w * 0.5 + fx * 240.0, h, 1.0)
+	}
+	var y f32 = horizon
+	var step f32 = 6.0
+	for y < h {
+		colorSet(0.1, 0.45, 0.85, 0.10)
+		rectFill(0.0, y, w, 1.0)
+		y = y + step
+		step = step * 1.35
+	}
+	colorSet(0.2, 0.6, 1.0, 0.25)
+	rectFill(0.0, horizon, w, 1.0)
+	// The dotted grid of the upper sky.
+	colorSet(0.2, 0.5, 0.9, 0.12)
+	for gy := 60; i32.f32(gy) < horizon - 20.0; gy = gy + 40 {
+		for gx := 140; gx < screenWidth; gx = gx + 40 {
+			rectFillI(gx, gy, 2, 2)
+		}
+	}
+	textGlowDraw("DEEPLINE", w - 400.0, horizon - 100.0, 8.0, 0.1, 0.35, 0.6)
+	colorSet(0.2, 0.5, 0.75, 0.7)
+	textDraw("a desktop written in CX, running on WebAssembly", w - 400.0, horizon - 30.0, 1.0)
+	// The icons down the left side.
+	for i := 0; i < 6; i++ {
+		var iy f32 = i32.f32(TopBarHeight + 16 + i * 76)
+		colorSet(0.03, 0.12, 0.2, 0.7)
+		rectFill(18.0, iy, 92.0, 66.0)
+		colorSet(0.15, 0.5, 0.75, 0.6)
+		rectOutline(18.0, iy, 92.0, 66.0, 1.0)
+		colorSet(0.4, 0.9, 1.0, 1.0)
+		iconDraw(i, 48.0, iy + 6.0, 2.0)
+		colorSet(0.6, 0.9, 1.0, 1.0)
+		var label str = desktopIconLabel(i)
+		textDraw(label, 64.0 - i32.f32(textWidth(label, 1)) / 2.0, iy + 48.0, 1.0)
+	}
+	// The top bar.
+	rectGradient(0.0, 0.0, w, 28.0, 0.03, 0.12, 0.22, 0.97, 0.01, 0.05, 0.1, 0.97)
+	colorSet(0.2, 0.7, 1.0, 0.8)
+	rectFill(0.0, 27.0, w, 1.0)
+	colorSet(0.4, 0.9, 1.0, 1.0)
+	iconDraw(IconNode, 8.0, 6.0, 1.0)
+	textGlowDraw("DEEPLINE", 30.0, 6.0, 2.0, 0.4, 0.9, 1.0)
+	colorSet(0.3, 0.6, 0.8, 1.0)
+	textDraw("node cx-01   link secure   ` opens the deck", 150.0, 10.0, 1.0)
+	surfaceEnd()
+	desktopDirty = false
+}
+
+func desktopIconLabel(i i32) (label str) {
+	global launcherItems
+	var item str = launcherItems[i]
+	label = string.TrimSurroundingWhitespace(string.SubstringByByteRange(item, 0, 9))
+}
+
+// desktopIconAt returns the app of the desktop icon under x, y, or -1.
+func desktopIconAt(x i32, y i32) (app i32) {
+	app = -1
+	if x < 18 || x >= 110 || y < TopBarHeight + 16 {
+		return
+	}
+	var i i32 = (y - TopBarHeight - 16) / 76
+	if i < 6 && (y - TopBarHeight - 16) % 76 < 66 {
+		app = i
+	}
+}
+
+// taskbarRender draws the deck button and a tab for each open window.
+func taskbarRender() {
+	global taskbarSurface, taskbarDirty, windows, screenWidth
+	var w f32 = i32.f32(screenWidth)
+	var focused i32 = windowFocused(DeskMain)
+	surfaceBegin(taskbarSurface)
+	rectGradient(0.0, 0.0, w, 32.0, 0.02, 0.09, 0.17, 0.97, 0.01, 0.03, 0.07, 0.97)
+	colorSet(0.2, 0.7, 1.0, 0.8)
+	rectFill(0.0, 0.0, w, 1.0)
+	colorSet(0.05, 0.3, 0.5, 1.0)
+	rectFill(6.0, 5.0, 84.0, 22.0)
+	colorSet(0.4, 0.9, 1.0, 1.0)
+	rectOutline(6.0, 5.0, 84.0, 22.0, 1.0)
+	textDraw("DECK", 24.0, 8.0, 2.0)
+	var x f32 = 100.0
+	for i := 0; i < AppJotter; i++ {
+		if windows[i].open && windows[i].desk == DeskMain {
+			if i == focused {
+				colorSet(0.06, 0.28, 0.45, 1.0)
+			} else {
+				colorSet(0.03, 0.12, 0.2, 1.0)
+			}
+			rectFill(x, 5.0, 136.0, 22.0)
+			colorSet(0.2, 0.6, 0.85, 1.0)
+			rectOutline(x, 5.0, 136.0, 22.0, 1.0)
+			colorSet(0.6, 0.92, 1.0, 1.0)
+			textDraw(textFit(string.SubstringByByteRange(windows[i].title, 0, string.ByteIndexOfFirstSubstring(windows[i].title, " ")), 10), x + 8.0, 8.0, 2.0)
+			x = x + 142.0
+		}
+	}
+	surfaceEnd()
+	taskbarDirty = false
+}
+
+// taskbarAt returns the app of the tab under x, -2 for the deck button and
+// -1 for none.
+func taskbarAt(x i32) (app i32) {
+	global windows
+	app = -1
+	if x >= 6 && x < 90 {
+		app = -2
+		return
+	}
+	var left i32 = 100
+	for i := 0; i < AppJotter; i++ {
+		if windows[i].open && windows[i].desk == DeskMain {
+			if x >= left && x < left + 136 {
+				app = i
+				return
+			}
+			left = left + 142
+		}
+	}
+}
+
+func launcherRender() {
+	global launcherSurface, launcherItems, launcherHover, launcherDirty
+	var h f32 = i32.f32(launcherSurface.h)
+	surfaceBegin(launcherSurface)
+	colorSet(0.02, 0.07, 0.14, 0.97)
+	rectFill(0.0, 0.0, 240.0, h)
+	colorSet(0.3, 0.85, 1.0, 1.0)
+	rectOutline(0.0, 0.0, 240.0, h, 1.0)
+	colorSet(0.2, 0.55, 0.8, 1.0)
+	textDraw("DECK // launch", 10.0, 8.0, 1.0)
+	for i := 0; i < len(launcherItems); i++ {
+		var y f32 = 24.0 + i32.f32(i * LauncherItemHeight)
+		if i == launcherHover {
+			rectGradientSide(2.0, y, 236.0, 24.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.1, 0.2, 1.0)
+		}
+		colorSet(0.6, 0.92, 1.0, 1.0)
+		textDraw(launcherItems[i], 12.0, y + 4.0, 2.0)
+	}
+	surfaceEnd()
+	launcherDirty = false
+}
+
+func launcherTop() (y i32) {
+	global screenHeight, launcherSurface
+	y = screenHeight - TaskBarHeight - launcherSurface.h - 4
+}
+
+// launcherItemAt returns the item under x, y of the screen, or -1.
+func launcherItemAt(x i32, y i32) (item i32) {
+	global launcherItems
+	item = -1
+	var top i32 = launcherTop() + 24
+	if x < 6 || x >= 6 + LauncherWidth || y < top {
+		return
+	}
+	var i i32 = (y - top) / LauncherItemHeight
+	if i < len(launcherItems) {
+		item = i
+	}
+}
+
+func launcherToggle() {
+	global launcherOpen, launcherDirty, launcherHover
+	launcherOpen = !launcherOpen
+	launcherDirty = true
+	launcherHover = -1
+	if launcherOpen {
+		logLine("deck open")
+	}
+}
+
+func launcherChoose(item i32) {
+	global launcherApps, launcherOpen
+	launcherOpen = false
+	if launcherApps[item] < 0 {
+		rebootStart()
+		return
+	}
+	windowOpen(launcherApps[item])
+}
+
+// desktopFrame renders what changed and composes the screen.
+func desktopFrame() {
+	global windows, zOrder, desktopDirty, taskbarDirty, launcherOpen, launcherDirty, desktopSurface, taskbarSurface, launcherSurface, screenWidth, screenHeight
+	for i := 0; i < len(zOrder); i++ {
+		var a i32 = zOrder[i]
+		if windows[a].desk == DeskBevel && windows[a].open && windows[a].dirty {
+			windowRender(a)
+		}
+	}
+	for i := 0; i < len(zOrder); i++ {
+		var b i32 = zOrder[i]
+		if windows[b].desk == DeskMain && windows[b].open && windows[b].dirty {
+			windowRender(b)
+		}
+	}
+	if desktopDirty {
+		desktopRender()
+	}
+	if taskbarDirty {
+		taskbarRender()
+	}
+	if launcherOpen && launcherDirty {
+		launcherRender()
+	}
+	screenBegin(screenWidth, screenHeight)
+	surfaceDraw(desktopSurface, 0, 0, 1.0)
+	clockDraw()
+	var focused i32 = windowFocused(DeskMain)
+	for i := 0; i < len(zOrder); i++ {
+		var c i32 = zOrder[i]
+		var win Window = windows[c]
+		if win.open && win.desk == DeskMain {
+			var x f32 = i32.f32(win.x)
+			var y f32 = i32.f32(win.y)
+			var w f32 = i32.f32(win.w)
+			var h f32 = i32.f32(win.h)
+			colorSet(0.0, 0.0, 0.0, 0.35)
+			rectFill(x + 8.0, y + 10.0, w, h)
+			if c == focused {
+				colorSet(0.2, 0.7, 1.0, 0.10)
+				rectOutline(x - 6.0, y - 6.0, w + 12.0, h + 12.0, 3.0)
+				colorSet(0.2, 0.75, 1.0, 0.22)
+				rectOutline(x - 3.0, y - 3.0, w + 6.0, h + 6.0, 2.0)
+			}
+			surfaceDraw(win.surface, win.x, win.y, 1.0)
+			if c == focused {
+				colorSet(0.35, 0.9, 1.0, 0.9)
+				rectOutline(x, y, w, h, 1.0)
+			}
+			appOverlay(c, win)
+		}
+	}
+	surfaceDraw(taskbarSurface, 0, screenHeight - TaskBarHeight, 1.0)
+	pulseTaskbarDraw()
+	if launcherOpen {
+		surfaceDraw(launcherSurface, 6, launcherTop(), 1.0)
+	}
+	scanlinesDraw(screenWidth, screenHeight)
+	screenEnd()
+}
+
+// desktopPress handles a press of the left button at x, y of the screen.
+func desktopPress(x i32, y i32) {
+	global launcherOpen, screenHeight, windows, dragWindow, dragOffsetX, dragOffsetY
+	if launcherOpen {
+		var item i32 = launcherItemAt(x, y)
+		if item >= 0 {
+			launcherChoose(item)
+			return
+		}
+		launcherOpen = false
+		if y >= screenHeight - TaskBarHeight && taskbarAt(x) == -2 {
+			return
+		}
+	}
+	if y >= screenHeight - TaskBarHeight {
+		var tab i32 = taskbarAt(x)
+		if tab == -2 {
+			launcherToggle()
+		} else if tab >= 0 {
+			windowRaise(tab)
+			logLine(sprintf("focus %s", windows[tab].name))
+		}
+		return
+	}
+	var app i32 = windowAt(DeskMain, x, y)
+	if app >= 0 {
+		var win Window = windows[app]
+		windowRaise(app)
+		var lx i32 = x - win.x
+		var ly i32 = y - win.y
+		if ly < TitleHeight {
+			if lx >= win.w - 24 {
+				windowClose(app)
+				return
+			}
+			dragWindow = app
+			dragOffsetX = lx
+			dragOffsetY = ly
+			return
+		}
+		appPress(app, win, lx, ly - TitleHeight)
+		return
+	}
+	var icon i32 = desktopIconAt(x, y)
+	if icon >= 0 {
+		windowOpen(icon)
+	}
+}
+
+func desktopRelease() {
+	global dragWindow, windows
+	if dragWindow >= 0 {
+		var win Window = windows[dragWindow]
+		logLine(sprintf("move %s %d %d", win.name, win.x, win.y))
+		dragWindow = -1
+	}
+	appRelease()
+}
+
+func desktopMove(x i32, y i32) {
+	global dragWindow, dragOffsetX, dragOffsetY, launcherOpen, launcherHover, launcherDirty, windows
+	if dragWindow >= 0 {
+		if windows[dragWindow].desk == DeskMain {
+			windowMoveTo(dragWindow, x - dragOffsetX, y - dragOffsetY)
+		} else {
+			var bevel Window = windows[AppBevel]
+			windowMoveTo(dragWindow, x - bevel.x - dragOffsetX, y - bevel.y - TitleHeight - dragOffsetY)
+		}
+		return
+	}
+	if launcherOpen {
+		var item i32 = launcherItemAt(x, y)
+		if item != launcherHover {
+			launcherHover = item
+			launcherDirty = true
+		}
+	}
+	appDrag(x, y)
+}
+
+// desktopKey handles a key press: the deck, focus and window keys, then
+// the focused app.
+func desktopKey(key i32, mods i32) {
+	global launcherOpen, launcherHover, launcherDirty, launcherItems, windows
+	if key == 96 {
+		launcherToggle()
+		return
+	}
+	if launcherOpen {
+		if key == 265 {
+			launcherHover = (launcherHover + len(launcherItems) - 1) % len(launcherItems)
+			launcherDirty = true
+		} else if key == 264 {
+			launcherHover = (launcherHover + 1) % len(launcherItems)
+			launcherDirty = true
+		} else if key == 257 && launcherHover >= 0 {
+			launcherChoose(launcherHover)
+		} else if key == 256 {
+			launcherOpen = false
+		}
+		return
+	}
+	var focused i32 = windowFocused(DeskMain)
+	if key == 258 {
+		windowFocusCycle()
+		return
+	}
+	if focused < 0 {
+		return
+	}
+	if key == 256 {
+		windowClose(focused)
+		return
+	}
+	if mods & 2 == 2 && key >= 262 && key <= 265 {
+		var win Window = windows[focused]
+		var dx i32
+		var dy i32
+		if key == 262 {
+			dx = 16
+		} else if key == 263 {
+			dx = -16
+		} else if key == 264 {
+			dy = 16
+		} else {
+			dy = -16
+		}
+		windowMoveTo(focused, win.x + dx, win.y + dy)
+		logLine(sprintf("move %s %d %d", win.name, windows[focused].x, windows[focused].y))
+		return
+	}
+	appKey(focused, key, mods)
+}

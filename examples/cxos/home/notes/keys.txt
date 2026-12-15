@@ -1,0 +1,5 @@
+`            open or close the deck
+tab          focus the next window
+esc          close the focused window
+ctrl+arrows  move the focused window
+ctrl+l       clear TERM

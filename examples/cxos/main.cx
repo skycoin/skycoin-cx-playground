@@ -1,0 +1,300 @@
+package main
+
+import "sys/gl"
+import "sys/glfw"
+import "sys/os"
+import "sys/string"
+import "sys/time"
+
+// DEEPLINE is a desktop written in CX. It draws with sys/gl, which the
+// browser build of cx runs on WebGL2, and reads files with sys/os. Every
+// window draws into its own surface only when it changes, and each frame
+// composes the surfaces, so a frame costs a few quads.
+
+var screenWidth i32 = 1024
+var screenHeight i32 = 768
+var screenWindow i32
+var timeNow f64
+var mouseX i32
+var mouseY i32
+
+var bootActive bool = true
+var bootStart f64
+var bootLinesShown i32 = -1
+var bootSurface Surface
+var bootLines []str = []str{
+	"DEEPLINE 1.0 // cx runtime on wasm32",
+	"[ ok ] cx.wasm loaded, desktop compiled from CX source",
+	"[ ok ] sys/gl bound to a webgl2 context",
+	"[ ok ] font: 95 glyphs and 7 icons drawn in CX",
+	"[ ok ] mounted ~ on the in-browser file system",
+	"[ ok ] compositor: one surface per window",
+	"[ ok ] netmap: 15 relay nodes online",
+	"[ ok ] beveldesk demo ready",
+	"[ ok ] session cx@deepline",
+	"starting desktop...",
+}
+
+// Frame statistics for PULSE: the frame rate over the last second and the
+// time each frame spent working, without the wait for the display.
+var frameCount i32
+var frameRate i32
+var frameRateStart f64
+var frameWorkMs []f32
+var frameWorkIndex i32
+
+func argumentNumber(index i32, fallback i32) (n i32) {
+	var buffer [16]ui8
+	var length i32 = os.ArgRead(index, buffer)
+	if length <= 0 {
+		n = fallback
+		return
+	}
+	for i := 0; i < length; i++ {
+		n = n * 10 + ui8.i32(buffer[i]) - 48
+	}
+}
+
+// logLine prints a line the browser tests read.
+func logLine(s str) {
+	string.PrintLine(s)
+}
+
+func onKey(w i32, key i32, scancode i32, action i32, mods i32) {
+	global bootActive
+	if action == glfw.Release {
+		return
+	}
+	if bootActive {
+		bootFinish()
+		return
+	}
+	desktopKey(key, mods)
+}
+
+func onButton(w i32, button i32, action i32, mods i32) {
+	global bootActive, mouseX, mouseY
+	if button != glfw.MouseButtonLeft {
+		return
+	}
+	if action == glfw.Press {
+		if bootActive {
+			bootFinish()
+			return
+		}
+		desktopPress(mouseX, mouseY)
+	} else {
+		desktopRelease()
+	}
+}
+
+func onCursor(w i32, x f64, y f64) {
+	global mouseX, mouseY, bootActive
+	mouseX = f64.i32(x)
+	mouseY = f64.i32(y)
+	if !bootActive {
+		desktopMove(mouseX, mouseY)
+	}
+}
+
+// keyCharacter returns the character a key types with the modifiers, or 0.
+func keyCharacter(key i32, mods i32) (c i32) {
+	var shift bool = mods & 1 == 1
+	if key >= 65 && key <= 90 {
+		c = key + 32
+		if shift {
+			c = key
+		}
+		return
+	}
+	if key == 32 {
+		c = 32
+		return
+	}
+	var plain str = "',-./0123456789;=[\\]`"
+	var shifted str = "\"<_>?)!@#$%^&*(:+{|}~"
+	var keys []i32 = []i32{39, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 59, 61, 91, 92, 93, 96}
+	for i := 0; i < len(keys); i++ {
+		if keys[i] == key {
+			var table []ui8 = string.BytesOfString(plain)
+			if shift {
+				table = string.BytesOfString(shifted)
+			}
+			c = ui8.i32(table[i])
+			return
+		}
+	}
+}
+
+func characterString(c i32) (s str) {
+	var b []ui8
+	b = append(b, i32.ui8(c))
+	s = string.StringOfBytes(b)
+}
+
+func twoDigits(n i32) (s str) {
+	if n < 10 {
+		s = sprintf("0%d", n)
+	} else {
+		s = sprintf("%d", n)
+	}
+}
+
+// clockText is the time of day in UTC.
+func clockText() (s str) {
+	var seconds i32 = i64.i32((time.UnixMilli() / 1000L) % 86400L)
+	s = sprintf("%s:%s:%s UTC", twoDigits(seconds / 3600), twoDigits(seconds / 60 % 60), twoDigits(seconds % 60))
+}
+
+func uptimeText() (s str) {
+	global timeNow
+	var seconds i32 = f64.i32(timeNow)
+	s = sprintf("%s:%s:%s", twoDigits(seconds / 3600), twoDigits(seconds / 60 % 60), twoDigits(seconds % 60))
+}
+
+func clockDraw() {
+	global screenWidth
+	var text str = clockText()
+	colorSet(0.5, 0.92, 1.0, 1.0)
+	textDraw(text, i32.f32(screenWidth - textWidth(text, 2) - 12), 6.0, 2.0)
+}
+
+func bootRender(lines i32) {
+	global bootSurface, bootLines, screenWidth, screenHeight
+	surfaceBegin(bootSurface)
+	var w f32 = i32.f32(screenWidth)
+	var h f32 = i32.f32(screenHeight)
+	rectGradient(0.0, 0.0, w, h, 0.0, 0.02, 0.05, 1.0, 0.0, 0.05, 0.1, 1.0)
+	var left f32 = w / 2.0 - 300.0
+	var top f32 = h / 2.0 - 180.0
+	textGlowDraw("DEEPLINE", left, top, 10.0, 0.3, 0.85, 1.0)
+	colorSet(0.25, 0.6, 0.85, 1.0)
+	textDraw("a desktop written in CX", left + 4.0, top + 88.0, 2.0)
+	for i := 0; i < lines && i < len(bootLines); i++ {
+		if i == 0 {
+			colorSet(0.5, 0.9, 1.0, 1.0)
+		} else {
+			colorSet(0.3, 0.7, 0.9, 1.0)
+		}
+		textDraw(bootLines[i], left, top + 130.0 + i32.f32(i * 18), 2.0)
+		if string.ByteIndexOfFirstSubstring(bootLines[i], "[ ok ]") == 0 {
+			colorSet(0.3, 1.0, 0.6, 1.0)
+			textDraw("ok", left + 24.0, top + 130.0 + i32.f32(i * 18), 2.0)
+		}
+	}
+	surfaceEnd()
+}
+
+func bootFrame() {
+	global bootStart, bootLinesShown, bootLines, bootSurface, timeNow, screenWidth, screenHeight
+	var lines i32 = f64.i32((timeNow - bootStart) / 0.2D)
+	if lines > len(bootLines) {
+		lines = len(bootLines)
+	}
+	if lines != bootLinesShown {
+		bootRender(lines)
+		bootLinesShown = lines
+	}
+	screenBegin(screenWidth, screenHeight)
+	surfaceDraw(bootSurface, 0, 0, 1.0)
+	var w f32 = i32.f32(screenWidth)
+	var h f32 = i32.f32(screenHeight)
+	var progress f64 = (timeNow - bootStart) / (0.2D * i32.f64(len(bootLines)) + 0.6D)
+	if progress > 1.0D {
+		progress = 1.0D
+	}
+	colorSet(0.1, 0.35, 0.55, 1.0)
+	rectOutline(w / 2.0 - 300.0, h / 2.0 + 190.0, 600.0, 10.0, 1.0)
+	rectGradientSide(w / 2.0 - 298.0, h / 2.0 + 192.0, 596.0 * f64.f32(progress), 6.0, 0.1, 0.4, 1.0, 1.0, 0.3, 0.95, 1.0, 1.0)
+	if f64.i32(timeNow * 3.0D) % 2 == 0 {
+		colorSet(0.4, 0.9, 1.0, 1.0)
+		rectFill(w / 2.0 - 300.0, h / 2.0 - 50.0 + i32.f32(bootLinesShown * 18) + 2.0, 12.0, 14.0)
+	}
+	scanlinesDraw(screenWidth, screenHeight)
+	screenEnd()
+	if progress >= 1.0D {
+		bootFinish()
+	}
+}
+
+func bootFinish() {
+	global bootActive, desktopDirty, taskbarDirty
+	if !bootActive {
+		return
+	}
+	bootActive = false
+	desktopDirty = true
+	taskbarDirty = true
+	logLine("desktop ready")
+}
+
+func rebootStart() {
+	global bootActive, bootStart, bootLinesShown, timeNow, windows
+	for i := 0; i < len(windows); i++ {
+		windows[i].open = false
+	}
+	bootActive = true
+	bootStart = timeNow
+	bootLinesShown = -1
+	logLine("boot reboot")
+}
+
+func frameStatsAdd(workMs f32) {
+	global frameCount, frameRate, frameRateStart, frameWorkMs, frameWorkIndex, timeNow
+	frameCount++
+	if timeNow - frameRateStart >= 1.0D {
+		frameRate = f64.i32(i32.f64(frameCount) / (timeNow - frameRateStart) + 0.5D)
+		frameCount = 0
+		frameRateStart = timeNow
+		if f64.i32(timeNow) % 5 == 0 {
+			logLine(sprintf("fps %d work %d", frameRate, f32.i32(workMs * 10.0)))
+		}
+	}
+	frameWorkMs[frameWorkIndex] = workMs
+	frameWorkIndex = (frameWorkIndex + 1) % len(frameWorkMs)
+}
+
+func main() {
+	global screenWidth, screenHeight, screenWindow, timeNow, bootStart, bootSurface, bootActive, desktopSurface, taskbarSurface, launcherSurface, frameWorkMs, launcherItems
+	screenWidth = argumentNumber(0, 1024)
+	screenHeight = argumentNumber(1, 768)
+	glfw.Init()
+	screenWindow = glfw.CreateWindow(screenWidth, screenHeight, "DEEPLINE")
+	glfw.MakeContextCurrent(screenWindow)
+	gl.Init()
+	gl.Enable(gl.TEXTURE_2D)
+	gl.Enable(gl.BLEND)
+	// Alpha adds up in the surfaces, so an opaque window stays opaque when it
+	// is composed.
+	gl.BlendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+	atlasBuild()
+	scanlinesBuild()
+	bootSurface = surfaceNew(screenWidth, screenHeight)
+	desktopSurface = surfaceNew(screenWidth, screenHeight)
+	taskbarSurface = surfaceNew(screenWidth, TaskBarHeight)
+	launcherSurface = surfaceNew(LauncherWidth, 30 + len(launcherItems) * LauncherItemHeight)
+	for i := 0; i < 60; i++ {
+		frameWorkMs = append(frameWorkMs, 0.0)
+	}
+	windowsSetup(screenWidth, screenHeight)
+	appsSetup()
+	glfw.SetKeyCallback(screenWindow, onKey)
+	glfw.SetMouseButtonCallback(screenWindow, onButton)
+	glfw.SetCursorPosCallback(screenWindow, onCursor)
+	timeNow = glfw.GetTime()
+	bootStart = timeNow
+	logLine(sprintf("boot %d %d", screenWidth, screenHeight))
+	for !glfw.ShouldClose(screenWindow) {
+		timeNow = glfw.GetTime()
+		glfw.PollEvents()
+		if bootActive {
+			bootFrame()
+		} else {
+			appsTick()
+			desktopFrame()
+		}
+		frameStatsAdd(f64.f32((glfw.GetTime() - timeNow) * 1000.0D))
+		glfw.SwapBuffers(screenWindow)
+	}
+	logLine("halt")
+}

@@ -1,0 +1,3 @@
+contains log.txt term> echo hello deepline
+contains log.txt term> ls
+contains note.txt Typed in the DEEPLINE console.

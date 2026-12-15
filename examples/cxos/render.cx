@@ -1,0 +1,323 @@
+package main
+
+import "sys/gl"
+import "sys/string"
+
+// The atlas is one texture with the 96 glyphs of the font from 32 to 127 in
+// cells of 8 by 8 pixels, 16 to a row, and below them the icons, 16 by 16.
+// Glyph 127 is solid, and every flat rectangle samples its centre, so a
+// whole frame draws from one texture.
+const AtlasWidth = 128
+const AtlasHeight = 80
+const AtlasIconTop = 48
+const GlyphWidth = 6
+const GlyphHeight = 8
+
+var atlasTexture i32
+var scanlineTexture i32
+var glyphU []f32
+var glyphV []f32
+var solidU f32
+var solidV f32
+
+// Statistics the PULSE monitor shows.
+var statQuads i32
+var statSurfaceRenders i32
+
+// Surface is a texture a window or layer draws into once, which the
+// compositor then draws as one quad each frame.
+type Surface struct {
+	framebuffer i32
+	texture i32
+	w i32
+	h i32
+}
+
+func textureNew(w i32, h i32, pixels []ui32, wrap i32) (texture i32) {
+	texture = gl.GenTextures(1, 0)
+	gl.BindTexture(gl.TEXTURE_2D, texture)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap)
+	gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+}
+
+func surfaceNew(w i32, h i32) (s Surface) {
+	var empty []ui32
+	s.w = w
+	s.h = h
+	s.texture = textureNew(w, h, empty, gl.CLAMP_TO_EDGE)
+	s.framebuffer = gl.GenFramebuffers(1, 0)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, s.framebuffer)
+	gl.FramebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, s.texture, 0)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
+}
+
+// projectionSet maps x right and y down in pixels of a target w by h.
+func projectionSet(w i32, h i32) {
+	gl.Viewport(0, 0, w, h)
+	gl.MatrixMode(gl.PROJECTION)
+	gl.LoadIdentity()
+	gl.Ortho(0.0D, i32.f64(w), i32.f64(h), 0.0D, -1.0D, 1.0D)
+	gl.MatrixMode(gl.MODELVIEW)
+	gl.LoadIdentity()
+}
+
+// surfaceBegin starts drawing into s, cleared to transparent.
+func surfaceBegin(s Surface) {
+	global statSurfaceRenders, atlasTexture
+	statSurfaceRenders++
+	gl.BindFramebuffer(gl.FRAMEBUFFER, s.framebuffer)
+	projectionSet(s.w, s.h)
+	gl.ClearColor(0.0, 0.0, 0.0, 0.0)
+	gl.Clear(gl.COLOR_BUFFER_BIT)
+	gl.BindTexture(gl.TEXTURE_2D, atlasTexture)
+	gl.Begin(gl.QUADS)
+}
+
+func surfaceEnd() {
+	gl.End()
+	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
+}
+
+// screenBegin starts the frame on the canvas.
+func screenBegin(w i32, h i32) {
+	global atlasTexture
+	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
+	projectionSet(w, h)
+	gl.ClearColor(0.01, 0.025, 0.06, 1.0)
+	gl.Clear(gl.COLOR_BUFFER_BIT)
+	gl.BindTexture(gl.TEXTURE_2D, atlasTexture)
+	gl.Begin(gl.QUADS)
+}
+
+func screenEnd() {
+	gl.End()
+}
+
+// textureDraw draws a whole texture at x, y, w by h, ending and restarting
+// the batch of the atlas around it.
+func textureDraw(texture i32, x f32, y f32, w f32, h f32, alpha f32) {
+	textureDrawTinted(texture, x, y, w, h, 1.0, 1.0, 1.0, alpha)
+}
+
+// textureDrawTinted is textureDraw with the texture multiplied by a colour.
+func textureDrawTinted(texture i32, x f32, y f32, w f32, h f32, r f32, g f32, b f32, a f32) {
+	global atlasTexture, statQuads
+	statQuads++
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, texture)
+	gl.Begin(gl.QUADS)
+	gl.Color4f(r, g, b, a)
+	gl.TexCoord2f(0.0, 1.0)
+	gl.Vertex2f(x, y)
+	gl.TexCoord2f(1.0, 1.0)
+	gl.Vertex2f(x + w, y)
+	gl.TexCoord2f(1.0, 0.0)
+	gl.Vertex2f(x + w, y + h)
+	gl.TexCoord2f(0.0, 0.0)
+	gl.Vertex2f(x, y + h)
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, atlasTexture)
+	gl.Begin(gl.QUADS)
+}
+
+func surfaceDraw(s Surface, x i32, y i32, alpha f32) {
+	textureDraw(s.texture, i32.f32(x), i32.f32(y), i32.f32(s.w), i32.f32(s.h), alpha)
+}
+
+// scanlinesDraw darkens every fourth row of the screen with one quad of a
+// repeating texture.
+func scanlinesDraw(w i32, h i32) {
+	global scanlineTexture, atlasTexture
+	var fw f32 = i32.f32(w)
+	var fh f32 = i32.f32(h)
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, scanlineTexture)
+	gl.Begin(gl.QUADS)
+	gl.Color4f(0.0, 0.0, 0.0, 0.28)
+	gl.TexCoord2f(0.0, 0.0)
+	gl.Vertex2f(0.0, 0.0)
+	gl.TexCoord2f(fw / 4.0, 0.0)
+	gl.Vertex2f(fw, 0.0)
+	gl.TexCoord2f(fw / 4.0, fh / 4.0)
+	gl.Vertex2f(fw, fh)
+	gl.TexCoord2f(0.0, fh / 4.0)
+	gl.Vertex2f(0.0, fh)
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, atlasTexture)
+	gl.Begin(gl.QUADS)
+}
+
+func colorSet(r f32, g f32, b f32, a f32) {
+	gl.Color4f(r, g, b, a)
+}
+
+func rectFill(x f32, y f32, w f32, h f32) {
+	global solidU, solidV, statQuads
+	statQuads++
+	gl.TexCoord2f(solidU, solidV)
+	gl.Vertex2f(x, y)
+	gl.Vertex2f(x + w, y)
+	gl.Vertex2f(x + w, y + h)
+	gl.Vertex2f(x, y + h)
+}
+
+func rectFillI(x i32, y i32, w i32, h i32) {
+	rectFill(i32.f32(x), i32.f32(y), i32.f32(w), i32.f32(h))
+}
+
+// rectGradient fills a rectangle from the colour a at the top to b at the
+// bottom.
+func rectGradient(x f32, y f32, w f32, h f32, ar f32, ag f32, ab f32, aa f32, br f32, bg f32, bb f32, ba f32) {
+	global solidU, solidV, statQuads
+	statQuads++
+	gl.TexCoord2f(solidU, solidV)
+	gl.Color4f(ar, ag, ab, aa)
+	gl.Vertex2f(x, y)
+	gl.Vertex2f(x + w, y)
+	gl.Color4f(br, bg, bb, ba)
+	gl.Vertex2f(x + w, y + h)
+	gl.Vertex2f(x, y + h)
+}
+
+// rectGradientSide fills from the colour a at the left to b at the right.
+func rectGradientSide(x f32, y f32, w f32, h f32, ar f32, ag f32, ab f32, aa f32, br f32, bg f32, bb f32, ba f32) {
+	global solidU, solidV, statQuads
+	statQuads++
+	gl.TexCoord2f(solidU, solidV)
+	gl.Color4f(ar, ag, ab, aa)
+	gl.Vertex2f(x, y)
+	gl.Color4f(br, bg, bb, ba)
+	gl.Vertex2f(x + w, y)
+	gl.Vertex2f(x + w, y + h)
+	gl.Color4f(ar, ag, ab, aa)
+	gl.Vertex2f(x, y + h)
+}
+
+func rectOutline(x f32, y f32, w f32, h f32, t f32) {
+	rectFill(x, y, w, t)
+	rectFill(x, y + h - t, w, t)
+	rectFill(x, y + t, t, h - t - t)
+	rectFill(x + w - t, y + t, t, h - t - t)
+}
+
+// lineDraw draws a line t pixels wide as one quad.
+func lineDraw(x1 f32, y1 f32, x2 f32, y2 f32, t f32) {
+	global solidU, solidV, statQuads
+	var dx f32 = x2 - x1
+	var dy f32 = y2 - y1
+	var length f32 = f32.sqrt(dx*dx + dy*dy)
+	if length < 0.01 {
+		return
+	}
+	statQuads++
+	var nx f32 = 0.0 - dy / length * t * 0.5
+	var ny f32 = dx / length * t * 0.5
+	gl.TexCoord2f(solidU, solidV)
+	gl.Vertex2f(x1 + nx, y1 + ny)
+	gl.Vertex2f(x2 + nx, y2 + ny)
+	gl.Vertex2f(x2 - nx, y2 - ny)
+	gl.Vertex2f(x1 - nx, y1 - ny)
+}
+
+// textDraw draws s with its top left at x, y, each glyph scale times its
+// size in the atlas, in the current colour.
+func textDraw(s str, x f32, y f32, scale f32) {
+	global glyphU, glyphV, statQuads
+	var bytes []ui8 = string.BytesOfString(s)
+	var count i32 = len(bytes)
+	var w f32 = 6.0 * scale
+	var h f32 = 8.0 * scale
+	var du f32 = 6.0 / 128.0
+	var dv f32 = 8.0 / 80.0
+	var left f32 = x
+	for i := 0; i < count; i++ {
+		var c i32 = ui8.i32(bytes[i])
+		if c > 32 && c < 128 {
+			var u f32 = glyphU[c - 32]
+			var v f32 = glyphV[c - 32]
+			gl.TexCoord2f(u, v)
+			gl.Vertex2f(left, y)
+			gl.TexCoord2f(u + du, v)
+			gl.Vertex2f(left + w, y)
+			gl.TexCoord2f(u + du, v + dv)
+			gl.Vertex2f(left + w, y + h)
+			gl.TexCoord2f(u, v + dv)
+			gl.Vertex2f(left, y + h)
+		}
+		left = left + w
+	}
+	statQuads = statQuads + count
+}
+
+func textDrawI(s str, x i32, y i32, scale i32) {
+	textDraw(s, i32.f32(x), i32.f32(y), i32.f32(scale))
+}
+
+// textGlowDraw draws s twice, a faint copy a pixel around it and s on top,
+// for the neon titles.
+func textGlowDraw(s str, x f32, y f32, scale f32, r f32, g f32, b f32) {
+	colorSet(r, g, b, 0.25)
+	textDraw(s, x - 1.0, y, scale)
+	textDraw(s, x + 1.0, y, scale)
+	textDraw(s, x, y + 1.0, scale)
+	colorSet(r, g, b, 1.0)
+	textDraw(s, x, y, scale)
+}
+
+// iconDraw draws icon index of the atlas, 16 by 16 pixels times scale.
+func iconDraw(index i32, x f32, y f32, scale f32) {
+	global statQuads
+	statQuads++
+	var u f32 = i32.f32((index % 8) * 16) / 128.0
+	var v f32 = i32.f32(AtlasIconTop + (index / 8) * 16) / 80.0
+	var du f32 = 16.0 / 128.0
+	var dv f32 = 16.0 / 80.0
+	var s f32 = 16.0 * scale
+	gl.TexCoord2f(u, v)
+	gl.Vertex2f(x, y)
+	gl.TexCoord2f(u + du, v)
+	gl.Vertex2f(x + s, y)
+	gl.TexCoord2f(u + du, v + dv)
+	gl.Vertex2f(x + s, y + s)
+	gl.TexCoord2f(u, v + dv)
+	gl.Vertex2f(x, y + s)
+}
+
+func textWidth(s str, scale i32) (w i32) {
+	w = string.ByteLength(s) * GlyphWidth * scale
+}
+
+// textFit cuts s to at most columns glyphs.
+func textFit(s str, columns i32) (out str) {
+	out = s
+	if columns < 0 {
+		out = ""
+	} else if string.ByteLength(s) > columns {
+		out = string.SubstringByByteRange(s, 0, columns)
+	}
+}
+
+// textureRepeatDraw covers x, y, w by h with a texture that repeats every
+// period pixels, multiplied by a colour.
+func textureRepeatDraw(texture i32, x f32, y f32, w f32, h f32, period f32, r f32, g f32, b f32, a f32) {
+	global atlasTexture, statQuads
+	statQuads++
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, texture)
+	gl.Begin(gl.QUADS)
+	gl.Color4f(r, g, b, a)
+	gl.TexCoord2f(0.0, 0.0)
+	gl.Vertex2f(x, y)
+	gl.TexCoord2f(w / period, 0.0)
+	gl.Vertex2f(x + w, y)
+	gl.TexCoord2f(w / period, h / period)
+	gl.Vertex2f(x + w, y + h)
+	gl.TexCoord2f(0.0, h / period)
+	gl.Vertex2f(x, y + h)
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, atlasTexture)
+	gl.Begin(gl.QUADS)
+}

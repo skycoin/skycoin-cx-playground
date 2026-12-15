@@ -1,0 +1,530 @@
+package main
+
+import "sys/gl"
+import "sys/string"
+import "sys/time"
+
+// BEVELDESK, a demo app: a small desktop in the style of the grey,
+// bevelled desktops of the 1990s, with its own windows, icons, task bar
+// and Launch menu. Its windows are desk 1 of the window manager, drawn into
+// the surface of the BevelDesk window.
+
+const BevelTaskHeight = 30
+const BevelMenuWidth = 200
+const BevelMenuItemHeight = 24
+
+var bevelWallpaper Surface
+var bevelWallpaperMade bool
+var bevelDitherTexture i32
+var bevelMenuOpen bool
+var bevelMenuItems []str = []str{"Jotter", "Sketch", "This Machine", "", "Log off"}
+var bevelMenuApps []i32 = []i32{AppJotter, AppSketch, AppMachine, -1, -2}
+var bevelIconNames []str = []str{"Machine", "Jotter", "Sketch", "Bin"}
+var bevelMinute i32 = -1
+var bevelBinNote bool
+
+var jotterLines []str = []str{"Welcome to BevelDesk.", "Type here, Enter starts", "a new line.", ""}
+
+var sketchCells []i32
+var sketchColor i32 = 1
+var sketchPainting bool
+var sketchLastX i32
+var sketchLastY i32
+var sketchPaletteR []f32 = []f32{1.0, 0.0, 0.8, 0.1, 0.1, 0.95, 0.9, 0.55}
+var sketchPaletteG []f32 = []f32{1.0, 0.0, 0.15, 0.6, 0.3, 0.8, 0.5, 0.35}
+var sketchPaletteB []f32 = []f32{1.0, 0.0, 0.2, 0.25, 0.8, 0.2, 0.1, 0.65}
+
+const SketchColumns = 34
+const SketchRows = 19
+const SketchCell = 10
+const SketchLeft = 8
+const SketchTop = 30
+
+func sketchSetup() {
+	global sketchCells
+	for i := 0; i < SketchColumns * SketchRows; i++ {
+		sketchCells = append(sketchCells, 0)
+	}
+}
+
+func bevelContentHeight() (h i32) {
+	global windows
+	h = windows[AppBevel].h - TitleHeight
+}
+
+// bevelBox draws a box of the face colour with a two pixel bevel, raised or
+// sunken.
+func bevelBox(x f32, y f32, w f32, h f32, raised bool) {
+	colorSet(0.76, 0.76, 0.73, 1.0)
+	rectFill(x, y, w, h)
+	bevelEdge(x, y, w, h, raised)
+}
+
+func bevelEdge(x f32, y f32, w f32, h f32, raised bool) {
+	if raised {
+		colorSet(1.0, 1.0, 1.0, 1.0)
+	} else {
+		colorSet(0.1, 0.1, 0.1, 1.0)
+	}
+	rectFill(x, y, w - 1.0, 1.0)
+	rectFill(x, y, 1.0, h - 1.0)
+	if raised {
+		colorSet(0.1, 0.1, 0.1, 1.0)
+	} else {
+		colorSet(1.0, 1.0, 1.0, 1.0)
+	}
+	rectFill(x, y + h - 1.0, w, 1.0)
+	rectFill(x + w - 1.0, y, 1.0, h)
+	if raised {
+		colorSet(0.5, 0.5, 0.48, 1.0)
+		rectFill(x + 1.0, y + h - 2.0, w - 2.0, 1.0)
+		rectFill(x + w - 2.0, y + 1.0, 1.0, h - 2.0)
+	} else {
+		colorSet(0.5, 0.5, 0.48, 1.0)
+		rectFill(x + 1.0, y + 1.0, w - 2.0, 1.0)
+		rectFill(x + 1.0, y + 1.0, 1.0, h - 2.0)
+	}
+}
+
+// bevelIconDraw draws icon i of the BevelDesk desktop from rectangles.
+func bevelIconDraw(i i32, x f32, y f32) {
+	if i == 0 {
+		bevelBox(x + 4.0, y, 32.0, 24.0, true)
+		colorSet(0.1, 0.25, 0.35, 1.0)
+		rectFill(x + 8.0, y + 4.0, 24.0, 15.0)
+		colorSet(0.4, 0.85, 0.7, 1.0)
+		rectFill(x + 10.0, y + 6.0, 8.0, 2.0)
+		rectFill(x + 10.0, y + 10.0, 12.0, 2.0)
+		bevelBox(x, y + 26.0, 40.0, 8.0, true)
+	} else if i == 1 {
+		colorSet(1.0, 1.0, 0.95, 1.0)
+		rectFill(x + 8.0, y, 24.0, 34.0)
+		colorSet(0.2, 0.2, 0.2, 1.0)
+		rectOutline(x + 8.0, y, 24.0, 34.0, 1.0)
+		colorSet(0.35, 0.45, 0.8, 1.0)
+		for l := 0; l < 5; l++ {
+			rectFill(x + 12.0, y + 7.0 + i32.f32(l * 5), 16.0, 1.0)
+		}
+	} else if i == 2 {
+		bevelBox(x + 4.0, y + 2.0, 32.0, 30.0, true)
+		colorSet(1.0, 1.0, 1.0, 1.0)
+		rectFill(x + 8.0, y + 6.0, 24.0, 22.0)
+		for c := 2; c < 7; c++ {
+			sketchColorSet(c)
+			rectFill(x + 9.0 + i32.f32((c - 2) * 4), y + 22.0 - i32.f32(c * 2), 4.0, 4.0)
+		}
+	} else {
+		colorSet(0.55, 0.58, 0.6, 1.0)
+		rectFill(x + 10.0, y + 6.0, 20.0, 28.0)
+		colorSet(0.75, 0.78, 0.8, 1.0)
+		rectFill(x + 8.0, y + 2.0, 24.0, 5.0)
+		colorSet(0.35, 0.38, 0.4, 1.0)
+		for l := 0; l < 3; l++ {
+			rectFill(x + 14.0 + i32.f32(l * 5), y + 10.0, 2.0, 20.0)
+		}
+	}
+}
+
+// bevelWallpaperRender draws the dithered background and the icons once.
+func bevelWallpaperRender() {
+	global bevelWallpaper, bevelWallpaperMade, bevelDitherTexture, bevelIconNames, windows
+	var w i32 = windows[AppBevel].w
+	var h i32 = bevelContentHeight()
+	if !bevelWallpaperMade {
+		bevelWallpaper = surfaceNew(w, h)
+		var pixels []ui32 = []ui32{4294967295U, 0U, 0U, 4294967295U}
+		bevelDitherTexture = textureNew(2, 2, pixels, gl.REPEAT)
+		bevelWallpaperMade = true
+	}
+	surfaceBegin(bevelWallpaper)
+	colorSet(0.36, 0.48, 0.42, 1.0)
+	rectFillI(0, 0, w, h)
+	textureRepeatDraw(bevelDitherTexture, 0.0, 0.0, i32.f32(w), i32.f32(h), 2.0, 0.45, 0.58, 0.5, 0.5)
+	for i := 0; i < len(bevelIconNames); i++ {
+		var y f32 = 16.0 + i32.f32(i * 84)
+		bevelIconDraw(i, 26.0, y)
+		var name str = bevelIconNames[i]
+		var tx f32 = 46.0 - i32.f32(textWidth(name, 2)) / 2.0
+		colorSet(0.05, 0.1, 0.08, 1.0)
+		textDraw(name, tx + 1.0, y + 45.0, 2.0)
+		colorSet(1.0, 1.0, 1.0, 1.0)
+		textDraw(name, tx, y + 44.0, 2.0)
+	}
+	surfaceEnd()
+}
+
+func bevelOpened() {
+	global bevelWallpaperMade
+	if !bevelWallpaperMade {
+		bevelWallpaperRender()
+	}
+}
+
+// bevelChromeDraw draws the frame of a BevelDesk window: grey face, bevel,
+// a plum title bar when focused and a close button.
+func bevelChromeDraw(win Window) {
+	var w f32 = i32.f32(win.w)
+	var h f32 = i32.f32(win.h)
+	bevelBox(0.0, 0.0, w, h, true)
+	if windowFocused(DeskBevel) == win.app {
+		rectGradientSide(3.0, 3.0, w - 6.0, 19.0, 0.36, 0.08, 0.3, 1.0, 0.85, 0.42, 0.52, 1.0)
+	} else {
+		rectGradientSide(3.0, 3.0, w - 6.0, 19.0, 0.48, 0.48, 0.48, 1.0, 0.68, 0.68, 0.68, 1.0)
+	}
+	colorSet(1.0, 1.0, 1.0, 1.0)
+	textDraw(win.title, 8.0, 5.0, 2.0)
+	bevelBox(w - 22.0, 5.0, 16.0, 15.0, true)
+	colorSet(0.05, 0.05, 0.05, 1.0)
+	lineDraw(w - 18.0, 9.0, w - 10.0, 16.0, 2.0)
+	lineDraw(w - 10.0, 9.0, w - 18.0, 16.0, 2.0)
+}
+
+// bevelRender composes the BevelDesk content: wallpaper, windows, task bar
+// and menu.
+func bevelRender(win Window) {
+	global bevelWallpaper, zOrder, windows, bevelMenuOpen, bevelMenuItems, bevelBinNote
+	var top i32 = TitleHeight
+	var h i32 = bevelContentHeight()
+	var w f32 = i32.f32(win.w)
+	surfaceDraw(bevelWallpaper, 0, top, 1.0)
+	if bevelBinNote {
+		colorSet(1.0, 1.0, 0.85, 1.0)
+		rectFillI(100, top + 270, 190, 24)
+		colorSet(0.1, 0.1, 0.1, 1.0)
+		rectOutline(100.0, i32.f32(top + 270), 190.0, 24.0, 1.0)
+		textDrawI("The bin is empty.", 106, top + 274, 2)
+	}
+	for i := 0; i < len(zOrder); i++ {
+		var a i32 = zOrder[i]
+		if windows[a].open && windows[a].desk == DeskBevel && windows[a].made {
+			surfaceDraw(windows[a].surface, windows[a].x, top + windows[a].y, 1.0)
+		}
+	}
+	// The task bar.
+	var ty f32 = i32.f32(top + h - BevelTaskHeight)
+	bevelBox(1.0, ty, w - 2.0, i32.f32(BevelTaskHeight - 1), true)
+	bevelBox(4.0, ty + 3.0, 100.0, 23.0, !bevelMenuOpen)
+	colorSet(0.95, 0.55, 0.15, 1.0)
+	rectFill(10.0, ty + 9.0, 6.0, 6.0)
+	colorSet(0.2, 0.55, 0.6, 1.0)
+	rectFill(16.0, ty + 13.0, 6.0, 6.0)
+	colorSet(0.05, 0.05, 0.05, 1.0)
+	textDraw("Launch", 26.0, ty + 7.0, 2.0)
+	var x f32 = 110.0
+	var focused i32 = windowFocused(DeskBevel)
+	for i := AppJotter; i < AppCount; i++ {
+		if windows[i].open {
+			bevelBox(x, ty + 3.0, 128.0, 23.0, i != focused)
+			colorSet(0.05, 0.05, 0.05, 1.0)
+			textDraw(textFit(windows[i].title, 9), x + 8.0, ty + 7.0, 2.0)
+			x = x + 132.0
+		}
+	}
+	bevelBox(w - 84.0, ty + 3.0, 80.0, 23.0, false)
+	colorSet(0.05, 0.05, 0.05, 1.0)
+	textDraw(string.SubstringByByteRange(clockText(), 0, 5), w - 74.0, ty + 7.0, 2.0)
+	if bevelMenuOpen {
+		var mh f32 = i32.f32(len(bevelMenuItems) * BevelMenuItemHeight + 8)
+		var my f32 = ty - mh
+		bevelBox(4.0, my, i32.f32(BevelMenuWidth), mh, true)
+		for i := 0; i < len(bevelMenuItems); i++ {
+			var iy f32 = my + 4.0 + i32.f32(i * BevelMenuItemHeight)
+			if string.ByteLength(bevelMenuItems[i]) == 0 {
+				colorSet(0.5, 0.5, 0.48, 1.0)
+				rectFill(12.0, iy + 11.0, i32.f32(BevelMenuWidth) - 18.0, 1.0)
+				colorSet(1.0, 1.0, 1.0, 1.0)
+				rectFill(12.0, iy + 12.0, i32.f32(BevelMenuWidth) - 18.0, 1.0)
+			} else {
+				sketchColorSet(i + 2)
+				rectFill(14.0, iy + 6.0, 10.0, 10.0)
+				colorSet(0.05, 0.05, 0.05, 1.0)
+				textDraw(bevelMenuItems[i], 32.0, iy + 4.0, 2.0)
+			}
+		}
+	}
+}
+
+// bevelMenuItemAt returns the menu item at x, y of the content, or -1.
+func bevelMenuItemAt(x i32, y i32) (item i32) {
+	global bevelMenuItems
+	item = -1
+	var mh i32 = len(bevelMenuItems) * BevelMenuItemHeight + 8
+	var my i32 = bevelContentHeight() - BevelTaskHeight - mh
+	if x < 4 || x >= 4 + BevelMenuWidth || y < my + 4 || y >= my + mh - 4 {
+		return
+	}
+	item = (y - my - 4) / BevelMenuItemHeight
+}
+
+func bevelMenuChoose(item i32) {
+	global bevelMenuApps
+	var app i32 = bevelMenuApps[item]
+	if app >= 0 {
+		windowOpen(app)
+	} else if app == -2 {
+		logLine("bevel log off")
+		windowClose(AppBevel)
+	}
+}
+
+// bevelPress gets a press at x, y of the BevelDesk content.
+func bevelPress(win Window, x i32, y i32) {
+	global bevelMenuOpen, windows, dragWindow, dragOffsetX, dragOffsetY, bevelBinNote
+	var h i32 = bevelContentHeight()
+	windowDirty(AppBevel)
+	if bevelBinNote {
+		bevelBinNote = false
+	}
+	if bevelMenuOpen {
+		bevelMenuOpen = false
+		var item i32 = bevelMenuItemAt(x, y)
+		if item >= 0 {
+			bevelMenuChoose(item)
+			return
+		}
+	}
+	if y >= h - BevelTaskHeight {
+		if x >= 4 && x < 104 {
+			bevelMenuOpen = true
+			logLine("bevel launch menu")
+			return
+		}
+		var left i32 = 110
+		for i := AppJotter; i < AppCount; i++ {
+			if windows[i].open {
+				if x >= left && x < left + 128 {
+					windowOpen(i)
+					return
+				}
+				left = left + 132
+			}
+		}
+		return
+	}
+	var app i32 = windowAt(DeskBevel, x, y)
+	if app >= 0 {
+		var inner Window = windows[app]
+		windowRaise(app)
+		bevelFocusRedraw()
+		var lx i32 = x - inner.x
+		var ly i32 = y - inner.y
+		if ly < 24 {
+			if lx >= inner.w - 24 {
+				windowClose(app)
+				return
+			}
+			dragWindow = app
+			dragOffsetX = lx
+			dragOffsetY = ly
+			return
+		}
+		if app == AppSketch {
+			sketchPress(inner, lx, ly)
+		} else if app == AppMachine {
+			machinePress(inner, lx, ly)
+		}
+		return
+	}
+	if x >= 14 && x < 80 && y >= 16 {
+		var icon i32 = (y - 16) / 84
+		if icon == 0 {
+			windowOpen(AppMachine)
+		} else if icon == 1 {
+			windowOpen(AppJotter)
+		} else if icon == 2 {
+			windowOpen(AppSketch)
+		} else if icon == 3 {
+			bevelBinNote = true
+			logLine("bevel bin")
+		}
+	}
+}
+
+// bevelFocusRedraw redraws every open BevelDesk window, whose title bars
+// show the focus.
+func bevelFocusRedraw() {
+	global windows
+	for i := AppJotter; i < AppCount; i++ {
+		if windows[i].open {
+			windows[i].dirty = true
+		}
+	}
+	windows[AppBevel].dirty = true
+}
+
+func bevelKey(key i32, mods i32) {
+	if windowFocused(DeskBevel) == AppJotter {
+		jotterKey(key, mods)
+	}
+}
+
+func bevelTick() {
+	global bevelMinute, windows
+	var minute i32 = i64.i32(time.UnixMilli() / 60000L)
+	if minute != bevelMinute {
+		bevelMinute = minute
+		windows[AppBevel].dirty = true
+	}
+}
+
+// Jotter, a note pad.
+
+func jotterRender(win Window) {
+	global jotterLines
+	var w f32 = i32.f32(win.w)
+	var h f32 = i32.f32(win.h)
+	colorSet(1.0, 1.0, 1.0, 1.0)
+	rectFill(5.0, 26.0, w - 10.0, h - 31.0)
+	bevelEdge(4.0, 25.0, w - 8.0, h - 29.0, false)
+	var columns i32 = (win.w - 20) / 12
+	var rows i32 = (win.h - 36) / 16
+	var first i32 = len(jotterLines) - rows
+	if first < 0 {
+		first = 0
+	}
+	colorSet(0.05, 0.05, 0.05, 1.0)
+	var y f32 = 30.0
+	for i := first; i < len(jotterLines); i++ {
+		var line str = jotterLines[i]
+		var n i32 = string.ByteLength(line)
+		if n > columns {
+			line = string.SubstringByByteRange(line, n - columns, n)
+		}
+		textDraw(line, 10.0, y, 2.0)
+		if i == len(jotterLines) - 1 {
+			colorSet(0.36, 0.08, 0.3, 1.0)
+			rectFill(10.0 + i32.f32(string.ByteLength(line) * 12), y, 2.0, 16.0)
+		}
+		y = y + 16.0
+	}
+}
+
+func jotterKey(key i32, mods i32) {
+	global jotterLines
+	var last i32 = len(jotterLines) - 1
+	var line str = jotterLines[last]
+	if key == 257 {
+		jotterLines = append(jotterLines, "")
+	} else if key == 259 {
+		var n i32 = string.ByteLength(line)
+		if n > 0 {
+			jotterLines[last] = string.SubstringByByteRange(line, 0, n - 1)
+		} else if last > 0 {
+			var kept []str
+			for i := 0; i < last; i++ {
+				kept = append(kept, jotterLines[i])
+			}
+			jotterLines = kept
+		}
+	} else {
+		var c i32 = keyCharacter(key, mods)
+		if c <= 0 {
+			return
+		}
+		jotterLines[last] = sprintf("%s%s", line, characterString(c))
+	}
+	windowDirty(AppJotter)
+}
+
+// Sketch, a paint grid.
+
+func sketchColorSet(c i32) {
+	global sketchPaletteR, sketchPaletteG, sketchPaletteB
+	colorSet(sketchPaletteR[c], sketchPaletteG[c], sketchPaletteB[c], 1.0)
+}
+
+func sketchRender(win Window) {
+	global sketchCells, sketchColor
+	colorSet(1.0, 1.0, 1.0, 1.0)
+	rectFillI(SketchLeft, SketchTop, SketchColumns * SketchCell, SketchRows * SketchCell)
+	bevelEdge(i32.f32(SketchLeft - 2), i32.f32(SketchTop - 2), i32.f32(SketchColumns * SketchCell + 4), i32.f32(SketchRows * SketchCell + 4), false)
+	for i := 0; i < len(sketchCells); i++ {
+		var c i32 = sketchCells[i]
+		if c > 0 {
+			sketchColorSet(c)
+			rectFillI(SketchLeft + (i % SketchColumns) * SketchCell, SketchTop + (i / SketchColumns) * SketchCell, SketchCell, SketchCell)
+		}
+	}
+	var py i32 = SketchTop + SketchRows * SketchCell + 8
+	for c := 0; c < 8; c++ {
+		bevelBox(i32.f32(SketchLeft + c * 30), i32.f32(py), 26.0, 24.0, c != sketchColor)
+		sketchColorSet(c)
+		rectFillI(SketchLeft + c * 30 + 4, py + 4, 18, 16)
+	}
+	colorSet(0.05, 0.05, 0.05, 1.0)
+	textDrawI("click to paint", SketchLeft + 248, py + 8, 1)
+}
+
+// sketchPaint paints the cell under x, y of the Sketch window.
+func sketchPaint(x i32, y i32) {
+	global sketchCells, sketchColor
+	var column i32 = (x - SketchLeft) / SketchCell
+	var row i32 = (y - SketchTop) / SketchCell
+	if x < SketchLeft || y < SketchTop || column >= SketchColumns || row >= SketchRows {
+		return
+	}
+	var i i32 = row * SketchColumns + column
+	if sketchCells[i] != sketchColor {
+		sketchCells[i] = sketchColor
+		windowDirty(AppSketch)
+	}
+}
+
+func sketchPress(win Window, x i32, y i32) {
+	global sketchColor, sketchPainting, sketchLastX, sketchLastY
+	var py i32 = SketchTop + SketchRows * SketchCell + 8
+	if y >= py && y < py + 24 && x >= SketchLeft && x < SketchLeft + 8 * 30 {
+		sketchColor = (x - SketchLeft) / 30
+		windowDirty(AppSketch)
+		return
+	}
+	sketchPainting = true
+	sketchLastX = x
+	sketchLastY = y
+	sketchPaint(x, y)
+}
+
+// sketchDrag paints the cells on the line from the last point of the drag,
+// since the mouse moves several cells between two events.
+func sketchDrag(x i32, y i32) {
+	global sketchPainting, windows, sketchLastX, sketchLastY
+	if !sketchPainting {
+		return
+	}
+	var bevel Window = windows[AppBevel]
+	var inner Window = windows[AppSketch]
+	var lx i32 = x - bevel.x - inner.x
+	var ly i32 = y - bevel.y - TitleHeight - inner.y
+	var steps i32 = i32.max(i32.abs(lx - sketchLastX), i32.abs(ly - sketchLastY)) / (SketchCell / 2) + 1
+	for s := 1; s <= steps; s++ {
+		sketchPaint(sketchLastX + (lx - sketchLastX) * s / steps, sketchLastY + (ly - sketchLastY) * s / steps)
+	}
+	sketchLastX = lx
+	sketchLastY = ly
+}
+
+func sketchRelease() {
+	global sketchPainting
+	sketchPainting = false
+}
+
+// This Machine, the about box of BevelDesk.
+
+func machineRender(win Window) {
+	bevelIconDraw(0, 16.0, 36.0)
+	colorSet(0.05, 0.05, 0.05, 1.0)
+	textDraw("BevelDesk", 72.0, 34.0, 2.0)
+	textDraw("a retro desktop demo", 72.0, 54.0, 2.0)
+	textDraw("inside DEEPLINE", 72.0, 74.0, 2.0)
+	textDraw("CPU: the CX runtime", 72.0, 100.0, 2.0)
+	textDraw("Disk: this browser", 72.0, 118.0, 2.0)
+	bevelBox(i32.f32(win.w) - 84.0, i32.f32(win.h) - 34.0, 72.0, 24.0, true)
+	colorSet(0.05, 0.05, 0.05, 1.0)
+	textDraw("OK", i32.f32(win.w) - 60.0, i32.f32(win.h) - 30.0, 2.0)
+}
+
+func machinePress(win Window, x i32, y i32) {
+	if x >= win.w - 84 && x < win.w - 12 && y >= win.h - 34 && y < win.h - 10 {
+		windowClose(AppMachine)
+	}
+}

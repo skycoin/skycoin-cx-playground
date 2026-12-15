@@ -1,0 +1,88 @@
+// The DEEPLINE page runs the CX program in examples/cxos on a canvas that
+// fills the page. Its sources and the files of its home folder go into
+// bottle's filesystem at /home/cx, where the file browser and the console
+// of the desktop find them. What the program prints goes to #log, which the
+// browser tests read.
+
+const $ = (id) => document.getElementById(id);
+const loader = $("loader");
+const log = $("log");
+
+proc.registerURL("/bin/cx", "cx.wasm");
+jsfs.mkdirp("/home/cx");
+const env = {PATH: "/bin", HOME: "/home/cx", USER: "cx", CXPATH: "/home/cx/cx"};
+
+// The canvas is the size of the page, kept within what the program draws
+// at a good frame rate.
+const width = Math.max(800, Math.min(1600, window.innerWidth));
+const height = Math.max(560, Math.min(1000, window.innerHeight));
+
+async function fetchJSON(url) {
+    const r = await fetch(url);
+    return r.json();
+}
+
+// filesCopy writes the program to /home/cx/deepline and the files under
+// home/ of the example to /home/cx.
+async function filesCopy() {
+    const [sources, assets] = await Promise.all([
+        fetchJSON("examples/cxos/index.json"), fetchJSON("examples/cxos/assets.json")]);
+    jsfs.mkdirp("/home/cx/deepline");
+    const paths = [];
+    await Promise.all(sources.map(async (name) => {
+        const text = await (await fetch("examples/cxos/" + name)).text();
+        jsfs.writeFile("/home/cx/deepline/" + name, text);
+        paths.push("/home/cx/deepline/" + name);
+    }));
+    await Promise.all(assets.filter((a) => a.startsWith("home/")).map(async (name) => {
+        const bytes = new Uint8Array(await (await fetch("examples/cxos/" + name)).arrayBuffer());
+        const target = "/home/cx/" + name.slice("home/".length);
+        jsfs.mkdirp(target.split("/").slice(0, -1).join("/"));
+        jsfs.writeFile(target, bytes);
+    }));
+    return paths.sort();
+}
+
+async function boot() {
+    const paths = await filesCopy();
+    const canvas = $("cxfx-canvas");
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    globalThis.cxfxCanvas = canvas;
+    const dec = new TextDecoder();
+    const sink = (b) => {
+        const text = dec.decode(b, {stream: true});
+        log.textContent += text;
+        if (!loader.hidden && log.textContent.includes("boot ")) {
+            loader.hidden = true;
+        }
+    };
+    // cx warns on stderr about its tables growing. Only errors go to #log.
+    const errorDecoder = new TextDecoder();
+    const errorSink = (b) => {
+        const text = errorDecoder.decode(b, {stream: true});
+        console.warn(text);
+        if (text.includes("error")) {
+            log.textContent += text;
+        }
+    };
+    const h = proc.spawn({
+        argv: ["cx", "--file-system=os", "--enable=file,clock,graphics", ...paths, "++" + width, "++" + height],
+        env, cwd: "/home/cx", stdout: sink, stderr: errorSink,
+    });
+    const code = await h.exited;
+    loader.hidden = false;
+    const errors = log.textContent.split("\n").filter((l) => l.includes("error")).join("\n");
+    loader.textContent = "DEEPLINE ended, exit status " + code + ".\n" + errors + "\n";
+    for (const [href, text] of [["os.html", "start again"], ["index.html", "playground"]]) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.textContent = text;
+        loader.append(a, "  ");
+    }
+    window.cxosExit = code;
+}
+
+boot().catch((e) => {
+    loader.textContent = "DEEPLINE could not start: " + e;
+});

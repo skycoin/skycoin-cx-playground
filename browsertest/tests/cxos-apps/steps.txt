@@ -1,0 +1,38 @@
+# TRACE links through four relays and runs its trace, BevelDesk opens
+# Jotter from its Launch menu and takes typing, Sketch paints with a drag,
+# and PULSE shows the frame rate, which the log also prints.
+open /os.html
+wait-text #log desktop ready
+click-at #cxfx-canvas 64 302
+wait-text #log open trace
+click-at #cxfx-canvas 463 154
+click-at #cxfx-canvas 496 202
+click-at #cxfx-canvas 612 248
+click-at #cxfx-canvas 688 304
+click-at #cxfx-canvas 470 488
+wait-text #log trace link HOME > OSLO > CAIRO > SINGAPORE > SYDNEY
+wait 2500
+screenshot trace
+click-at #cxfx-canvas 64 378
+wait-text #log open bevel
+click-at #cxfx-canvas 150 548
+wait-text #log bevel launch menu
+wait 1000
+screenshot bevel-menu
+click-at #cxfx-canvas 160 422
+wait-text #log open jotter
+type Hello from BevelDesk!
+click-at #cxfx-canvas 150 268
+wait-text #log open sketch
+drag #cxfx-canvas 370 220 560 300
+drag #cxfx-canvas 380 300 540 210
+wait 1500
+screenshot bevel
+type `
+wait-text #log deck open
+key ArrowDown ArrowDown ArrowDown Enter
+wait-text #log open pulse
+wait 4000
+screenshot pulse
+wait 6000
+eval-save log document.getElementById("log").textContent

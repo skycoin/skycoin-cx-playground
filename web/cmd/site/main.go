@@ -1,6 +1,7 @@
 // Command site writes the static playground of the repository into a
-// directory: the pages from dist, bottle's scripts, the top level examples with an index, and the
-// files the workstation page seeds. The Makefile adds the wasm programs and
+// directory: the pages from dist, bottle's scripts, the top level examples
+// with an index, the opengl and cxos example folders, and the files the
+// workstation page seeds. The Makefile adds the wasm programs and
 // wasm_exec.js.
 package main
 
@@ -81,8 +82,10 @@ func build(out string) error {
 	if err := os.WriteFile(filepath.Join(out, "examples", "index.json"), idx, 0o644); err != nil {
 		return err
 	}
-	if err := exampleFolderCopy("opengl", out); err != nil {
-		return err
+	for _, folder := range []string{"opengl", "cxos"} {
+		if err := exampleFolderCopy(folder, out); err != nil {
+			return err
+		}
 	}
 	return workstationSeedWrite(filepath.Join(out, "workstation-seed.json"))
 }

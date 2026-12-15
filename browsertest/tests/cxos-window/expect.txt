@@ -1,0 +1,6 @@
+contains log.txt open term
+contains log.txt move term 350 164
+contains log.txt close term
+contains log.txt open vault
+contains log.txt vault ~/ 
+contains log.txt close vault
