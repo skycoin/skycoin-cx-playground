@@ -193,36 +193,55 @@ func traceDurationFor(bounces i32) (seconds f64) {
 	seconds = 6.0D + 4.0D * i32.f64(bounces)
 }
 
-// tracePointOnRoute returns the point a fraction along the route from its
-// start, by the length of each leg.
-func tracePointOnRoute(fraction f32) (x f32, y f32) {
-	global traceRoute
-	var total f32
-	for i := 1; i < len(traceRoute); i++ {
-		total = total + traceLegLength(i)
+// tracePointsX, tracePointsY and traceLegs keep the points and legs of the
+// route, which traceLink measures once, as the overlay walks it each frame.
+var tracePointsX []f32
+var tracePointsY []f32
+var traceLegs []f32
+var traceTotal f32
+
+func traceRouteMeasure() {
+	global traceRoute, tracePointsX, tracePointsY, traceLegs, traceTotal
+	var xs []f32
+	var ys []f32
+	var legs []f32
+	traceTotal = 0.0
+	for i := 0; i < len(traceRoute); i++ {
+		var node i32 = traceRoute[i]
+		xs = append(xs, traceNodeX(node))
+		ys = append(ys, traceNodeY(node))
+		if i > 0 {
+			var dx f32 = xs[i] - xs[i - 1]
+			var dy f32 = ys[i] - ys[i - 1]
+			var leg f32 = f32.sqrt(dx * dx + dy * dy)
+			legs = append(legs, leg)
+			traceTotal = traceTotal + leg
+		}
 	}
-	var left f32 = fraction * total
-	x = traceNodeX(traceRoute[0])
-	y = traceNodeY(traceRoute[0])
-	for i := 1; i < len(traceRoute); i++ {
-		var leg f32 = traceLegLength(i)
+	tracePointsX = xs
+	tracePointsY = ys
+	traceLegs = legs
+}
+
+// tracePointOnRoute returns the point a fraction along the measured route
+// from its start.
+func tracePointOnRoute(fraction f32) (x f32, y f32) {
+	global tracePointsX, tracePointsY, traceLegs, traceTotal
+	var left f32 = fraction * traceTotal
+	x = tracePointsX[0]
+	y = tracePointsY[0]
+	for i := 0; i < len(traceLegs); i++ {
+		var leg f32 = traceLegs[i]
 		if left <= leg && leg > 0.0 {
 			var t f32 = left / leg
-			x = traceNodeX(traceRoute[i - 1]) + (traceNodeX(traceRoute[i]) - traceNodeX(traceRoute[i - 1])) * t
-			y = traceNodeY(traceRoute[i - 1]) + (traceNodeY(traceRoute[i]) - traceNodeY(traceRoute[i - 1])) * t
+			x = tracePointsX[i] + (tracePointsX[i + 1] - tracePointsX[i]) * t
+			y = tracePointsY[i] + (tracePointsY[i + 1] - tracePointsY[i]) * t
 			return
 		}
 		left = left - leg
-		x = traceNodeX(traceRoute[i])
-		y = traceNodeY(traceRoute[i])
+		x = tracePointsX[i + 1]
+		y = tracePointsY[i + 1]
 	}
-}
-
-func traceLegLength(i i32) (length f32) {
-	global traceRoute
-	var dx f32 = traceNodeX(traceRoute[i]) - traceNodeX(traceRoute[i - 1])
-	var dy f32 = traceNodeY(traceRoute[i]) - traceNodeY(traceRoute[i - 1])
-	length = f32.sqrt(dx * dx + dy * dy)
 }
 
 // traceOverlay draws the packets on the link and the trace coming back,
@@ -283,6 +302,7 @@ func traceLink() {
 	traceState = TraceLinked
 	traceStart = timeNow
 	traceDuration = traceDurationFor(len(traceRoute) - 1)
+	traceRouteMeasure()
 	logLine(sprintf("trace link %s", traceRouteText()))
 	windowDirty(AppTrace)
 }

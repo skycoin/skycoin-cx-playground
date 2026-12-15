@@ -661,12 +661,18 @@ func pulseRender(win Window) {
 	}
 }
 
+var pulseTaskbarText str
+var pulseTaskbarRate i32 = -1
+
 // pulseTaskbarDraw shows the frame rate at the right of the task bar.
 func pulseTaskbarDraw() {
-	global frameRate, screenWidth, screenHeight
-	var text str = sprintf("%d FPS", frameRate)
+	global frameRate, screenWidth, screenHeight, pulseTaskbarText, pulseTaskbarRate
+	if frameRate != pulseTaskbarRate {
+		pulseTaskbarRate = frameRate
+		pulseTaskbarText = sprintf("%d FPS", frameRate)
+	}
 	colorSet(0.4, 1.0, 0.8, 1.0)
-	textDraw(text, i32.f32(screenWidth - textWidth(text, 2) - 12), i32.f32(screenHeight - 24), 2.0)
+	textDraw(pulseTaskbarText, i32.f32(screenWidth - textWidth(pulseTaskbarText, 2) - 12), i32.f32(screenHeight - 24), 2.0)
 }
 
 // ABOUT.

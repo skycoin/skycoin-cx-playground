@@ -500,8 +500,8 @@ func desktopFrame() {
 	var focused i32 = windowFocused(DeskMain)
 	for i := 0; i < len(zOrder); i++ {
 		var c i32 = zOrder[i]
-		var win Window = windows[c]
-		if win.open && win.desk == DeskMain {
+		if windows[c].open && windows[c].desk == DeskMain {
+			var win Window = windows[c]
 			var x f32 = i32.f32(win.x)
 			var y f32 = i32.f32(win.y)
 			var w f32 = i32.f32(win.w)

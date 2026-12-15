@@ -152,11 +152,20 @@ func uptimeText() (s str) {
 	s = sprintf("%s:%s:%s", twoDigits(seconds / 3600), twoDigits(seconds / 60 % 60), twoDigits(seconds % 60))
 }
 
+// clockDraw draws the time at the right of the top bar. The text is made
+// again only when the second changes.
+var clockShown str
+var clockSecond i64 = -1L
+
 func clockDraw() {
-	global screenWidth
-	var text str = clockText()
+	global screenWidth, clockShown, clockSecond
+	var second i64 = time.UnixMilli() / 1000L
+	if second != clockSecond {
+		clockSecond = second
+		clockShown = clockText()
+	}
 	colorSet(0.5, 0.92, 1.0, 1.0)
-	textDraw(text, i32.f32(screenWidth - textWidth(text, 2) - 12), 6.0, 2.0)
+	textDraw(clockShown, i32.f32(screenWidth - textWidth(clockShown, 2) - 12), 6.0, 2.0)
 }
 
 func bootRender(lines i32) {
