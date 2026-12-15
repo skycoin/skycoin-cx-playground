@@ -1,0 +1,27 @@
+name: Browser tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # The runner has no GPU, so the opengl tests, which draw with WebGL,
+      # run only locally.
+      - run: make browser-test BROWSERTEST_FLAGS="-browser $(command -v google-chrome) -run 'cx-*,ui-*,forth-*,microagent-*,codingbench-*,workstation-*'"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browsertest-results
+          path: browsertest/results

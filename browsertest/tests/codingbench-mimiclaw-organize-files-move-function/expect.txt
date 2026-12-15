@@ -1,0 +1,4 @@
+exit replay 0
+file-equals replay.stdout $microagents/codingbench-cx.test/scripted-stub.mimiclaw.organize-files-move-function.output.txt
+exit check 0
+contains check.stdout solved

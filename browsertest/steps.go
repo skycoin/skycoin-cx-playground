@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -105,6 +106,11 @@ func (r *stepRunner) stepRun(line string) error {
 			return errors.New("want files HOST-PATH JSFS-FOLDER")
 		}
 		return r.stepFiles(r.testPath(args[0]), args[1])
+	case "files-flat":
+		if len(args) != 2 {
+			return errors.New("want files-flat HOST-PREFIX JSFS-FOLDER")
+		}
+		return r.stepFilesFlat(r.testPath(args[0]), args[1])
 	case "spawn":
 		if len(args) < 3 {
 			return errors.New("want spawn NAME CWD ARGV...")
@@ -270,6 +276,55 @@ func (r *stepRunner) typeText(text string) error {
 
 // stepFiles copies a host file or folder into bottle's jsfs at folder.
 func (r *stepRunner) stepFiles(host, folder string) error {
+	st, err := os.Stat(host)
+	if err != nil {
+		return err
+	}
+	root := host
+	if !st.IsDir() {
+		root = filepath.Dir(host)
+	}
+	paths := map[string]string{}
+	err = filepath.WalkDir(host, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(root, path)
+		paths[path] = strings.TrimSuffix(folder, "/") + "/" + filepath.ToSlash(rel)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return r.jsfsWrite(paths)
+}
+
+// stepFilesFlat copies the host files whose names start with the base name
+// of prefix into jsfs at folder. The rest of each name is the path below
+// folder, with a + for each /, the layout of the flat test files of
+// skycoin-cx-playground-android: TASK.spiffs+lib+a.cx is lib/a.cx.
+func (r *stepRunner) stepFilesFlat(prefix, folder string) error {
+	dir, start := filepath.Split(prefix)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	paths := map[string]string{}
+	for _, e := range entries {
+		rest, found := strings.CutPrefix(e.Name(), start)
+		if found && rest != "" && !e.IsDir() {
+			paths[filepath.Join(dir, e.Name())] = strings.TrimSuffix(folder, "/") + "/" + strings.ReplaceAll(rest, "+", "/")
+		}
+	}
+	if len(paths) == 0 {
+		return fmt.Errorf("no file starts with %s", prefix)
+	}
+	return r.jsfsWrite(paths)
+}
+
+// jsfsWrite writes each host file of paths to its jsfs path, in batches of
+// about 4 MiB.
+func (r *stepRunner) jsfsWrite(paths map[string]string) error {
 	type file struct {
 		Path string `json:"path"`
 		Data string `json:"data"`
@@ -285,32 +340,23 @@ func (r *stepRunner) stepFiles(host, folder string) error {
 		return r.conn.cdpEvaluate(r.ctx, `(() => { for (const f of `+string(b)+`) {
 			jsfs.writeFile(f.path, Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))); } return true; })()`, nil)
 	}
-	st, err := os.Stat(host)
-	if err != nil {
-		return err
+	hosts := make([]string, 0, len(paths))
+	for host := range paths {
+		hosts = append(hosts, host)
 	}
-	root := host
-	if !st.IsDir() {
-		root = filepath.Dir(host)
-	}
-	err = filepath.WalkDir(host, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		data, err := os.ReadFile(path)
+	sort.Strings(hosts)
+	for _, host := range hosts {
+		data, err := os.ReadFile(host)
 		if err != nil {
 			return err
 		}
-		rel, _ := filepath.Rel(root, path)
-		batch = append(batch, file{Path: strings.TrimSuffix(folder, "/") + "/" + filepath.ToSlash(rel), Data: base64.StdEncoding.EncodeToString(data)})
+		batch = append(batch, file{Path: paths[host], Data: base64.StdEncoding.EncodeToString(data)})
 		size += len(data)
 		if size > 4<<20 {
-			return flush()
+			if err := flush(); err != nil {
+				return err
+			}
 		}
-		return nil
-	})
-	if err != nil {
-		return err
 	}
 	return flush()
 }
@@ -454,7 +500,7 @@ func (r *stepRunner) stepScreenshot(name string) error {
 func (r *stepRunner) stepHost(name, cwd, command string) error {
 	cmd := exec.Command("/bin/sh", "-c", r.expand(command))
 	cmd.Dir = r.resultPath(cwd)
-	cmd.Env = append(os.Environ(), "CX="+r.options.cx)
+	cmd.Env = append(os.Environ(), "CX="+r.options.cx, "CODINGBENCH="+r.options.codingbench)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	code := 0

@@ -1,0 +1,13 @@
+# Replays the scripted-stub tape of codingbench task fix-bug-greeting-typo with the femtoclaw
+# CX port in the browser, with ++apply=1, which writes the files the agent
+# wrote. The files come back to the host, and codingbench -mode judge
+# judges them with the task's check.txt and the native cx.
+open /
+wait-text #status Ready.
+eval jsfs.mkdirp("/home/cx/run/spiffs/sessions")
+files-flat $microagents/codingbench-cx/fix-bug-greeting-typo.spiffs+ /home/cx/run/spiffs
+files $microagents/femtoclaw-cx /home/cx/agent/port
+files $microagents/codingbench-cx.test/scripted-stub.femtoclaw.fix-bug-greeting-typo.tape.txt /home/cx/run
+spawn replay /home/cx/run cx --file-system=os --enable=file,net,osproc,clock /home/cx/agent/port ++mode=replay ++tape=scripted-stub.femtoclaw.fix-bug-greeting-typo.tape.txt ++apply=1
+pull /home/cx/run/spiffs spiffs
+host check spiffs $CODINGBENCH -mode judge -dir $microagents -cx $CX -tasks fix-bug-greeting-typo -tree .

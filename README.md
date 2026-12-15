@@ -75,13 +75,15 @@ DevTools protocol. Brave draws WebGL on the GPU through ANGLE on EGL
 (`--use-angle=gl-egl`). The page is served with the cross-origin isolation
 headers. Results go to `browsertest/results/<time>/<test>/`, with
 `summary.txt` for the run. `browsertest` is its own Go module, which pins
-skycoin-cx-forth and the `microagents` module of skycoin-cx-playground-android
-whose tapes the tests replay. `BROWSERTEST_FLAGS="-cx PATH"` names the native
-cx that host steps run.
+skycoin-cx-forth and the `microagents-cx.tools` module of
+skycoin-cx-playground-android. That module's codingbench judges the coding
+tasks, and its commit names the skycoin-cx-playground-android files whose
+tapes the tests replay. `BROWSERTEST_FLAGS="-cx PATH"` names the native cx
+that host steps run.
 
 A test folder holds `steps.txt` and `expect.txt`, one step or check per line.
 `$test`, `$results` and `$microagents` expand to the test folder, its results
-folder and the microagents folder.
+folder and the skycoin-cx-playground-android files.
 
 | Step | Does |
 | --- | --- |
@@ -91,11 +93,12 @@ folder and the microagents folder.
 | `key NAME...` | Enter, Tab, Backspace, Escape, the arrow keys or ctrl+a to ctrl+z, as key events |
 | `type TEXT`, `type-file FILE` | one key event per character, ENTER for a newline |
 | `files PATH FOLDER` | copies a host file or folder into bottle's filesystem |
+| `files-flat PREFIX FOLDER` | copies the host files whose names start with PREFIX into FOLDER, the rest of each name its path with `+` for `/` |
 | `spawn NAME CWD ARGV...` | runs a bottle process in a Worker, saves `NAME.stdout`, `NAME.stderr` and `NAME.exit` |
 | `pull FOLDER NAME` | copies a folder of bottle's filesystem to `NAME/` in the results |
 | `grid SELECTOR NAME` | saves the element's text as `NAME.grid.txt`, one line per row, and its size in character cells as `NAME.grid-size.txt` |
 | `screenshot NAME` | saves the 1024x768 page as `NAME.png` |
-| `host NAME CWD COMMAND` | runs a shell command on the host in a results folder, with `$CX` set |
+| `host NAME CWD COMMAND` | runs a shell command on the host in a results folder, with `$CX` and `$CODINGBENCH` set |
 | `shell NAME CWD COMMAND` | runs a command line in a shell of the workstation page (`desk.html`), saves `NAME.stdout`, `NAME.stderr` and `NAME.exit` |
 | `eval JS`, `wait MS` | runs JavaScript in the page, or pauses |
 | `eval-save NAME JS` | saves the value of the expression as `NAME.txt` |
@@ -122,16 +125,14 @@ folder and the microagents folder.
 | `cx-net-tcp-loopback`, `cx-net-udp-loopback` | the TCP and UDP tests of skycoin-cx run live on loopback and from their replay records |
 | `forth-repl-typed-lines` | lines typed into the cx-forth REPL, ARROWUP history, and `CX-RUN fib` equal to the host cxforth |
 | `microagent-<agent>-replay` | two replays of the femtoclaw, mimiclaw and zclaw CX ports print their expected output |
-| `codingbench-<agent>-<task>` | the scripted-stub tape of each codingbench task replays with `++apply=1`, and the task's `check.sh` accepts the files |
+| `codingbench-<agent>-<task>` | the scripted-stub tape of each codingbench task replays with `++apply=1`, and `codingbench -mode judge` accepts the files |
 | `workstation-desk` | the workstation runs cx from websh: several files and packages, a pipe, exit codes, file IO, an image, zip and unzip, and a CX HTTP server that a CX client, the page and the netscrape window reach over vnet |
 | `workstation-native-compare` | programs of skycoin-cx tests/functional/ give the same output, errors and exit status in the workstation shell as the native cx |
 | `workstation-worker-interrupt-stdin` | cx runs in a Worker: an endless loop leaves the page working and Ctrl+C stops it with status 130, and lines typed in the terminal reach `read()` until Ctrl+D |
 
 `browsertest/microagent-tests.sh` writes the micro agent folders from the
-pinned microagents module, and `browsertest/opengl-tests.sh` writes the
-OpenGL folders from `examples/opengl`. The pinned micro agent ports call
-`os.Run`, which skycoin-cx moved to `sys/osproc`, so their tests fail until
-they are moved to the current skycoin-cx-playground-android.
+pinned skycoin-cx-playground-android commit, and `browsertest/opengl-tests.sh`
+writes the OpenGL folders from `examples/opengl`.
 
 # Workstation
 

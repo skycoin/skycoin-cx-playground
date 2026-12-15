@@ -26,7 +26,10 @@ vet:
 
 FORTH_DIR = $$(cd browsertest && go list -m -f '{{.Dir}}' github.com/skycoin/skycoin-cx-forth)
 CXTESTS_DIR = $$(cd web && go list -m -f '{{.Dir}}' github.com/skycoin/skycoin-cx)/tests
-MICROAGENTS_DIR = $$(cd browsertest && go list -m -f '{{.Dir}}' github.com/skycoin/skycoin-cx-playground-android/microagents)
+# The commit of the pinned microagents-cx.tools module names the
+# skycoin-cx-playground-android files the micro agent tests replay.
+MICROAGENTS_COMMIT = $$(go -C browsertest list -m -f '{{.Version}}' github.com/skycoin/skycoin-cx-playground-android/microagents-cx.tools | sed 's/.*-//')
+MICROAGENTS_DIR = $$(go -C browsertest mod download -json github.com/skycoin/skycoin-cx-playground-android@$(MICROAGENTS_COMMIT) | sed -n 's/.*"Dir": "\(.*\)",/\1/p')
 
 browser-test: site ## Run the tests in browsertest/tests in headless Brave, flags in BROWSERTEST_FLAGS
 	mkdir -p ./_site/forth
@@ -34,4 +37,5 @@ browser-test: site ## Run the tests in browsertest/tests in headless Brave, flag
 	cp "$(FORTH_DIR)/web/index.html" ./_site/forth/
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" ./_site/forth/
 	cd web && go build -o ../bin/cx github.com/skycoin/skycoin-cx && go build -o ../bin/cx-core github.com/skycoin/skycoin-cx/t6-cx-command-core
-	microagents="$(MICROAGENTS_DIR)" && cxtests="$(CXTESTS_DIR)" && cd browsertest && go run . -site ../_site -cx ../bin/cx -cxtests "$$cxtests" -microagents "$$microagents" $(BROWSERTEST_FLAGS)
+	cd browsertest && go build -o ../bin/codingbench github.com/skycoin/skycoin-cx-playground-android/microagents-cx.tools
+	microagents="$(MICROAGENTS_DIR)" && cxtests="$(CXTESTS_DIR)" && cd browsertest && go run . -site ../_site -cx ../bin/cx -codingbench ../bin/codingbench -cxtests "$$cxtests" -microagents "$$microagents" $(BROWSERTEST_FLAGS)

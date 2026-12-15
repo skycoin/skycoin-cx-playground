@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -32,6 +33,7 @@ type options struct {
 	microagents string
 	cxtests     string
 	cx          string
+	codingbench string
 	keep        bool
 }
 
@@ -41,10 +43,11 @@ func main() {
 	flag.StringVar(&o.site, "site", "../_site", "the site make site built, served at /")
 	flag.StringVar(&o.tests, "tests", "tests", "folder of test folders")
 	flag.StringVar(&o.results, "results", "results", "results go to <results>/<time>/<test>/")
-	flag.StringVar(&o.run, "run", "*", "glob of the test folders to run")
-	flag.StringVar(&o.microagents, "microagents", "", "the microagents folder of skycoin-cx-playground-android, $microagents in steps")
+	flag.StringVar(&o.run, "run", "*", "comma separated globs of the test folders to run")
+	flag.StringVar(&o.microagents, "microagents", "", "the root of the skycoin-cx-playground-android module, $microagents in steps")
 	flag.StringVar(&o.cxtests, "cxtests", "", "the tests folder of the skycoin-cx that built cx.wasm, $cxtests in steps")
 	flag.StringVar(&o.cx, "cx", envOr("CX", "cx"), "native cx for host steps, $CX in their environment")
+	flag.StringVar(&o.codingbench, "codingbench", envOr("CODINGBENCH", "codingbench"), "codingbench of skycoin-cx-playground-android for host steps, $CODINGBENCH in their environment")
 	flag.BoolVar(&o.keep, "keep", false, "keep the browser profile folder")
 	flag.Parse()
 	failed, err := suiteRun(o)
@@ -69,9 +72,9 @@ func envOr(name, value string) string {
 // suiteRun serves the site, starts the browser and runs every test folder in
 // its own new tab. It returns the number of failed tests.
 func suiteRun(o options) (int, error) {
-	for _, p := range []*string{&o.site, &o.tests, &o.results, &o.microagents, &o.cxtests, &o.cx} {
-		// A bare cx is looked up in PATH, every other value is a path.
-		if *p == "" || (p == &o.cx && !strings.Contains(*p, "/")) {
+	for _, p := range []*string{&o.site, &o.tests, &o.results, &o.microagents, &o.cxtests, &o.cx, &o.codingbench} {
+		// A bare command name is looked up in PATH, every other value is a path.
+		if *p == "" || ((p == &o.cx || p == &o.codingbench) && !strings.Contains(*p, "/")) {
 			continue
 		}
 		a, err := filepath.Abs(*p)
@@ -80,11 +83,16 @@ func suiteRun(o options) (int, error) {
 		}
 		*p = a
 	}
-	dirs, err := filepath.Glob(filepath.Join(o.tests, o.run))
-	if err != nil {
-		return 0, err
+	var dirs []string
+	for _, pattern := range strings.Split(o.run, ",") {
+		matches, err := filepath.Glob(filepath.Join(o.tests, pattern))
+		if err != nil {
+			return 0, err
+		}
+		dirs = append(dirs, matches...)
 	}
 	sort.Strings(dirs)
+	dirs = slices.Compact(dirs)
 	base, stopServer, err := siteServe(o.site)
 	if err != nil {
 		return 0, err

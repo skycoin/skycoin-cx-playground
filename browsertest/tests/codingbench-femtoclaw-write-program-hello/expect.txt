@@ -1,0 +1,4 @@
+exit replay 0
+file-equals replay.stdout $microagents/codingbench-cx.test/scripted-stub.femtoclaw.write-program-hello.output.txt
+exit check 0
+contains check.stdout solved
