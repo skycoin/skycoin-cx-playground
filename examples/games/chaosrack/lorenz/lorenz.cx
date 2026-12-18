@@ -1,6 +1,5 @@
-// Package lorenz is the Lorenz system of chaosrack (pkg/dynamics/lorenz.go):
-// the field in f32 and a classical Runge-Kutta step in f64, as chaosrack's
-// RK4 steps its float32 classics.
+// Package lorenz is the Lorenz system of chaosrack
+// (pkg/dynamics/lorenz.go), its field in f32.
 package lorenz
 
 var Sigma f32 = 10.0
@@ -13,41 +12,4 @@ func Derivative(x f32, y f32, z f32) (dx f32, dy f32, dz f32) { global Sigma, Rh
 	dx = Sigma * (y - x)
 	dy = x*(Rho-z) - y
 	dz = x*y - Beta*z
-}
-
-// FieldOf is the field at a point of f64, computed in f32 as chaosrack's
-// registerFlow does.
-func FieldOf(x f64, y f64, z f64) (dx f64, dy f64, dz f64) {
-	var fx f32
-	var fy f32
-	var fz f32
-	fx, fy, fz = Derivative(f64.f32(x), f64.f32(y), f64.f32(z))
-	dx = f32.f64(fx)
-	dy = f32.f64(fy)
-	dz = f32.f64(fz)
-}
-
-// Step advances the state by one classical Runge-Kutta step of StepSize,
-// RK4 of chaosrack.
-func Step(x f64, y f64, z f64) (nx f64, ny f64, nz f64) { global StepSize
-	var dt f64 = f32.f64(StepSize)
-	var k1x f64
-	var k1y f64
-	var k1z f64
-	var k2x f64
-	var k2y f64
-	var k2z f64
-	var k3x f64
-	var k3y f64
-	var k3z f64
-	var k4x f64
-	var k4y f64
-	var k4z f64
-	k1x, k1y, k1z = FieldOf(x, y, z)
-	k2x, k2y, k2z = FieldOf(x+dt/2.0D*k1x, y+dt/2.0D*k1y, z+dt/2.0D*k1z)
-	k3x, k3y, k3z = FieldOf(x+dt/2.0D*k2x, y+dt/2.0D*k2y, z+dt/2.0D*k2z)
-	k4x, k4y, k4z = FieldOf(x+dt*k3x, y+dt*k3y, z+dt*k3z)
-	nx = x + dt/6.0D*(k1x+2.0D*k2x+2.0D*k3x+k4x)
-	ny = y + dt/6.0D*(k1y+2.0D*k2y+2.0D*k3y+k4y)
-	nz = z + dt/6.0D*(k1z+2.0D*k2z+2.0D*k3z+k4z)
 }

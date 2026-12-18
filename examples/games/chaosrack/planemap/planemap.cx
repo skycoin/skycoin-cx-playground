@@ -1,0 +1,63 @@
+// Package planemap iterates the maps of the plane of chaosrack by number,
+// from their initial conditions, starting an orbit again where it leaves
+// the bounds, as MapPoints of chaosrack's pkg/dynamics/maporbit.go does.
+package planemap
+
+import "henon"
+import "clifford"
+
+const (
+	Henon = iota
+	Clifford
+	Count
+)
+
+// Start is the map's initial condition.
+func Start(model i32) (x f64, y f64) {
+	if model == Clifford {
+		x = 0.1D
+		y = 0.1D
+	}
+}
+
+// bounded reports a finite point within 1e6 of the origin, Bounded of
+// chaosrack.
+func bounded(x f64, y f64) (yes bool) {
+	yes = x == x && y == y && x < 1000000.0D && x > -1000000.0D && y < 1000000.0D && y > -1000000.0D
+}
+
+// Step is the next iterate of the map from x, y, or its initial condition
+// where the iterate leaves the bounds.
+func Step(model i32, x f64, y f64) (nx f64, ny f64) {
+	if model == Clifford {
+		nx, ny = clifford.Step(x, y)
+	} else {
+		nx, ny = henon.Step(x, y)
+	}
+	if !bounded(nx, ny) {
+		nx, ny = Start(model)
+	}
+}
+
+// Seed is where an orbit of the map starts: its initial condition iterated
+// 200 times, so the points drawn are on the attractor rather than on the
+// path to it, or the initial condition where the transient leaves the
+// bounds. seed of chaosrack's Orbits.
+func Seed(model i32) (x f64, y f64) {
+	x, y = Start(model)
+	for i := 0; i < 200; i++ {
+		var nx f64
+		var ny f64
+		if model == Clifford {
+			nx, ny = clifford.Step(x, y)
+		} else {
+			nx, ny = henon.Step(x, y)
+		}
+		if !bounded(nx, ny) {
+			x, y = Start(model)
+			return
+		}
+		x = nx
+		y = ny
+	}
+}

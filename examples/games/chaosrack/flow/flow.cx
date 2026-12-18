@@ -1,0 +1,102 @@
+// Package flow steps the flows of chaosrack by number: their fields, step
+// sizes and initial conditions (pkg/dynamics/flowregistry.go), and the
+// classical Runge-Kutta step in f64 that chaosrack's RK4 takes them by.
+package flow
+
+import "lorenz"
+import "rossler"
+import "thomas"
+import "aizawa"
+
+const (
+	Lorenz = iota
+	Rossler
+	Thomas
+	Aizawa
+	Count
+)
+
+// Name is the flow's name as chaosrack keys it.
+func Name(model i32) (name str) {
+	name = "lorenz"
+	if model == Rossler {
+		name = "rossler"
+	} else if model == Thomas {
+		name = "thomas"
+	} else if model == Aizawa {
+		name = "aizawa"
+	}
+}
+
+// StepSize is the flow's dt, read live as chaosrack reads it.
+func StepSize(model i32) (dt f32) { global lorenz.StepSize, rossler.StepSize, thomas.StepSize, aizawa.StepSize
+	dt = lorenz.StepSize
+	if model == Rossler {
+		dt = rossler.StepSize
+	} else if model == Thomas {
+		dt = thomas.StepSize
+	} else if model == Aizawa {
+		dt = aizawa.StepSize
+	}
+}
+
+// Start is the flow's initial condition, InitCondFor of chaosrack: its row
+// of InitCond, or (0.1, 0.5, -0.6) where it has none.
+func Start(model i32) (x f64, y f64, z f64) {
+	var sx f32 = 0.1
+	var sy f32 = 0.5
+	var sz f32 = -0.6
+	if model == Thomas {
+		sx = 1.0
+		sy = 0.0
+		sz = 0.0
+	}
+	x = f32.f64(sx)
+	y = f32.f64(sy)
+	z = f32.f64(sz)
+}
+
+// FieldOf is the field of the flow at a point of f64, computed in f32 as
+// chaosrack's registerFlow does.
+func FieldOf(model i32, x f64, y f64, z f64) (dx f64, dy f64, dz f64) {
+	var fx f32
+	var fy f32
+	var fz f32
+	if model == Rossler {
+		fx, fy, fz = rossler.Derivative(f64.f32(x), f64.f32(y), f64.f32(z))
+	} else if model == Thomas {
+		fx, fy, fz = thomas.Derivative(f64.f32(x), f64.f32(y), f64.f32(z))
+	} else if model == Aizawa {
+		fx, fy, fz = aizawa.Derivative(f64.f32(x), f64.f32(y), f64.f32(z))
+	} else {
+		fx, fy, fz = lorenz.Derivative(f64.f32(x), f64.f32(y), f64.f32(z))
+	}
+	dx = f32.f64(fx)
+	dy = f32.f64(fy)
+	dz = f32.f64(fz)
+}
+
+// Step advances the state by one classical Runge-Kutta step of the flow's
+// StepSize, RK4 of chaosrack.
+func Step(model i32, x f64, y f64, z f64) (nx f64, ny f64, nz f64) {
+	var dt f64 = f32.f64(StepSize(model))
+	var k1x f64
+	var k1y f64
+	var k1z f64
+	var k2x f64
+	var k2y f64
+	var k2z f64
+	var k3x f64
+	var k3y f64
+	var k3z f64
+	var k4x f64
+	var k4y f64
+	var k4z f64
+	k1x, k1y, k1z = FieldOf(model, x, y, z)
+	k2x, k2y, k2z = FieldOf(model, x+dt/2.0D*k1x, y+dt/2.0D*k1y, z+dt/2.0D*k1z)
+	k3x, k3y, k3z = FieldOf(model, x+dt/2.0D*k2x, y+dt/2.0D*k2y, z+dt/2.0D*k2z)
+	k4x, k4y, k4z = FieldOf(model, x+dt*k3x, y+dt*k3y, z+dt*k3z)
+	nx = x + dt/6.0D*(k1x+2.0D*k2x+2.0D*k3x+k4x)
+	ny = y + dt/6.0D*(k1y+2.0D*k2y+2.0D*k3y+k4y)
+	nz = z + dt/6.0D*(k1z+2.0D*k2z+2.0D*k3z+k4z)
+}

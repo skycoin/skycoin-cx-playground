@@ -1,0 +1,90 @@
+// Package storage keeps lists of numbers in the page's localStorage through
+// sys/js, as JSON arrays under a key, so they survive a reload. It needs cx
+// for js/wasm and --enable=js.
+package storage
+
+import "sys/js"
+
+// localStorage is the page's localStorage, or reports false where the page
+// has none or refuses it, as a sandboxed frame does.
+func localStorage() (store i32, ok bool) {
+	var page i32 = js.Global()
+	store = js.PropertyGet(page, "localStorage")
+	ok = js.ValueTypeCode(store) == 6
+}
+
+// Load is the numbers kept under key, and false where there are none or
+// they are not a JSON array of numbers.
+func Load(key str) (values []f32, ok bool) {
+	var store i32
+	var found bool
+	store, found = localStorage()
+	if !found {
+		return
+	}
+	var keyArguments []i32
+	keyArguments = append(keyArguments, js.ValueOfStr(key))
+	var text i32
+	var threw bool
+	text, threw = js.MethodCall(store, "getItem", keyArguments)
+	if threw || js.ValueTypeCode(text) != 4 {
+		return
+	}
+	var textArguments []i32
+	textArguments = append(textArguments, text)
+	var list i32
+	list, threw = js.MethodCall(js.PropertyGet(js.Global(), "JSON"), "parse", textArguments)
+	if threw {
+		return
+	}
+	var arrayArguments []i32
+	arrayArguments = append(arrayArguments, list)
+	var array i32
+	array, threw = js.MethodCall(js.PropertyGet(js.Global(), "Array"), "isArray", arrayArguments)
+	if threw || !js.ValueBool(array) {
+		return
+	}
+	var count i32 = js.ValueLengthCount(list)
+	for i := 0; i < count; i++ {
+		var item i32 = js.IndexGet(list, i)
+		values = append(values, f64.f32(js.ValueF64(item)))
+		js.ValueRelease(item)
+	}
+	js.ValueRelease(list)
+	ok = true
+}
+
+// Save keeps values under key, and reports false where the page would not
+// keep them.
+func Save(key str, values []f32) (ok bool) {
+	var store i32
+	var found bool
+	store, found = localStorage()
+	if !found {
+		return
+	}
+	var noArguments []i32
+	var list i32
+	var threw bool
+	list, threw = js.ConstructorNew(js.PropertyGet(js.Global(), "Array"), noArguments)
+	for i := 0; i < len(values); i++ {
+		var number i32 = js.ValueOfF64(f32.f64(values[i]))
+		js.IndexSet(list, i, number)
+		js.ValueRelease(number)
+	}
+	var listArguments []i32
+	listArguments = append(listArguments, list)
+	var text i32
+	text, threw = js.MethodCall(js.PropertyGet(js.Global(), "JSON"), "stringify", listArguments)
+	js.ValueRelease(list)
+	if threw {
+		return
+	}
+	var setArguments []i32
+	setArguments = append(setArguments, js.ValueOfStr(key))
+	setArguments = append(setArguments, text)
+	var result i32
+	result, threw = js.MethodCall(store, "setItem", setArguments)
+	js.ValueRelease(text)
+	ok = !threw
+}

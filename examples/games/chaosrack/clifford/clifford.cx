@@ -1,0 +1,19 @@
+// Package clifford is Clifford Pickover's map of chaosrack
+// (pkg/dynamics/mapdata.go), x' = sin(a y) + c cos(a x),
+// y' = sin(b x) + d cos(b y), in f64 with its parameters in f32.
+package clifford
+
+var A f32 = -1.4
+var B f32 = 1.6
+var C f32 = 1.0
+var D f32 = 0.7
+
+// Step is the next iterate of x, y.
+func Step(x f64, y f64) (nx f64, ny f64) { global A, B, C, D
+	var a f64 = f32.f64(A)
+	var b f64 = f32.f64(B)
+	var c f64 = f32.f64(C)
+	var d f64 = f32.f64(D)
+	nx = f64.sin(a*y) + c*f64.cos(a*x)
+	ny = f64.sin(b*x) + d*f64.cos(b*y)
+}

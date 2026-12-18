@@ -1,8 +1,11 @@
-// Package trail keeps the newest points of a path in a ring and lays them
-// out as vertices for a LINE_STRIP, oldest first.
+// Package trail keeps the newest points of a path in a ring whose floats go
+// to the GPU as they are, x y z and a value w a point, drawn as one or two
+// LINE_STRIPs or as POINTS.
 package trail
 
-// Ring holds up to capacity points, x y z each, written at head.
+// Ring holds up to capacity points at slots 0 to capacity - 1, and a copy
+// of slot 0 at slot capacity, so the strip from the oldest point runs on
+// into slot 0 without a gap. head is the slot written next.
 type Ring struct {
 	points []f32
 	capacity i32
@@ -13,18 +16,26 @@ type Ring struct {
 // RingMake returns an empty ring of capacity points.
 func RingMake(capacity i32) (ring Ring) {
 	var points []f32
-	for i := 0; i < capacity*3; i++ {
+	for i := 0; i < (capacity+1)*4; i++ {
 		points = append(points, 0.0)
 	}
 	ring = Ring{points: points, capacity: capacity, count: 0, head: 0}
 }
 
-// RingPush adds a point, dropping the oldest once the ring is full.
-func RingPush(ring Ring, x f32, y f32, z f32) (out Ring) {
+// RingPush adds the point x y z with its value w, dropping the oldest once
+// the ring is full.
+func RingPush(ring Ring, x f32, y f32, z f32, w f32) (out Ring) {
 	out = ring
-	out.points[out.head*3] = x
-	out.points[out.head*3+1] = y
-	out.points[out.head*3+2] = z
+	out.points[out.head*4] = x
+	out.points[out.head*4+1] = y
+	out.points[out.head*4+2] = z
+	out.points[out.head*4+3] = w
+	if out.head == 0 {
+		out.points[out.capacity*4] = x
+		out.points[out.capacity*4+1] = y
+		out.points[out.capacity*4+2] = z
+		out.points[out.capacity*4+3] = w
+	}
 	out.head = (out.head + 1) % out.capacity
 	if out.count < out.capacity {
 		out.count = out.count + 1
@@ -43,21 +54,61 @@ func RingCount(ring Ring) (count i32) {
 	count = ring.count
 }
 
-// RingVertices writes the points oldest first into vertices, x y z and the
-// age, 0 for the oldest and 1 for the newest, which the shader colors by.
-// vertices must hold 4 floats a point of the capacity.
-func RingVertices(ring Ring, vertices []f32) (out []f32) {
-	out = vertices
-	var start i32 = (ring.head - ring.count + ring.capacity) % ring.capacity
-	var last f32 = i32.f32(ring.count - 1)
-	if last < 1.0 {
-		last = 1.0
+// RingCapacity is the most points the ring holds.
+func RingCapacity(ring Ring) (capacity i32) {
+	capacity = ring.capacity
+}
+
+// RingOldest is the slot of the oldest point.
+func RingOldest(ring Ring) (slot i32) {
+	slot = (ring.head - ring.count + ring.capacity) % ring.capacity
+}
+
+// RingPoints is the ring's floats, x y z w for each of capacity + 1 slots.
+func RingPoints(ring Ring) (points []f32) {
+	points = ring.points
+}
+
+// RingStrips is the two LINE_STRIPs that draw the points oldest first, as
+// first slot and count each. A count under 2 draws nothing.
+func RingStrips(ring Ring) (first0 i32, count0 i32, first1 i32, count1 i32) {
+	if ring.count < ring.capacity || ring.head == 0 {
+		count0 = ring.count
+		return
+	}
+	first0 = ring.head
+	count0 = ring.capacity + 1 - ring.head
+	count1 = ring.head
+}
+
+// RingBounds is the box the points lie in, its least and greatest x y z.
+func RingBounds(ring Ring) (lowX f32, lowY f32, lowZ f32, highX f32, highY f32, highZ f32) {
+	if ring.count == 0 {
+		return
+	}
+	lowX = ring.points[0]
+	lowY = ring.points[1]
+	lowZ = ring.points[2]
+	highX = lowX
+	highY = lowY
+	highZ = lowZ
+	for i := 1; i < ring.count; i++ {
+		lowX = f32.min(lowX, ring.points[i*4])
+		lowY = f32.min(lowY, ring.points[i*4+1])
+		lowZ = f32.min(lowZ, ring.points[i*4+2])
+		highX = f32.max(highX, ring.points[i*4])
+		highY = f32.max(highY, ring.points[i*4+1])
+		highZ = f32.max(highZ, ring.points[i*4+2])
+	}
+}
+
+// RingMeanW is the mean of the values w of the points.
+func RingMeanW(ring Ring) (mean f32) {
+	if ring.count == 0 {
+		return
 	}
 	for i := 0; i < ring.count; i++ {
-		var at i32 = (start + i) % ring.capacity
-		out[i*4] = ring.points[at*3]
-		out[i*4+1] = ring.points[at*3+1]
-		out[i*4+2] = ring.points[at*3+2]
-		out[i*4+3] = i32.f32(i) / last
+		mean = mean + ring.points[i*4+3]
 	}
+	mean = mean / i32.f32(ring.count)
 }

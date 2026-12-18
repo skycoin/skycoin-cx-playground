@@ -1,13 +1,26 @@
-// Package takens embeds a signal in three dimensions by delay, the point
-// (s(t), s(t - delay), s(t - 2 delay)) for each t, after Takens' theorem.
+// Package takens holds what the CPU does for the delay embeddings of a
+// signal, the point (s(t), s(t - delay), s(t - 2 delay)) for each t, after
+// Takens' theorem, and its polar form. The GPU builds the points from the
+// samples. The scales are chaosrack's (pkg/attractor/audiofig.go): a sample
+// of 1 is GAIN world units, and the camera is fitted at GainFit.
 package takens
 
-// Embed writes the delay embedding of samples into vertices, x y z and the
-// age, and returns how many points it wrote. The largest sample is drawn at
-// size, or a quiet signal under 0.05 as if 0.05 were its peak, so silence
-// stays small. vertices must hold 4 floats a sample.
-func Embed(samples []f32, delay i32, size f32, vertices []f32) (count i32) {
-	var peak f32 = 0.05
+// GainFit is the GAIN the camera is fitted at, the knobs' default. GAIN
+// past it magnifies the figure rather than moving the camera.
+const GainFit = 10
+
+// The radius maps of the polar embedding, in knob order
+// (pkg/takens/polar.go of chaosrack).
+const (
+	PolarTanh = iota
+	PolarAlgebraic
+	PolarLog
+	PolarUnit
+	PolarCount
+)
+
+// Peak is the largest magnitude of samples.
+func Peak(samples []f32) (peak f32) {
 	for i := 0; i < len(samples); i++ {
 		var magnitude f32 = samples[i]
 		if magnitude < 0.0 {
@@ -17,17 +30,47 @@ func Embed(samples []f32, delay i32, size f32, vertices []f32) (count i32) {
 			peak = magnitude
 		}
 	}
-	var gain f32 = size / peak
-	var first i32 = 2 * delay
-	var last f32 = i32.f32(len(samples) - first - 1)
-	if last < 1.0 {
-		last = 1.0
+}
+
+// FitLevel is the share of full scale the camera is fitted to for a first
+// window peaking at peak: three times the peak, so passages up to three
+// times louder stay on screen, and never less than a sixteenth or more than
+// all of it. AudioFitLevel of chaosrack.
+func FitLevel(peak f32) (level f32) {
+	level = f32.min(f32.max(3.0*peak, 1.0/16.0), 1.0)
+}
+
+// FitExtent is the largest coordinate the camera is fitted to: for Takens
+// the corner of the cube at GainFit, sqrt 3 of it, at the level of peak,
+// and for the polar embedding GainFit itself, since its radius map keeps
+// every point in the ball of radius GAIN.
+func FitExtent(polar bool, peak f32) (extent f32) {
+	extent = i32.f32(GainFit)
+	if !polar {
+		extent = extent * 1.7320508 * FitLevel(peak)
 	}
-	for t := first; t < len(samples); t++ {
-		vertices[count*4] = samples[t] * gain
-		vertices[count*4+1] = samples[t-delay] * gain
-		vertices[count*4+2] = samples[t-first] * gain
-		vertices[count*4+3] = i32.f32(t-first) / last
-		count = count + 1
+}
+
+// PointCount is how many points samples embed at delay.
+func PointCount(samples []f32, delay i32) (count i32) {
+	count = len(samples) - 2*delay
+	if count < 0 {
+		count = 0
 	}
+}
+
+// MeanStep is the mean of the magnitudes of the steps from one sample to
+// the next.
+func MeanStep(samples []f32) (mean f32) {
+	if len(samples) < 2 {
+		return
+	}
+	for i := 1; i < len(samples); i++ {
+		var step f32 = samples[i] - samples[i-1]
+		if step < 0.0 {
+			step = 0.0 - step
+		}
+		mean = mean + step
+	}
+	mean = mean / i32.f32(len(samples)-1)
 }

@@ -1,0 +1,12 @@
+// Package henon is Hénon's map of chaosrack (pkg/dynamics/mapdata.go),
+// x' = 1 - a x² + y, y' = b x, in f64 with its parameters in f32.
+package henon
+
+var A f32 = 1.4
+var B f32 = 0.3
+
+// Step is the next iterate of x, y.
+func Step(x f64, y f64) (nx f64, ny f64) { global A, B
+	nx = 1.0D - f32.f64(A)*x*x + y
+	ny = f32.f64(B) * x
+}

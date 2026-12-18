@@ -1,4 +1,4 @@
-# Runs examples/games/chaosrack: the Lorenz trail draws, a drag on the rho
+# Runs examples/games/chaosrack: the Lorenz trail draws, a drag on the sigma
 # knob and on the view change the picture, and M switches to the Takens
 # embedding of the microphone, here a 220 Hz oscillator in place of getUserMedia.
 open /
@@ -7,6 +7,7 @@ wait-eval document.querySelector('#list optgroup[label="Games"]')?.children.leng
 eval (() => { const l = document.getElementById("list"); document.getElementById("code").value = ""; l.value = "games/chaosrack"; l.dispatchEvent(new Event("change")); })()
 wait-eval document.getElementById("code").value.includes("package main")
 eval navigator.mediaDevices.getUserMedia = async () => { const c = new AudioContext(); const o = c.createOscillator(); o.frequency.value = 220; const d = c.createMediaStreamDestination(); o.connect(d); o.start(); return d.stream; }
+eval localStorage.clear()
 click #run
 wait-text #status Running on the canvas
 wait 3000

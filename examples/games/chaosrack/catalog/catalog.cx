@@ -1,0 +1,392 @@
+// Package catalog is what the model selector offers: each model's name and
+// the parameters its knobs turn, with chaosrack's ranges
+// (pkg/dynamics/params.go). The flows come first, numbered as in flow, then
+// the maps of the plane, numbered from flow.Count as in planemap.
+package catalog
+
+import "flow"
+import "lorenz"
+import "rossler"
+import "thomas"
+import "aizawa"
+import "henon"
+import "clifford"
+
+const (
+	Lorenz = iota
+	Rossler
+	Thomas
+	Aizawa
+	Henon
+	Clifford
+	Takens
+	Polar
+	Count
+)
+
+// Delay is the delay in samples of both embeddings, as chaosrack shares
+// takens-tau between them. The GAINs are world units a full scale sample
+// reaches, and the polar embedding bends the length of each point by its
+// MAP pushed by its DRIVE.
+var Delay f32 = 12.0
+var TakensGain f32 = 10.0
+var PolarGain f32 = 10.0
+var PolarMap f32 = 0.0
+var PolarDrive f32 = 2.0
+
+// Flow reports whether model is a flow, stepped by flow.Step.
+func Flow(model i32) (yes bool) {
+	yes = model < flow.Count
+}
+
+// Map reports whether model is a map of the plane, iterated by planemap
+// as number model - flow.Count.
+func Map(model i32) (yes bool) {
+	yes = model == Henon || model == Clifford
+}
+
+// Audio reports whether model is drawn from the microphone.
+func Audio(model i32) (yes bool) {
+	yes = model == Takens || model == Polar
+}
+
+// Name is the model's name on its button.
+func Name(model i32) (name str) {
+	name = "LORENZ"
+	if model == Rossler {
+		name = "ROSSLER"
+	} else if model == Thomas {
+		name = "THOMAS"
+	} else if model == Aizawa {
+		name = "AIZAWA"
+	} else if model == Henon {
+		name = "HENON"
+	} else if model == Clifford {
+		name = "CLIFFORD"
+	} else if model == Takens {
+		name = "TAKENS"
+	} else if model == Polar {
+		name = "POLAR"
+	}
+}
+
+// ParamCount is how many knobs the model has.
+func ParamCount(model i32) (count i32) {
+	count = 4
+	if model == Thomas {
+		count = 2
+	} else if model == Aizawa {
+		count = 7
+	} else if model == Henon {
+		count = 2
+	} else if model == Takens {
+		count = 2
+	} else if model == Polar {
+		count = 4
+	}
+}
+
+// paramRow is the label, least and greatest value and the decimals shown of
+// knob index of model, as chaosrack's params.go has them.
+func paramRow(model i32, index i32) (label str, low f32, high f32, decimals i32) {
+	label = "DT"
+	if Audio(model) {
+		var knob i32 = audioKnob(model, index)
+		if knob == 0 {
+			label = "MAP"
+			high = 3.0
+		} else if knob == 1 {
+			label = "DRIVE"
+			low = 0.2
+			high = 10.0
+			decimals = 1
+		} else if knob == 2 {
+			label = "DELAY"
+			low = 1.0
+			high = 64.0
+		} else {
+			label = "GAIN"
+			low = 0.5
+			high = 50.0
+			decimals = 1
+		}
+		return
+	}
+	if model == Henon {
+		label = "A"
+		low = 0.1
+		high = 1.45
+		decimals = 3
+		if index == 1 {
+			label = "B"
+			low = 0.01
+			high = 0.4
+		}
+		return
+	}
+	if model == Clifford {
+		label = "A"
+		if index == 1 {
+			label = "B"
+		} else if index == 2 {
+			label = "C"
+		} else if index == 3 {
+			label = "D"
+		}
+		low = -3.0
+		high = 3.0
+		decimals = 2
+		return
+	}
+	if index == 0 {
+		low = 0.001
+		high = 0.05
+		decimals = 3
+		if model == Thomas {
+			high = 0.1
+		} else if model == Aizawa {
+			high = 0.02
+			decimals = 4
+		}
+		return
+	}
+	if model == Lorenz {
+		if index == 1 {
+			label = "SIGMA"
+			low = 1.0
+			high = 30.0
+		} else if index == 2 {
+			label = "RHO"
+			low = 1.0
+			high = 60.0
+		} else {
+			label = "BETA"
+			low = 0.1
+			high = 10.0
+		}
+		decimals = 1
+	} else if model == Rossler {
+		label = "A"
+		low = 0.01
+		high = 1.0
+		decimals = 2
+		if index == 2 {
+			label = "B"
+		} else if index == 3 {
+			label = "C"
+			low = 1.0
+			high = 20.0
+			decimals = 1
+		}
+	} else if model == Thomas {
+		label = "B"
+		low = 0.01
+		high = 1.0
+		decimals = 3
+	} else if model == Aizawa {
+		low = 0.1
+		high = 2.0
+		decimals = 2
+		if index == 1 {
+			label = "A"
+		} else if index == 2 {
+			label = "B"
+		} else if index == 3 {
+			label = "C"
+		} else if index == 4 {
+			label = "D"
+			high = 8.0
+		} else if index == 5 {
+			label = "E"
+			low = 0.01
+			high = 1.0
+		} else {
+			label = "F"
+			low = 0.0
+			high = 1.0
+		}
+	}
+}
+
+// ParamLabel is the name of knob index of model.
+func ParamLabel(model i32, index i32) (label str) {
+	var low f32
+	var high f32
+	var decimals i32
+	label, low, high, decimals = paramRow(model, index)
+}
+
+// ParamRange is the least and greatest value of knob index of model.
+func ParamRange(model i32, index i32) (low f32, high f32) {
+	var label str
+	var decimals i32
+	label, low, high, decimals = paramRow(model, index)
+}
+
+// ParamDecimals is how many decimals knob index of model shows.
+func ParamDecimals(model i32, index i32) (decimals i32) {
+	var label str
+	var low f32
+	var high f32
+	label, low, high, decimals = paramRow(model, index)
+}
+
+// ParamValue is the value of knob index of model.
+func ParamValue(model i32, index i32) (value f32) { global Delay, TakensGain, PolarGain, PolarMap, PolarDrive, lorenz.StepSize, lorenz.Sigma, lorenz.Rho, lorenz.Beta, rossler.StepSize, rossler.A, rossler.B, rossler.C, thomas.StepSize, thomas.B, aizawa.StepSize, aizawa.A, aizawa.B, aizawa.C, aizawa.D, aizawa.E, aizawa.F, henon.A, henon.B, clifford.A, clifford.B, clifford.C, clifford.D
+	if Audio(model) {
+		var knob i32 = audioKnob(model, index)
+		if knob == 0 {
+			value = PolarMap
+		} else if knob == 1 {
+			value = PolarDrive
+		} else if knob == 2 {
+			value = Delay
+		} else if model == Takens {
+			value = TakensGain
+		} else {
+			value = PolarGain
+		}
+	} else if model == Lorenz {
+		value = lorenz.StepSize
+		if index == 1 {
+			value = lorenz.Sigma
+		} else if index == 2 {
+			value = lorenz.Rho
+		} else if index == 3 {
+			value = lorenz.Beta
+		}
+	} else if model == Rossler {
+		value = rossler.StepSize
+		if index == 1 {
+			value = rossler.A
+		} else if index == 2 {
+			value = rossler.B
+		} else if index == 3 {
+			value = rossler.C
+		}
+	} else if model == Thomas {
+		value = thomas.StepSize
+		if index == 1 {
+			value = thomas.B
+		}
+	} else if model == Henon {
+		value = henon.A
+		if index == 1 {
+			value = henon.B
+		}
+	} else if model == Clifford {
+		value = clifford.A
+		if index == 1 {
+			value = clifford.B
+		} else if index == 2 {
+			value = clifford.C
+		} else if index == 3 {
+			value = clifford.D
+		}
+	} else if model == Aizawa {
+		value = aizawa.StepSize
+		if index == 1 {
+			value = aizawa.A
+		} else if index == 2 {
+			value = aizawa.B
+		} else if index == 3 {
+			value = aizawa.C
+		} else if index == 4 {
+			value = aizawa.D
+		} else if index == 5 {
+			value = aizawa.E
+		} else if index == 6 {
+			value = aizawa.F
+		}
+	}
+}
+
+// ParamSet sets knob index of model to value, held to its range.
+func ParamSet(model i32, index i32, value f32) { global Delay, TakensGain, PolarGain, PolarMap, PolarDrive, lorenz.StepSize, lorenz.Sigma, lorenz.Rho, lorenz.Beta, rossler.StepSize, rossler.A, rossler.B, rossler.C, thomas.StepSize, thomas.B, aizawa.StepSize, aizawa.A, aizawa.B, aizawa.C, aizawa.D, aizawa.E, aizawa.F, henon.A, henon.B, clifford.A, clifford.B, clifford.C, clifford.D
+	var low f32
+	var high f32
+	low, high = ParamRange(model, index)
+	value = f32.max(low, f32.min(high, value))
+	if Audio(model) {
+		var knob i32 = audioKnob(model, index)
+		if knob == 0 {
+			PolarMap = i32.f32(f32.i32(value + 0.5))
+		} else if knob == 1 {
+			PolarDrive = value
+		} else if knob == 2 {
+			Delay = i32.f32(f32.i32(value + 0.5))
+		} else if model == Takens {
+			TakensGain = value
+		} else {
+			PolarGain = value
+		}
+	} else if model == Lorenz {
+		if index == 0 {
+			lorenz.StepSize = value
+		} else if index == 1 {
+			lorenz.Sigma = value
+		} else if index == 2 {
+			lorenz.Rho = value
+		} else {
+			lorenz.Beta = value
+		}
+	} else if model == Rossler {
+		if index == 0 {
+			rossler.StepSize = value
+		} else if index == 1 {
+			rossler.A = value
+		} else if index == 2 {
+			rossler.B = value
+		} else {
+			rossler.C = value
+		}
+	} else if model == Thomas {
+		if index == 0 {
+			thomas.StepSize = value
+		} else {
+			thomas.B = value
+		}
+	} else if model == Henon {
+		if index == 0 {
+			henon.A = value
+		} else {
+			henon.B = value
+		}
+	} else if model == Clifford {
+		if index == 0 {
+			clifford.A = value
+		} else if index == 1 {
+			clifford.B = value
+		} else if index == 2 {
+			clifford.C = value
+		} else {
+			clifford.D = value
+		}
+	} else if model == Aizawa {
+		if index == 0 {
+			aizawa.StepSize = value
+		} else if index == 1 {
+			aizawa.A = value
+		} else if index == 2 {
+			aizawa.B = value
+		} else if index == 3 {
+			aizawa.C = value
+		} else if index == 4 {
+			aizawa.D = value
+		} else if index == 5 {
+			aizawa.E = value
+		} else {
+			aizawa.F = value
+		}
+	}
+}
+
+// audioKnob is what knob index of an embedding turns, numbered as the
+// polar embedding's knobs: 0 MAP, 1 DRIVE, 2 DELAY and 3 GAIN. Takens has
+// the last two.
+func audioKnob(model i32, index i32) (knob i32) {
+	knob = index
+	if model == Takens {
+		knob = index + 2
+	}
+}

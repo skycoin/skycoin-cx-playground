@@ -1,0 +1,18 @@
+// Package aizawa is the Aizawa attractor of chaosrack
+// (pkg/dynamics/aizawa.go), its field in f32.
+package aizawa
+
+var A f32 = 0.95
+var B f32 = 0.7
+var C f32 = 0.6
+var D f32 = 3.5
+var E f32 = 0.25
+var F f32 = 0.1
+var StepSize f32 = 0.0052
+
+// Derivative is the vector field, aizawaDeriv of chaosrack.
+func Derivative(x f32, y f32, z f32) (dx f32, dy f32, dz f32) { global A, B, C, D, E, F
+	dx = (z-B)*x - D*y
+	dy = D*x + (z-B)*y
+	dz = C + A*z - (z*z*z)/3.0 - (x*x+y*y)*(1.0+E*z) + F*z*x*x*x
+}
