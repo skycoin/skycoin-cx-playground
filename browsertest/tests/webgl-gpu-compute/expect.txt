@@ -1,0 +1,10 @@
+contains status.txt Exit status 0
+contains output.txt EXT_color_buffer_float true
+contains output.txt no_such_extension false
+contains output.txt RGBA8 status 36053
+contains output.txt bytes 255 51 0 255 0 0 255 255
+contains output.txt RGBA32F status 36053
+contains output.txt floats 0.2500000 -1.5000000 3.0000000 100.5000000
+contains output.txt link 1
+contains output.txt captured 3.0000000 5.0000000 7.0000000 9.0000000
+contains output.txt error 0
