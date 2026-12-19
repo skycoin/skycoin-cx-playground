@@ -1,6 +1,6 @@
 // chaosrack-cx is models of chaosrack in CX: the Lorenz, Rössler, Thomas and
-// Aizawa flows as a ring trail drawn as a LINE_STRIP through a GLSL
-// colormap, the Hénon and Clifford maps as the points of an orbit, and the
+// Aizawa flows integrated on the GPU and drawn as a LINE_STRIP through a
+// GLSL colormap, the Hénon and Clifford maps as the points of an orbit, and the
 // Takens and polar embeddings of the microphone. A row of buttons picks the
 // model and a row of knobs turns its parameters. Dragging the picture turns
 // it.
@@ -16,11 +16,17 @@ import "segment"
 import "takens"
 import "microphone"
 import "storage"
+import "gpuflow"
 
-// A flow keeps the newest trailCapacity points of its trail, chaosrack's
-// default Trail. After a start or a switch the trail fills in chunks of
+// A flow is integrated on the GPU when the page can draw into float
+// textures: each frame a fresh run of catalog.Trail points from where the
+// last run started, advanced by a run's length a 60 Hz frame. Without the
+// GPU's run, a flow keeps the newest trailCapacity points of its trail in a
+// ring on the CPU. After a start or a switch the ring fills in chunks of
 // fillChunk steps for fillSeconds of each frame, then runs on at
 // stepsPerFrame steps a frame.
+var gpuReady bool
+var gpuRestart bool = true
 var trailCapacity i32 = 20000
 const fillChunk i32 = 10
 const fillSeconds f64 = 0.02D
@@ -35,6 +41,7 @@ var windowHeight f32 = 700.0
 
 var ringProgram i32
 var embedProgram i32
+var flowProgram i32
 var overlayProgram i32
 var vertexArray i32
 var slotBuffer i32
@@ -51,6 +58,18 @@ var pitch f32 = -0.35
 // AutoRotY times SpinPerUnit). frameTime is the time of the last frame.
 const spinRate f32 = 0.3
 var frameTime f64
+
+// A flow's run and a map's orbit advance by their steps a frame times
+// frameScale, rounded, and carry what the rounding left over to the next
+// frame. flowCount is the length of the last run on the GPU.
+var flowCarry f64
+var flowCount i32
+var mapCarry f64
+
+// The camera of a flow on the GPU is fitted to the run on the first, tenth
+// and sixtieth frames after a switch, and on the next frame after F.
+var flowFrames i32
+var flowFitPending bool
 
 var dragging bool
 var dragKnob i32 = -1
@@ -270,6 +289,64 @@ void main() {
 }
 `
 
+// A flow's run on the GPU is drawn from gpuflow's texture of its points,
+// point gl_VertexID at x = id % blockLength, y = id / blockLength, w its
+// step length. The camera and the gradient read the box and the mean step
+// length of the fit texture, as ringVertexShader reads them from uniforms.
+const flowVertexShader str = `#version 300 es
+uniform highp sampler2D points;
+uniform highp sampler2D fit;
+uniform int blockLength;
+uniform mat4 view;
+uniform float zoom;
+uniform float aspect;
+uniform float count;
+uniform float source;
+out float vAge;
+out float vTone;
+out float vByPosition;
+void main() {
+	int id = gl_VertexID;
+	vec4 point = texelFetch(points, ivec2(id % blockLength, id / blockLength), 0);
+	vec3 low = texelFetch(fit, ivec2(0, 0), 0).xyz;
+	vec3 high = texelFetch(fit, ivec2(1, 0), 0).xyz;
+	float speedMean = texelFetch(fit, ivec2(2, 0), 0).w;
+	vec3 extent = high - low;
+	float side = max(extent.x, max(extent.y, extent.z));
+	float scale = (side > 0.000001 ? 1.5 / side : 0.032) * zoom;
+	vec4 p = view * vec4((point.xyz - (low + high) * 0.5) * scale, 1.0);
+	vAge = float(id) / max(count - 1.0, 1.0);
+	vTone = vAge;
+	vByPosition = 0.0;
+	float span = source < 1.5 ? extent.x : (source < 2.5 ? extent.y : extent.z);
+	if (source > 0.5 && source < 3.5 && span > 0.000001) {
+		vByPosition = 1.0;
+		vec3 u = clamp((point.xyz - low) / max(extent, vec3(0.000001)), 0.0, 1.0);
+		vTone = source < 1.5 ? u.x : (source < 2.5 ? u.y : u.z);
+	} else if (source > 3.5) {
+		vTone = clamp(point.w / (2.0 * max(speedMean, 0.000001)), 0.0, 1.0);
+	}
+	gl_Position = vec4(p.x / aspect, p.y, p.z * 0.1, 1.0);
+}
+`
+
+// flowFragmentShader is trailFragmentShader in GLSL ES 3.00, which a
+// program of flowVertexShader needs.
+const flowFragmentShader str = `#version 300 es
+in float vAge;
+in float vTone;
+in float vByPosition;
+out vec4 color;
+void main() {
+	if (vByPosition > 0.5) {
+		color = vec4(mix(vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), vTone), 1.0);
+		return;
+	}
+	vec3 tone = vec3(0.5) + vec3(0.5) * cos(6.28318 * (vec3(1.0, 1.0, 1.0) * (0.15 + 0.7 * vTone) + vec3(0.0, 0.33, 0.67)));
+	color = vec4(tone, 0.15 + 0.85 * vAge);
+}
+`
+
 const overlayVertexShader str = `
 #version 120
 attribute vec2 position;
@@ -469,10 +546,10 @@ func knobDefault(index i32) (value f32) { global model, settingsDefaults
 	value = settingsDefaults[at]
 }
 
-// knobStep turns the model's knob at index by notches of its last digit
-// shown, a step a notch of the wheel as in chaosrack.
+// knobStep turns the model's knob at index by notches of catalog.ParamStep,
+// a step a notch of the wheel as in chaosrack.
 func knobStep(index i32, notches f32) { global model
-	var step f32 = f32.pow(10.0, 0.0-i32.f32(catalog.ParamDecimals(model, index)))
+	var step f32 = catalog.ParamStep(model, index)
 	knobSet(index, catalog.ParamValue(model, index)+notches*step)
 	settingsSave()
 }
@@ -482,7 +559,7 @@ const settingsKey str = "chaosrack-cx.settings"
 
 // settingsVersion is the first number of the kept settings. Settings of
 // another version, or of another number of knobs, are not read.
-const settingsVersion i32 = 3
+const settingsVersion i32 = 4
 
 // settingsNow is the settings as numbers: the version, the model, the model
 // M and P go back to, the gradient source, then the value of every knob of
@@ -546,7 +623,7 @@ func mapRestart() { global model, mapX, mapY, mapRing
 // modelSelect draws next from now on. A flow starts again from its initial
 // condition with an empty trail, and the microphone is asked for the first
 // time a model needs it.
-func modelSelect(next i32) { global model, pictureModel, stateX, stateY, stateZ, ring, fitNext, micSampleCount, panelChanged, audioFitPending, microphoneOn, yaw, pitch
+func modelSelect(next i32) { global model, pictureModel, stateX, stateY, stateZ, ring, fitNext, micSampleCount, panelChanged, audioFitPending, microphoneOn, yaw, pitch, gpuRestart, flowFrames, flowCarry
 	if catalog.Audio(next) {
 		var ok bool
 		var reason str
@@ -565,6 +642,9 @@ func modelSelect(next i32) { global model, pictureModel, stateX, stateY, stateZ,
 	model = next
 	if catalog.Flow(model) {
 		stateX, stateY, stateZ = flow.Start(model)
+		gpuRestart = true
+		flowFrames = 0
+		flowCarry = 0.0D
 	} else if catalog.Map(model) {
 		mapRestart()
 		yaw = 0.0
@@ -579,9 +659,10 @@ func modelSelect(next i32) { global model, pictureModel, stateX, stateY, stateZ,
 
 // Keys: 1 to 6 pick a flow or a map, M the Takens embedding and P the polar
 // one, and the same key again goes back to the model before. G turns the
-// gradient source, R clears the trail and F fits the camera again. + and -
+// gradient source, R clears the trail, or starts a flow on the GPU again
+// from its initial condition, and F fits the camera again. + and -
 // zoom in and out, and 0 sets the zoom back.
-func onKey(win i32, key i32, scancode i32, action i32, mods i32) { global model, pictureModel, ring, audioFitPending, mapRing, fitNext, toneSource, panelChanged, shiftHeld
+func onKey(win i32, key i32, scancode i32, action i32, mods i32) { global model, pictureModel, ring, audioFitPending, mapRing, fitNext, toneSource, panelChanged, shiftHeld, gpuRestart, flowFrames, flowFitPending
 	if key == 340 || key == 344 {
 		shiftHeld = action != glfw.Release
 		return
@@ -607,12 +688,15 @@ func onKey(win i32, key i32, scancode i32, action i32, mods i32) { global model,
 		settingsSave()
 	} else if key == 82 {
 		ring = trail.RingClear(ring)
+		gpuRestart = true
+		flowFrames = 0
 		mapRing = trail.RingClear(mapRing)
 	} else if key == 70 {
 		if catalog.Audio(model) {
 			audioFitPending = true
 		} else {
 			fitNext = 1
+			flowFitPending = true
 		}
 	} else if key == 61 || key == 334 {
 		zoomBy(zoomStep)
@@ -936,16 +1020,80 @@ func flowAdvance(steps i32) { global stateX, stateY, stateZ, ring, model
 	}
 }
 
-func frame() { global audioStepMean, ring, stepsPerFrame, model, centerX, centerY, centerZ, viewScale, fitNext, mapX, mapY, mapRing, mapStepsPerFrame, catalog.Delay, catalog.TakensGain, catalog.PolarGain, catalog.PolarMap, catalog.PolarDrive, audioScale, audioFitPending, yaw, frameTime, dragging, dragKnob, zoom, framebufferWidth, framebufferHeight, paneTop, paneBottom
+// frameScale is the length of a frame that took elapsed seconds over the
+// 60 Hz frame the rates of a frame are set for, as chaosrack's frameScale
+// (pkg/attractor/framescale.go): 1 for a clock that did not advance, and
+// at most 6, 100 ms, after a pause, so the model goes on from where it was
+// rather than jumping.
+func frameScale(elapsed f64) (scale f64) {
+	scale = 1.0D
+	if elapsed > 0.0D {
+		scale = f64.min(elapsed*60.0D, 6.0D)
+	}
+}
+
+// stepsScaled is perFrame steps a 60 Hz frame for a frame of scale, rounded
+// to whole steps, and what the rounding left over with carry, which the
+// next frame takes, as TrailPace of chaosrack counts a trail's run.
+func stepsScaled(perFrame i32, scale f64, carry f64) (steps i32, left f64) {
+	var exact f64 = i32.f64(perFrame)*scale + carry
+	steps = f64.i32(f64.floor(exact + 0.5D))
+	left = exact - i32.f64(steps)
+}
+
+// flowGpuDraw integrates the run of the flow drawn on the GPU, steps on
+// from the last, fits the camera to it when due, and draws it.
+func flowGpuDraw(steps i32) { global model, catalog.Trail, gpuRestart, flowFrames, flowFitPending, flowProgram, toneSource, zoom, framebufferWidth, framebufferHeight, paneTop, paneBottom
+	var count i32 = f32.i32(catalog.Trail)
+	gpuflow.Run(model, count, steps, gpuRestart)
+	gpuRestart = false
+	flowFrames = flowFrames + 1
+	if flowFitPending || flowFrames == 1 || flowFrames == 10 || flowFrames == 60 {
+		gpuflow.Fit()
+		flowFitPending = false
+	}
+	gl.Enable(gl.BLEND)
+	gl.Viewport(0, f32.i32(i32.f32(framebufferHeight)*(paneBottom+1.0)/2.0), framebufferWidth, f32.i32(i32.f32(framebufferHeight)*(paneTop-paneBottom)/2.0))
+	gl.UseProgram(flowProgram)
+	count = gpuflow.TexturesBind(flowProgram)
+	gl.UniformMatrix4fv(gl.GetUniformLocation(flowProgram, "view"), 1, false, viewMatrix())
+	gl.Uniform1f(gl.GetUniformLocation(flowProgram, "zoom"), zoom)
+	gl.Uniform1f(gl.GetUniformLocation(flowProgram, "aspect"), paneAspect())
+	gl.Uniform1f(gl.GetUniformLocation(flowProgram, "count"), i32.f32(count))
+	gl.Uniform1f(gl.GetUniformLocation(flowProgram, "source"), toneSource)
+	gl.DrawArrays(gl.LINE_STRIP, 0, count)
+}
+
+func frame() { global audioStepMean, ring, stepsPerFrame, model, centerX, centerY, centerZ, viewScale, fitNext, mapX, mapY, mapRing, mapStepsPerFrame, catalog.Delay, catalog.TakensGain, catalog.PolarGain, catalog.PolarMap, catalog.PolarDrive, audioScale, audioFitPending, yaw, frameTime, dragging, dragKnob, zoom, framebufferWidth, framebufferHeight, paneTop, paneBottom, gpuReady, catalog.Trail, flowCarry, flowCount, mapCarry, gpuRestart
 	gl.Clear(gl.COLOR_BUFFER_BIT)
 	var now f64 = glfw.GetTime()
-	if frameTime > 0.0D && !catalog.Map(model) && !(dragging && dragKnob < 0) {
-		yaw = yaw + spinRate*f64.f32(f64.min(now-frameTime, 0.1D))
+	var scale f64 = 1.0D
+	if frameTime > 0.0D {
+		scale = frameScale(now - frameTime)
+	}
+	if !catalog.Map(model) && !(dragging && dragKnob < 0) {
+		yaw = yaw + spinRate/60.0*f64.f32(scale)
 		if yaw > 6.2831853 {
 			yaw = yaw - 6.2831853
 		}
 	}
 	frameTime = now
+	if catalog.Flow(model) && gpuReady {
+		// A run started again, or of another length, runs on a whole run, as
+		// chaosrack's trail does.
+		var count i32 = f32.i32(catalog.Trail)
+		var steps i32 = count
+		if gpuRestart || count != flowCount {
+			flowCarry = 0.0D
+		} else {
+			steps, flowCarry = stepsScaled(count, scale, flowCarry)
+		}
+		flowCount = count
+		flowGpuDraw(steps)
+		gl.Viewport(0, 0, framebufferWidth, framebufferHeight)
+		panelDraw()
+		return
+	}
 	gl.Viewport(0, f32.i32(i32.f32(framebufferHeight)*(paneBottom+1.0)/2.0), framebufferWidth, f32.i32(i32.f32(framebufferHeight)*(paneTop-paneBottom)/2.0))
 	if catalog.Audio(model) {
 		var samples []f32 = microphone.Samples()
@@ -967,7 +1115,9 @@ func frame() { global audioStepMean, ring, stepsPerFrame, model, centerX, center
 		var points trail.Ring = ring
 		var mode i32 = gl.LINE_STRIP
 		if catalog.Map(model) {
-			for i := 0; i < mapStepsPerFrame; i++ {
+			var iterates i32
+			iterates, mapCarry = stepsScaled(mapStepsPerFrame, scale, mapCarry)
+			for i := 0; i < iterates; i++ {
 				var jumpX f64 = mapX
 				var jumpY f64 = mapY
 				mapX, mapY = planemap.Step(model-flow.Count, mapX, mapY)
@@ -982,7 +1132,9 @@ func frame() { global audioStepMean, ring, stepsPerFrame, model, centerX, center
 					flowAdvance(fillChunk)
 				}
 			} else {
-				flowAdvance(stepsPerFrame)
+				var steps i32
+				steps, flowCarry = stepsScaled(stepsPerFrame, scale, flowCarry)
+				flowAdvance(steps)
 			}
 			points = ring
 		}
@@ -1003,7 +1155,7 @@ func frame() { global audioStepMean, ring, stepsPerFrame, model, centerX, center
 	panelDraw()
 }
 
-func main() { global window, windowWidth, windowHeight, ringProgram, embedProgram, overlayProgram, stateX, stateY, stateZ, ring, trailCapacity, model, mapRing, mapCapacity, settingsDefaults, framebufferWidth, framebufferHeight
+func main() { global window, windowWidth, windowHeight, ringProgram, embedProgram, flowProgram, overlayProgram, stateX, stateY, stateZ, ring, trailCapacity, model, mapRing, mapCapacity, settingsDefaults, framebufferWidth, framebufferHeight, gpuReady
 	glfw.Init()
 	window = glfw.CreateWindow(f32.i32(windowWidth), f32.i32(windowHeight), "chaosrack-cx")
 	glfw.MakeContextCurrent(window)
@@ -1017,6 +1169,14 @@ func main() { global window, windowWidth, windowHeight, ringProgram, embedProgra
 	embedProgram = programLink(embedVertexShader, trailFragmentShader, []str{"s0", "s1", "s2", "index", "n0", "n1", "n2"})
 	overlayProgram = programLink(overlayVertexShader, overlayFragmentShader, []str{"position"})
 	arraysMake()
+	var reason str
+	gpuReady, reason = gpuflow.Setup(f32.i32(catalog.TrailMost))
+	if gpuReady {
+		var none []str
+		flowProgram = programLink(flowVertexShader, flowFragmentShader, none)
+	} else {
+		printf("flows on the CPU: %s\n", reason)
+	}
 
 	stateX, stateY, stateZ = flow.Start(model)
 	ring = trail.RingMake(trailCapacity)
