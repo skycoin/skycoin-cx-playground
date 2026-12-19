@@ -17,10 +17,13 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 )
 
@@ -103,6 +106,15 @@ func suiteRun(o options) (int, error) {
 		return 0, err
 	}
 	defer browser.browserStop()
+	// The browser has its own process group, so Ctrl-C reaches only this
+	// process. Stop the browser before exiting.
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-signals
+		browser.browserStop()
+		os.Exit(130)
+	}()
 	resultsRoot := filepath.Join(o.results, time.Now().UTC().Format("20060102-150405"))
 	summary := []string{"browser " + browser.version, "site " + o.site}
 	failed := 0
@@ -151,11 +163,13 @@ func siteServe(dir string) (string, func(), error) {
 }
 
 type browserProcess struct {
-	cmd     *exec.Cmd
-	profile string
-	keep    bool
-	debug   string
-	version string
+	cmd      *exec.Cmd
+	profile  string
+	keep     bool
+	debug    string
+	version  string
+	exited   chan struct{}
+	stopOnce sync.Once
 }
 
 // browserStart starts the browser headless with a new profile and reads the
@@ -171,11 +185,16 @@ func browserStart(o options) (*browserProcess, error) {
 		"--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required", "about:blank")
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard
+	cmd.SysProcAttr = browserProcessAttributes()
 	if err := cmd.Start(); err != nil {
 		os.RemoveAll(profile)
 		return nil, err
 	}
-	b := &browserProcess{cmd: cmd, profile: profile, keep: o.keep}
+	b := &browserProcess{cmd: cmd, profile: profile, keep: o.keep, exited: make(chan struct{})}
+	go func() {
+		cmd.Wait()
+		close(b.exited)
+	}()
 	deadline := time.Now().Add(20 * time.Second)
 	for time.Now().Before(deadline) {
 		if data, err := os.ReadFile(filepath.Join(profile, "DevToolsActivePort")); err == nil {
@@ -201,14 +220,42 @@ func browserStart(o options) (*browserProcess, error) {
 	return b, nil
 }
 
+// browserStopTimeout is how long browserStop waits after SIGTERM before it
+// sends SIGKILL to the process group.
+const browserStopTimeout = 5 * time.Second
+
+// browserStop ends every process of the browser's process group, SIGTERM
+// first and SIGKILL after browserStopTimeout, then removes the profile. It
+// may be called more than once.
 func (b *browserProcess) browserStop() {
-	if b.cmd.Process != nil {
-		b.cmd.Process.Kill()
-		b.cmd.Wait()
+	b.stopOnce.Do(func() {
+		pgid := b.cmd.Process.Pid
+		syscall.Kill(-pgid, syscall.SIGTERM)
+		if !browserGroupWait(b, pgid, browserStopTimeout) {
+			syscall.Kill(-pgid, syscall.SIGKILL)
+			browserGroupWait(b, pgid, browserStopTimeout)
+		}
+		if !b.keep {
+			os.RemoveAll(b.profile)
+		}
+	})
+}
+
+// browserGroupWait waits until the browser has been reaped and no process
+// is left in its process group, and reports whether that happened in time.
+func browserGroupWait(b *browserProcess, pgid int, timeout time.Duration) bool {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		select {
+		case <-b.exited:
+			if syscall.Kill(-pgid, 0) == syscall.ESRCH {
+				return true
+			}
+		default:
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
-	if !b.keep {
-		os.RemoveAll(b.profile)
-	}
+	return false
 }
 
 type browserTab struct {
