@@ -17,7 +17,13 @@ import "takens"
 import "microphone"
 import "storage"
 
-var trailCapacity i32 = 3000
+// A flow keeps the newest trailCapacity points of its trail, chaosrack's
+// default Trail. After a start or a switch the trail fills in chunks of
+// fillChunk steps for fillSeconds of each frame, then runs on at
+// stepsPerFrame steps a frame.
+var trailCapacity i32 = 20000
+const fillChunk i32 = 10
+const fillSeconds f64 = 0.02D
 var micSampleCount i32 = 2048
 var stepsPerFrame i32 = 6
 var mapCapacity i32 = 12000
@@ -39,6 +45,13 @@ var overlayBuffer i32
 
 var yaw f32 = 0.6
 var pitch f32 = -0.35
+
+// The model turns about y at spinRate radians a second when it is not a
+// map or being dragged, as chaosrack's auto-rotate does (pkg/attractor
+// AutoRotY times SpinPerUnit). frameTime is the time of the last frame.
+const spinRate f32 = 0.3
+var frameTime f64
+
 var dragging bool
 var dragKnob i32 = -1
 
@@ -47,6 +60,15 @@ var dragKnob i32 = -1
 var dragValue f32
 var lastX f32
 var lastY f32
+
+// pointerX and pointerY are where the pointer is, for the wheel, and
+// shiftHeld whether Shift is down, for fine turns of a knob.
+var pointerX f64
+var pointerY f64
+var shiftHeld bool
+
+// settingsDefaults is the settings at the start, the knobs' defaults.
+var settingsDefaults []f32
 
 // model is the catalog's model drawn, and pictureModel the last model that
 // is not drawn from the microphone, which M goes back to.
@@ -68,6 +90,12 @@ var viewScale f32 = 0.032
 var fitNext i32 = 300
 var ring trail.Ring
 
+// zoom magnifies the fitted camera. A notch of the wheel or a key + or -
+// turns it by zoomStep, the step of chaosrack's wheel zoom (pkg/rackcanvas
+// wheel), and 0 sets it back to 1.
+var zoom f32 = 1.0
+const zoomStep f32 = 1.1
+
 // A map of the plane is drawn as the points of its orbit, the newest
 // mapCapacity of them, from mapX, mapY.
 var mapRing trail.Ring
@@ -81,9 +109,9 @@ var audioFitPending bool = true
 var audioStepMean f32
 
 // toneSource is what the colormap follows: 0 the age, 1 to 3 x, y or z, 4
-// the speed. The box and the mean speed it is read against are the
-// fitted camera's.
-var toneSource f32
+// the speed, z by default as in chaosrack. The box and the mean speed it is
+// read against are the fitted camera's.
+var toneSource f32 = 3.0
 var fitLowX f32
 var fitLowY f32
 var fitLowZ f32
@@ -100,18 +128,28 @@ var knobsY f32 = -0.8
 var letterWidth f32 = 0.014
 var letterHeight f32 = 0.036
 
+// The model is drawn in its own pane, from paneBottom to paneTop in the
+// window's NDC y, between the buttons and the knobs, so it never runs
+// through them.
+var paneTop f32 = 0.76
+var paneBottom f32 = -0.6
+var framebufferWidth i32
+var framebufferHeight i32
+
 // The panel's geometry, laid out again when panelChanged.
 var panelChanged bool = true
 var panelQuads []f32
 var panelLit []f32
 var panelLines []f32
 var panelActive []f32
+var panelDigits []f32
 
 // The ring's points are drawn as the ring holds them. slot is a static
 // attribute, the slot number of each point, from which the age is the
 // slot's distance from the oldest point. The tone the colormap is read at
 // follows the gradient source: the age, x, y or z across the box the camera
 // was fitted to, or the speed, the w of each point, against twice its mean.
+// A coordinate the box has no extent in, the z of a map, gives the age.
 const ringVertexShader str = `
 #version 120
 attribute vec3 position;
@@ -130,17 +168,22 @@ uniform vec3 high;
 uniform float speedMean;
 varying float vAge;
 varying float vTone;
+varying float vByPosition;
 void main() {
 	vec4 p = view * vec4((position - center) * scale, 1.0);
 	vAge = mod(slot - oldest + capacity, capacity) / max(count - 1.0, 1.0);
 	vTone = vAge;
-	if (source > 0.5 && source < 3.5) {
-		vec3 u = clamp((position - low) / max(high - low, vec3(0.000001)), 0.0, 1.0);
+	vByPosition = 0.0;
+	vec3 extent = high - low;
+	float span = source < 1.5 ? extent.x : (source < 2.5 ? extent.y : extent.z);
+	if (source > 0.5 && source < 3.5 && span > 0.000001) {
+		vByPosition = 1.0;
+		vec3 u = clamp((position - low) / max(extent, vec3(0.000001)), 0.0, 1.0);
 		vTone = source < 1.5 ? u.x : (source < 2.5 ? u.y : u.z);
 	} else if (source > 3.5) {
 		vTone = clamp(speed / (2.0 * max(speedMean, 0.000001)), 0.0, 1.0);
 	}
-	gl_Position = vec4(p.x / aspect, p.y + 0.1, p.z * 0.1, 1.0);
+	gl_Position = vec4(p.x / aspect, p.y, p.z * 0.1, 1.0);
 	gl_PointSize = 1.5;
 }
 `
@@ -171,6 +214,7 @@ uniform float source;
 uniform float speedMean;
 varying float vAge;
 varying float vTone;
+varying float vByPosition;
 float radius(float r) {
 	if (polarMap < 0.5) {
 		float e = exp(-2.0 * drive * r);
@@ -195,24 +239,32 @@ void main() {
 	vec4 p = view * vec4(w, 1.0);
 	vAge = index / max(count - 1.0, 1.0);
 	vTone = vAge;
+	vByPosition = 0.0;
 	if (source > 0.5 && source < 3.5) {
+		vByPosition = 1.0;
 		vec3 u = clamp(0.5 + w / 1.5, 0.0, 1.0);
 		vTone = source < 1.5 ? u.x : (source < 2.5 ? u.y : u.z);
 	} else if (source > 3.5) {
 		vTone = clamp(length(next - w) / (2.0 * max(speedMean, 0.000001)), 0.0, 1.0);
 	}
-	gl_Position = vec4(p.x / aspect, p.y + 0.1, p.z * 0.1, 1.0);
+	gl_Position = vec4(p.x / aspect, p.y, p.z * 0.1, 1.0);
 }
 `
 
-// The colormap is a cosine palette, a + b cos(2 pi (c t + d)), read at the
-// tone and fading to
-// the background with age.
+// Along x, y or z the color runs from red to blue at full opacity, as
+// chaosrack's default gradient (pkg/rasterview DefaultGradient). Along the
+// age or the speed it is a cosine palette, a + b cos(2 pi (c t + d)), fading
+// to the background with age.
 const trailFragmentShader str = `
 #version 120
 varying float vAge;
 varying float vTone;
+varying float vByPosition;
 void main() {
+	if (vByPosition > 0.5) {
+		gl_FragColor = vec4(mix(vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), vTone), 1.0);
+		return;
+	}
 	vec3 color = vec3(0.5) + vec3(0.5) * cos(6.28318 * (vec3(1.0, 1.0, 1.0) * (0.15 + 0.7 * vTone) + vec3(0.0, 0.33, 0.67)));
 	gl_FragColor = vec4(color, 0.15 + 0.85 * vAge);
 }
@@ -261,6 +313,11 @@ func countingBufferMake(count i32) (buffer i32) {
 	buffer = gl.GenBuffers(1, buffer)
 	gl.BindBuffer(gl.ARRAY_BUFFER, buffer)
 	gl.BufferData(gl.ARRAY_BUFFER, count*4, numbers, gl.STATIC_DRAW)
+}
+
+// paneAspect is the width of the model's pane over its height.
+func paneAspect() (aspect f32) { global windowWidth, windowHeight, paneTop, paneBottom
+	aspect = windowWidth / (windowHeight * (paneTop - paneBottom) / 2.0)
 }
 
 // knobSpacing is the distance between the centers of the knobs, which
@@ -325,7 +382,7 @@ func pointerToNdc(px f64, py f64) (x f32, y f32) { global windowWidth, windowHei
 	y = 1.0 - f64.f32(py)/windowHeight*2.0
 }
 
-func onMouse(win i32, button i32, touch i64, action i32, mods i32, px f64, py f64) { global dragging, dragKnob, lastX, lastY, panelChanged, dragValue, model
+func onMouse(win i32, button i32, touch i64, action i32, mods i32, px f64, py f64) { global dragging, dragKnob, lastX, lastY, panelChanged, dragValue, model, shiftHeld
 	if action == glfw.Press {
 		var x f32
 		var y f32
@@ -335,8 +392,15 @@ func onMouse(win i32, button i32, touch i64, action i32, mods i32, px f64, py f6
 			modelSelect(pressed)
 			return
 		}
+		shiftHeld = mods&1 != 0
+		var knob i32 = knobAt(x, y)
+		if knob >= 0 && mods&2 != 0 {
+			knobSet(knob, knobDefault(knob))
+			settingsSave()
+			return
+		}
 		dragging = true
-		dragKnob = knobAt(x, y)
+		dragKnob = knob
 		if dragKnob >= 0 {
 			dragValue = catalog.ParamValue(model, dragKnob)
 		}
@@ -353,7 +417,12 @@ func onMouse(win i32, button i32, touch i64, action i32, mods i32, px f64, py f6
 	}
 }
 
-func onCursor(win i32, px f64, py f64) { global dragging, dragKnob, lastX, lastY, yaw, pitch, model, panelChanged, dragValue
+// onCursor turns the knob dragged, up or right raising its value as in
+// chaosrack and a tenth as far with Shift held (pkg/controlhand FineRatio),
+// or else turns the picture.
+func onCursor(win i32, px f64, py f64) { global dragging, dragKnob, lastX, lastY, yaw, pitch, model, dragValue, pointerX, pointerY, shiftHeld
+	pointerX = px
+	pointerY = py
 	if !dragging {
 		return
 	}
@@ -365,16 +434,47 @@ func onCursor(win i32, px f64, py f64) { global dragging, dragKnob, lastX, lastY
 		var low f32
 		var high f32
 		low, high = catalog.ParamRange(model, dragKnob)
-		dragValue = f32.max(low, f32.min(high, dragValue-(dy-dx)*(high-low)/300.0))
-		catalog.ParamSet(model, dragKnob, dragValue)
-		if catalog.Map(model) {
-			mapRestart()
+		var fine f32 = 1.0
+		if shiftHeld {
+			fine = 0.1
 		}
-		panelChanged = true
+		dragValue = f32.max(low, f32.min(high, dragValue-(dy-dx)*fine*(high-low)/300.0))
+		knobSet(dragKnob, dragValue)
 		return
 	}
 	yaw = yaw + dx*0.01
 	pitch = f32.max(-1.5, f32.min(1.5, pitch+dy*0.01))
+}
+
+// knobSet sets the parameter of the model's knob at index to value within
+// its range, and starts a map's orbit again.
+func knobSet(index i32, value f32) { global model, panelChanged
+	var low f32
+	var high f32
+	low, high = catalog.ParamRange(model, index)
+	catalog.ParamSet(model, index, f32.max(low, f32.min(high, value)))
+	if catalog.Map(model) {
+		mapRestart()
+	}
+	panelChanged = true
+}
+
+// knobDefault is the value the model's knob at index had at the start,
+// which Ctrl and a click set it back to.
+func knobDefault(index i32) (value f32) { global model, settingsDefaults
+	var at i32 = 4 + index
+	for m := 0; m < model; m++ {
+		at = at + catalog.ParamCount(m)
+	}
+	value = settingsDefaults[at]
+}
+
+// knobStep turns the model's knob at index by notches of its last digit
+// shown, a step a notch of the wheel as in chaosrack.
+func knobStep(index i32, notches f32) { global model
+	var step f32 = f32.pow(10.0, 0.0-i32.f32(catalog.ParamDecimals(model, index)))
+	knobSet(index, catalog.ParamValue(model, index)+notches*step)
+	settingsSave()
 }
 
 // settingsKey is the key of localStorage the settings are kept under.
@@ -382,7 +482,7 @@ const settingsKey str = "chaosrack-cx.settings"
 
 // settingsVersion is the first number of the kept settings. Settings of
 // another version, or of another number of knobs, are not read.
-const settingsVersion i32 = 2
+const settingsVersion i32 = 3
 
 // settingsNow is the settings as numbers: the version, the model, the model
 // M and P go back to, the gradient source, then the value of every knob of
@@ -479,8 +579,13 @@ func modelSelect(next i32) { global model, pictureModel, stateX, stateY, stateZ,
 
 // Keys: 1 to 6 pick a flow or a map, M the Takens embedding and P the polar
 // one, and the same key again goes back to the model before. G turns the
-// gradient source, R clears the trail and F fits the camera again.
-func onKey(win i32, key i32, scancode i32, action i32, mods i32) { global model, pictureModel, ring, audioFitPending, mapRing, fitNext, toneSource, panelChanged
+// gradient source, R clears the trail and F fits the camera again. + and -
+// zoom in and out, and 0 sets the zoom back.
+func onKey(win i32, key i32, scancode i32, action i32, mods i32) { global model, pictureModel, ring, audioFitPending, mapRing, fitNext, toneSource, panelChanged, shiftHeld
+	if key == 340 || key == 344 {
+		shiftHeld = action != glfw.Release
+		return
+	}
 	if action != glfw.Press {
 		return
 	}
@@ -509,6 +614,44 @@ func onKey(win i32, key i32, scancode i32, action i32, mods i32) { global model,
 		} else {
 			fitNext = 1
 		}
+	} else if key == 61 || key == 334 {
+		zoomBy(zoomStep)
+	} else if key == 45 || key == 333 {
+		zoomBy(1.0 / zoomStep)
+	} else if key == 48 || key == 320 {
+		zoomBy(0.0)
+	}
+}
+
+// zoomBy multiplies the zoom by factor, from a tenth to 20, or sets it back
+// to 1 when factor is 0.
+func zoomBy(factor f32) { global zoom
+	if factor == 0.0 {
+		zoom = 1.0
+		return
+	}
+	zoom = f32.max(0.1, f32.min(20.0, zoom*factor))
+}
+
+// onScroll turns the knob under the pointer a step a notch, or else zooms
+// by a step a notch, in when the wheel turns away.
+func onScroll(win i32, xOffset f64, yOffset f64) { global pointerX, pointerY
+	var x f32
+	var y f32
+	x, y = pointerToNdc(pointerX, pointerY)
+	var knob i32 = knobAt(x, y)
+	var notches f32 = 0.0
+	if yOffset > 0.0D {
+		notches = 1.0
+	} else if yOffset < 0.0D {
+		notches = -1.0
+	}
+	if knob >= 0 {
+		knobStep(knob, notches)
+	} else if notches > 0.0 {
+		zoomBy(zoomStep)
+	} else if notches < 0.0 {
+		zoomBy(1.0 / zoomStep)
 	}
 }
 
@@ -532,7 +675,7 @@ func attributesDisable(count i32) {
 
 // ringDraw draws the ring's points oldest first, as a line or as points
 // (gl.POINTS), seen from the camera at look and scale.
-func ringDraw(points trail.Ring, mode i32, lookX f32, lookY f32, lookZ f32, scale f32) { global ringProgram, ringBuffer, slotBuffer, windowWidth, windowHeight, toneSource, fitLowX, fitLowY, fitLowZ, fitHighX, fitHighY, fitHighZ, fitSpeedMean
+func ringDraw(points trail.Ring, mode i32, lookX f32, lookY f32, lookZ f32, scale f32) { global ringProgram, ringBuffer, slotBuffer, toneSource, fitLowX, fitLowY, fitLowZ, fitHighX, fitHighY, fitHighZ, fitSpeedMean
 	var count i32 = trail.RingCount(points)
 	if count < 2 {
 		return
@@ -541,7 +684,7 @@ func ringDraw(points trail.Ring, mode i32, lookX f32, lookY f32, lookZ f32, scal
 	gl.UniformMatrix4fv(gl.GetUniformLocation(ringProgram, "view"), 1, false, viewMatrix())
 	gl.Uniform3f(gl.GetUniformLocation(ringProgram, "center"), lookX, lookY, lookZ)
 	gl.Uniform1f(gl.GetUniformLocation(ringProgram, "scale"), scale)
-	gl.Uniform1f(gl.GetUniformLocation(ringProgram, "aspect"), windowWidth/windowHeight)
+	gl.Uniform1f(gl.GetUniformLocation(ringProgram, "aspect"), paneAspect())
 	gl.Uniform1f(gl.GetUniformLocation(ringProgram, "oldest"), i32.f32(trail.RingOldest(points)))
 	gl.Uniform1f(gl.GetUniformLocation(ringProgram, "count"), i32.f32(count))
 	gl.Uniform1f(gl.GetUniformLocation(ringProgram, "capacity"), i32.f32(trail.RingCapacity(points)))
@@ -580,7 +723,7 @@ func ringDraw(points trail.Ring, mode i32, lookX f32, lookY f32, lookZ f32, scal
 // embedDraw draws the delay embedding of samples at delay, a sample of 1
 // at gain world units and the world at scale, bent by polarMap, or as it
 // is when polarMap is -1.
-func embedDraw(samples []f32, delay i32, gain f32, scale f32, polarMap f32, drive f32) { global embedProgram, sampleBuffer, indexBuffer, windowWidth, windowHeight, toneSource, audioStepMean
+func embedDraw(samples []f32, delay i32, gain f32, scale f32, polarMap f32, drive f32) { global embedProgram, sampleBuffer, indexBuffer, toneSource, audioStepMean
 	var count i32 = takens.PointCount(samples, delay) - 1
 	if count < 2 {
 		return
@@ -593,7 +736,7 @@ func embedDraw(samples []f32, delay i32, gain f32, scale f32, polarMap f32, driv
 	gl.Uniform1f(gl.GetUniformLocation(embedProgram, "drive"), drive)
 	gl.Uniform1f(gl.GetUniformLocation(embedProgram, "source"), toneSource)
 	gl.Uniform1f(gl.GetUniformLocation(embedProgram, "speedMean"), audioStepMean*1.7320508*gain*scale)
-	gl.Uniform1f(gl.GetUniformLocation(embedProgram, "aspect"), windowWidth/windowHeight)
+	gl.Uniform1f(gl.GetUniformLocation(embedProgram, "aspect"), paneAspect())
 	gl.Uniform1f(gl.GetUniformLocation(embedProgram, "count"), i32.f32(count))
 	gl.BindBuffer(gl.ARRAY_BUFFER, indexBuffer)
 	gl.EnableVertexAttribArray(3)
@@ -678,13 +821,15 @@ func toneName() (name str) { global toneSource
 // panelBuild lays out the buttons of the models along the top, the chosen
 // one lit, and the knobs of the model along the bottom: each a quad with
 // its name, a ring with a pointer at its value, and the value in
-// seven-segment digits. The panel is laid out again only when panelChanged.
-func panelBuild() { global windowWidth, windowHeight, dragKnob, model, buttonHalfHeight, letterHeight, panelQuads, panelLit, panelLines, panelActive, letterWidth, buttonsY
+// red seven-segment digits, as chaosrack's LED digits. The panel is laid
+// out again only when panelChanged.
+func panelBuild() { global windowWidth, windowHeight, dragKnob, model, buttonHalfHeight, letterHeight, panelQuads, panelLit, panelLines, panelActive, letterWidth, buttonsY, panelDigits
 	var aspect f32 = windowWidth / windowHeight
 	var quads []f32
 	var lit []f32
 	var lines []f32
 	var active []f32
+	var digits []f32
 	var halfWidth f32 = buttonWidth()/2.0 - 0.006
 	for i := 0; i < catalog.Count; i++ {
 		var bx f32
@@ -731,15 +876,16 @@ func panelBuild() { global windowWidth, windowHeight, dragKnob, model, buttonHal
 		}
 		var digitWidth f32 = 0.018 / aspect
 		var decimals i32 = catalog.ParamDecimals(model, i)
-		lines = segment.NumberAdd(lines, catalog.ParamValue(model, i), decimals, cx-digitWidth*2.5, cy-0.15, digitWidth, 0.04)
+		digits = segment.NumberAdd(digits, catalog.ParamValue(model, i), decimals, cx-digitWidth*2.5, cy-0.15, digitWidth, 0.04)
 	}
 	panelQuads = quads
 	panelLit = lit
 	panelLines = lines
 	panelActive = active
+	panelDigits = digits
 }
 
-func panelDraw() { global panelChanged, panelQuads, panelLit, panelLines, panelActive
+func panelDraw() { global panelChanged, panelQuads, panelLit, panelLines, panelActive, panelDigits
 	if panelChanged {
 		panelBuild()
 		panelChanged = false
@@ -748,6 +894,7 @@ func panelDraw() { global panelChanged, panelQuads, panelLit, panelLines, panelA
 	overlayDraw(panelLit, gl.TRIANGLES, 0.2, 0.15, 0.1)
 	overlayDraw(panelLines, gl.LINES, 0.75, 0.82, 0.9)
 	overlayDraw(panelActive, gl.LINES, 1.0, 0.6, 0.2)
+	overlayDraw(panelDigits, gl.LINES, 1.0, 0.13, 0.08)
 }
 
 // viewFit centers the camera on the box of points and scales its longest
@@ -777,8 +924,29 @@ func viewFit(points trail.Ring) { global centerX, centerY, centerZ, viewScale, f
 	}
 }
 
-func frame() { global audioStepMean, stateX, stateY, stateZ, ring, stepsPerFrame, model, centerX, centerY, centerZ, viewScale, fitNext, mapX, mapY, mapRing, mapStepsPerFrame, catalog.Delay, catalog.TakensGain, catalog.PolarGain, catalog.PolarMap, catalog.PolarDrive, audioScale, audioFitPending
+// flowAdvance steps the flow drawn steps times and adds each point to the
+// trail, its w the length of the step.
+func flowAdvance(steps i32) { global stateX, stateY, stateZ, ring, model
+	for i := 0; i < steps; i++ {
+		var stepX f64 = stateX
+		var stepY f64 = stateY
+		var stepZ f64 = stateZ
+		stateX, stateY, stateZ = flow.Step(model, stateX, stateY, stateZ)
+		ring = trail.RingPush(ring, f64.f32(stateX), f64.f32(stateY), f64.f32(stateZ), f64.f32(f64.sqrt((stateX-stepX)*(stateX-stepX)+(stateY-stepY)*(stateY-stepY)+(stateZ-stepZ)*(stateZ-stepZ))))
+	}
+}
+
+func frame() { global audioStepMean, ring, stepsPerFrame, model, centerX, centerY, centerZ, viewScale, fitNext, mapX, mapY, mapRing, mapStepsPerFrame, catalog.Delay, catalog.TakensGain, catalog.PolarGain, catalog.PolarMap, catalog.PolarDrive, audioScale, audioFitPending, yaw, frameTime, dragging, dragKnob, zoom, framebufferWidth, framebufferHeight, paneTop, paneBottom
 	gl.Clear(gl.COLOR_BUFFER_BIT)
+	var now f64 = glfw.GetTime()
+	if frameTime > 0.0D && !catalog.Map(model) && !(dragging && dragKnob < 0) {
+		yaw = yaw + spinRate*f64.f32(f64.min(now-frameTime, 0.1D))
+		if yaw > 6.2831853 {
+			yaw = yaw - 6.2831853
+		}
+	}
+	frameTime = now
+	gl.Viewport(0, f32.i32(i32.f32(framebufferHeight)*(paneBottom+1.0)/2.0), framebufferWidth, f32.i32(i32.f32(framebufferHeight)*(paneTop-paneBottom)/2.0))
 	if catalog.Audio(model) {
 		var samples []f32 = microphone.Samples()
 		var polar bool = model == catalog.Polar
@@ -791,9 +959,9 @@ func frame() { global audioStepMean, stateX, stateY, stateZ, ring, stepsPerFrame
 			}
 		}
 		if polar {
-			embedDraw(samples, f32.i32(catalog.Delay), catalog.PolarGain, audioScale, catalog.PolarMap, catalog.PolarDrive)
+			embedDraw(samples, f32.i32(catalog.Delay), catalog.PolarGain, audioScale*zoom, catalog.PolarMap, catalog.PolarDrive)
 		} else {
-			embedDraw(samples, f32.i32(catalog.Delay), catalog.TakensGain, audioScale, -1.0, 0.0)
+			embedDraw(samples, f32.i32(catalog.Delay), catalog.TakensGain, audioScale*zoom, -1.0, 0.0)
 		}
 	} else {
 		var points trail.Ring = ring
@@ -808,12 +976,13 @@ func frame() { global audioStepMean, stateX, stateY, stateZ, ring, stepsPerFrame
 			points = mapRing
 			mode = gl.POINTS
 		} else {
-			for i := 0; i < stepsPerFrame; i++ {
-				var stepX f64 = stateX
-				var stepY f64 = stateY
-				var stepZ f64 = stateZ
-				stateX, stateY, stateZ = flow.Step(model, stateX, stateY, stateZ)
-				ring = trail.RingPush(ring, f64.f32(stateX), f64.f32(stateY), f64.f32(stateZ), f64.f32(f64.sqrt((stateX-stepX)*(stateX-stepX)+(stateY-stepY)*(stateY-stepY)+(stateZ-stepZ)*(stateZ-stepZ))))
+			if trail.RingCount(ring) < trail.RingCapacity(ring) {
+				var deadline f64 = now + fillSeconds
+				for glfw.GetTime() < deadline && trail.RingCount(ring) < trail.RingCapacity(ring) {
+					flowAdvance(fillChunk)
+				}
+			} else {
+				flowAdvance(stepsPerFrame)
 			}
 			points = ring
 		}
@@ -828,12 +997,13 @@ func frame() { global audioStepMean, stateX, stateY, stateZ, ring, stepsPerFrame
 				fitNext = capacity
 			}
 		}
-		ringDraw(points, mode, centerX, centerY, centerZ, viewScale)
+		ringDraw(points, mode, centerX, centerY, centerZ, viewScale*zoom)
 	}
+	gl.Viewport(0, 0, framebufferWidth, framebufferHeight)
 	panelDraw()
 }
 
-func main() { global window, windowWidth, windowHeight, ringProgram, embedProgram, overlayProgram, stateX, stateY, stateZ, ring, trailCapacity, model, mapRing, mapCapacity
+func main() { global window, windowWidth, windowHeight, ringProgram, embedProgram, overlayProgram, stateX, stateY, stateZ, ring, trailCapacity, model, mapRing, mapCapacity, settingsDefaults, framebufferWidth, framebufferHeight
 	glfw.Init()
 	window = glfw.CreateWindow(f32.i32(windowWidth), f32.i32(windowHeight), "chaosrack-cx")
 	glfw.MakeContextCurrent(window)
@@ -841,6 +1011,7 @@ func main() { global window, windowWidth, windowHeight, ringProgram, embedProgra
 	glfw.SetMouseCallback(window, onMouse)
 	glfw.SetCursorPosCallback(window, onCursor)
 	glfw.SetKeyCallback(window, onKey)
+	glfw.SetScrollCallback(window, onScroll)
 
 	ringProgram = programLink(ringVertexShader, trailFragmentShader, []str{"position", "speed", "slot"})
 	embedProgram = programLink(embedVertexShader, trailFragmentShader, []str{"s0", "s1", "s2", "index", "n0", "n1", "n2"})
@@ -850,16 +1021,15 @@ func main() { global window, windowWidth, windowHeight, ringProgram, embedProgra
 	stateX, stateY, stateZ = flow.Start(model)
 	ring = trail.RingMake(trailCapacity)
 	mapRing = trail.RingMake(mapCapacity)
+	settingsDefaults = settingsNow()
 	settingsLoad()
 
 	gl.Enable(gl.BLEND)
 	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-	gl.ClearColor(0.02, 0.02, 0.04, 1.0)
+	gl.ClearColor(0.0, 0.0, 0.0, 1.0)
 	for !glfw.ShouldClose(window) {
-		var width i32
-		var height i32
-		width, height = glfw.GetFramebufferSize(window)
-		gl.Viewport(0, 0, width, height)
+		framebufferWidth, framebufferHeight = glfw.GetFramebufferSize(window)
+		gl.Viewport(0, 0, framebufferWidth, framebufferHeight)
 		frame()
 		glfw.SwapBuffers(window)
 		glfw.PollEvents()
