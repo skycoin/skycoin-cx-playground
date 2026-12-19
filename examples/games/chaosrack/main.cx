@@ -30,9 +30,9 @@ var windowHeight f32 = 700.0
 var ringProgram i32
 var embedProgram i32
 var overlayProgram i32
-var ringArray i32
-var embedArray i32
-var overlayArray i32
+var vertexArray i32
+var slotBuffer i32
+var indexBuffer i32
 var ringBuffer i32
 var sampleBuffer i32
 var overlayBuffer i32
@@ -252,10 +252,8 @@ func programLink(vertexSource str, fragmentSource str, attributes []str) (progra
 	gl.LinkProgram(program)
 }
 
-// countingBufferBind makes a static buffer of the floats 0 to count - 1
-// and binds it to gl.ARRAY_BUFFER.
-func countingBufferBind(count i32) {
-	var buffer i32
+// countingBufferMake makes a static buffer of the floats 0 to count - 1.
+func countingBufferMake(count i32) (buffer i32) {
 	var numbers []f32
 	for i := 0; i < count; i++ {
 		numbers = append(numbers, i32.f32(i))
@@ -524,9 +522,17 @@ func viewMatrix() (m []f32) { global yaw, pitch
 	m = []f32{cy, sp * sy, 0.0 - cp*sy, 0.0, 0.0, cp, sp, 0.0, sy, 0.0 - sp*cy, cp * cy, 0.0, 0.0, 0.0, 0.0, 1.0}
 }
 
+// attributesDisable turns off the arrays of the attributes 0 to count - 1,
+// so the next program reads none it does not enable itself.
+func attributesDisable(count i32) {
+	for i := 0; i < count; i++ {
+		gl.DisableVertexAttribArray(i)
+	}
+}
+
 // ringDraw draws the ring's points oldest first, as a line or as points
 // (gl.POINTS), seen from the camera at look and scale.
-func ringDraw(points trail.Ring, mode i32, lookX f32, lookY f32, lookZ f32, scale f32) { global ringProgram, ringArray, ringBuffer, windowWidth, windowHeight, toneSource, fitLowX, fitLowY, fitLowZ, fitHighX, fitHighY, fitHighZ, fitSpeedMean
+func ringDraw(points trail.Ring, mode i32, lookX f32, lookY f32, lookZ f32, scale f32) { global ringProgram, ringBuffer, slotBuffer, windowWidth, windowHeight, toneSource, fitLowX, fitLowY, fitLowZ, fitHighX, fitHighY, fitHighZ, fitSpeedMean
 	var count i32 = trail.RingCount(points)
 	if count < 2 {
 		return
@@ -543,10 +549,16 @@ func ringDraw(points trail.Ring, mode i32, lookX f32, lookY f32, lookZ f32, scal
 	gl.Uniform3f(gl.GetUniformLocation(ringProgram, "low"), fitLowX, fitLowY, fitLowZ)
 	gl.Uniform3f(gl.GetUniformLocation(ringProgram, "high"), fitHighX, fitHighY, fitHighZ)
 	gl.Uniform1f(gl.GetUniformLocation(ringProgram, "speedMean"), fitSpeedMean)
-	gl.BindVertexArray(ringArray)
+	gl.BindBuffer(gl.ARRAY_BUFFER, slotBuffer)
+	gl.EnableVertexAttribArray(2)
+	gl.VertexAttribPointerI32(2, 1, gl.FLOAT, false, 4, 0)
 	gl.BindBuffer(gl.ARRAY_BUFFER, ringBuffer)
 	var floats []f32 = trail.RingPoints(points)
 	gl.BufferData(gl.ARRAY_BUFFER, len(floats)*4, floats, gl.DYNAMIC_DRAW)
+	gl.EnableVertexAttribArray(0)
+	gl.VertexAttribPointerI32(0, 3, gl.FLOAT, false, 16, 0)
+	gl.EnableVertexAttribArray(1)
+	gl.VertexAttribPointerI32(1, 1, gl.FLOAT, false, 16, 12)
 	if mode == gl.POINTS {
 		gl.DrawArrays(gl.POINTS, 0, count)
 	} else {
@@ -562,13 +574,13 @@ func ringDraw(points trail.Ring, mode i32, lookX f32, lookY f32, lookZ f32, scal
 			gl.DrawArrays(gl.LINE_STRIP, first1, count1)
 		}
 	}
-	gl.BindVertexArray(0)
+	attributesDisable(3)
 }
 
 // embedDraw draws the delay embedding of samples at delay, a sample of 1
 // at gain world units and the world at scale, bent by polarMap, or as it
 // is when polarMap is -1.
-func embedDraw(samples []f32, delay i32, gain f32, scale f32, polarMap f32, drive f32) { global embedProgram, embedArray, sampleBuffer, windowWidth, windowHeight, toneSource, audioStepMean
+func embedDraw(samples []f32, delay i32, gain f32, scale f32, polarMap f32, drive f32) { global embedProgram, sampleBuffer, indexBuffer, windowWidth, windowHeight, toneSource, audioStepMean
 	var count i32 = takens.PointCount(samples, delay) - 1
 	if count < 2 {
 		return
@@ -583,9 +595,14 @@ func embedDraw(samples []f32, delay i32, gain f32, scale f32, polarMap f32, driv
 	gl.Uniform1f(gl.GetUniformLocation(embedProgram, "speedMean"), audioStepMean*1.7320508*gain*scale)
 	gl.Uniform1f(gl.GetUniformLocation(embedProgram, "aspect"), windowWidth/windowHeight)
 	gl.Uniform1f(gl.GetUniformLocation(embedProgram, "count"), i32.f32(count))
-	gl.BindVertexArray(embedArray)
+	gl.BindBuffer(gl.ARRAY_BUFFER, indexBuffer)
+	gl.EnableVertexAttribArray(3)
+	gl.VertexAttribPointerI32(3, 1, gl.FLOAT, false, 4, 0)
 	gl.BindBuffer(gl.ARRAY_BUFFER, sampleBuffer)
 	gl.BufferData(gl.ARRAY_BUFFER, len(samples)*4, samples, gl.DYNAMIC_DRAW)
+	for i := 0; i < 7; i++ {
+		gl.EnableVertexAttribArray(i)
+	}
 	gl.VertexAttribPointerI32(0, 1, gl.FLOAT, false, 4, 2*delay*4)
 	gl.VertexAttribPointerI32(1, 1, gl.FLOAT, false, 4, delay*4)
 	gl.VertexAttribPointerI32(2, 1, gl.FLOAT, false, 4, 0)
@@ -593,58 +610,34 @@ func embedDraw(samples []f32, delay i32, gain f32, scale f32, polarMap f32, driv
 	gl.VertexAttribPointerI32(5, 1, gl.FLOAT, false, 4, delay*4+4)
 	gl.VertexAttribPointerI32(6, 1, gl.FLOAT, false, 4, 4)
 	gl.DrawArrays(gl.LINE_STRIP, 0, count)
-	gl.BindVertexArray(0)
+	attributesDisable(7)
 }
 
-func overlayDraw(points []f32, mode i32, r f32, g f32, b f32) { global overlayProgram, overlayArray, overlayBuffer
+func overlayDraw(points []f32, mode i32, r f32, g f32, b f32) { global overlayProgram, overlayBuffer
 	if len(points) < 4 {
 		return
 	}
 	gl.UseProgram(overlayProgram)
 	gl.Uniform3f(gl.GetUniformLocation(overlayProgram, "color"), r, g, b)
-	gl.BindVertexArray(overlayArray)
 	gl.BindBuffer(gl.ARRAY_BUFFER, overlayBuffer)
 	gl.BufferData(gl.ARRAY_BUFFER, len(points)*4, points, gl.DYNAMIC_DRAW)
-	gl.DrawArrays(mode, 0, len(points)/2)
-	gl.BindVertexArray(0)
-}
-
-// arraysMake makes the vertex arrays of the three programs and the buffers
-// they read.
-func arraysMake() { global ringArray, ringBuffer, embedArray, sampleBuffer, overlayArray, overlayBuffer, trailCapacity, micSampleCount, mapCapacity
-	ringArray = gl.GenVertexArrays(1, ringArray)
-	gl.BindVertexArray(ringArray)
-	ringBuffer = gl.GenBuffers(1, ringBuffer)
-	gl.BindBuffer(gl.ARRAY_BUFFER, ringBuffer)
-	gl.EnableVertexAttribArray(0)
-	gl.VertexAttribPointerI32(0, 3, gl.FLOAT, false, 16, 0)
-	gl.EnableVertexAttribArray(1)
-	gl.VertexAttribPointerI32(1, 1, gl.FLOAT, false, 16, 12)
-	countingBufferBind(i32.max(trailCapacity, mapCapacity) + 1)
-	gl.EnableVertexAttribArray(2)
-	gl.VertexAttribPointerI32(2, 1, gl.FLOAT, false, 4, 0)
-
-	embedArray = gl.GenVertexArrays(1, embedArray)
-	gl.BindVertexArray(embedArray)
-	sampleBuffer = gl.GenBuffers(1, sampleBuffer)
-	gl.BindBuffer(gl.ARRAY_BUFFER, sampleBuffer)
-	gl.EnableVertexAttribArray(0)
-	gl.EnableVertexAttribArray(1)
-	gl.EnableVertexAttribArray(2)
-	gl.EnableVertexAttribArray(4)
-	gl.EnableVertexAttribArray(5)
-	gl.EnableVertexAttribArray(6)
-	countingBufferBind(micSampleCount)
-	gl.EnableVertexAttribArray(3)
-	gl.VertexAttribPointerI32(3, 1, gl.FLOAT, false, 4, 0)
-
-	overlayArray = gl.GenVertexArrays(1, overlayArray)
-	gl.BindVertexArray(overlayArray)
-	overlayBuffer = gl.GenBuffers(1, overlayBuffer)
-	gl.BindBuffer(gl.ARRAY_BUFFER, overlayBuffer)
 	gl.EnableVertexAttribArray(0)
 	gl.VertexAttribPointerI32(0, 2, gl.FLOAT, false, 8, 0)
-	gl.BindVertexArray(0)
+	gl.DrawArrays(mode, 0, len(points)/2)
+	attributesDisable(1)
+}
+
+// arraysMake binds the one vertex array the three programs share and makes
+// the buffers they read. Each draw enables the attributes it reads and
+// disables them after.
+func arraysMake() { global vertexArray, ringBuffer, slotBuffer, sampleBuffer, indexBuffer, overlayBuffer, trailCapacity, micSampleCount, mapCapacity
+	vertexArray = gl.GenVertexArrays(1, vertexArray)
+	gl.BindVertexArray(vertexArray)
+	ringBuffer = gl.GenBuffers(1, ringBuffer)
+	slotBuffer = countingBufferMake(i32.max(trailCapacity, mapCapacity) + 1)
+	sampleBuffer = gl.GenBuffers(1, sampleBuffer)
+	indexBuffer = countingBufferMake(micSampleCount)
+	overlayBuffer = gl.GenBuffers(1, overlayBuffer)
 }
 
 func pairAdd(list []f32, a f32, b f32) (out []f32) {
