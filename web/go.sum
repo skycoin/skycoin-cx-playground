@@ -72,8 +72,8 @@ github.com/skycoin/gltext v0.0.0-20200425002731-afdd8ff94e14 h1:A3h5e2AIp7vQTrJG
 github.com/skycoin/gltext v0.0.0-20200425002731-afdd8ff94e14/go.mod h1:Zy/QpZ0lNGam8oqDXU0wMeNe6yZbTnMueJrz8CeAzt8=
 github.com/skycoin/skycoin v0.28.9-0.20261202205804-946a7d56e0a5 h1:Jov4ZojsFjbthgQqwEE2T1Pk+m9uQOw1x+RvMUbRvnE=
 github.com/skycoin/skycoin v0.28.9-0.20261202205804-946a7d56e0a5/go.mod h1:+4Ft+vipxtNaC8XgJ2XBAcpt3cOhaJbY7k8GTshdMkM=
-github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261219020247-b02156beafde h1:bz9bKW3MbTmsRTJIa1b0grsh6Zn0fa1DCa5XQD0QatQ=
-github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261219020247-b02156beafde/go.mod h1:nGDsubgvYbVh0HMguBiZNtoOXtz/NDAVZuHkyTI/dps=
+github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261219202034-5c8c4ee8d047 h1:6uxSkK1YX4TrysLmJIauqX1mJiSlhRA4l9lyAKAIS9g=
+github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261219202034-5c8c4ee8d047/go.mod h1:nGDsubgvYbVh0HMguBiZNtoOXtz/NDAVZuHkyTI/dps=
 github.com/skycoin/skycoin-cx/t0-cx-library-driver v0.0.0-20261211143647-de46dae70142 h1:yydQydTWIOKEjDUcLlsNrIOETQ6Us7TNdAUjJwcMWD0=
 github.com/skycoin/skycoin-cx/t0-cx-library-driver v0.0.0-20261211143647-de46dae70142/go.mod h1:IzK5dPzP2cGi9X9qZnNDv4a/7d80XoP5tvr/ikyTRHM=
 github.com/spf13/cobra v1.4.0/go.mod h1:Wo4iy3BUC+X2Fybo0PDqwJIv3dNRiZLHQymsfxlB84g=

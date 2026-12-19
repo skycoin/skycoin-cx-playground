@@ -16,7 +16,7 @@ require (
 	github.com/0magnet/desk/panes v0.0.1-0.20261202211005-06b6a62c963f
 	github.com/0magnet/websh v0.0.1-0.20261202210137-407db2a23c45
 	github.com/0magnet/winbox-go v0.0.1-0.20261202205821-e268184cfc65
-	github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261219020247-b02156beafde
+	github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261219202034-5c8c4ee8d047
 	mvdan.cc/sh/v3 v3.15.0
 )
 
