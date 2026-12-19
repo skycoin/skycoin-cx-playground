@@ -1,0 +1,320 @@
+// Package gpuflow integrates the flows of package flow on the GPU, with
+// their fields, parameters and step sizes and the classical Runge-Kutta
+// step, in f32. Each frame is a fresh run of the trail's points continuing
+// from where the last run ended, as chaosrack's page draws a flow
+// (pkg/rackhost/trail.go). The run is cut into blocks of blockLength
+// steps. One pass finds the state at the start of each block, and a second
+// finds every point of the run from its block's start, into a float
+// texture that the vertex shader of the draw reads with texelFetch. The
+// next run starts from one of these points, so the state stays on the GPU.
+//
+// It needs WebGL2 with EXT_color_buffer_float, asked for through sys/js
+// since sys/gl has no gl.GetExtension.
+package gpuflow
+
+import "sys/gl"
+import "sys/js"
+import "flow"
+import "lorenz"
+import "rossler"
+import "thomas"
+import "aizawa"
+
+// RGBA32F is GL_RGBA32F, which sys/gl does not name.
+const rgba32f i32 = 34836
+
+// stepSource is the GLSL of the fields, the initial conditions and the
+// Runge-Kutta step. MODEL is the flow's number in package flow. pa and pb
+// are its parameters in the order of its package. A state that leaves, not
+// a number or past 1e4 on an axis, starts again from the initial
+// condition, as chaosrack's gone does. A comparison with not a number is
+// false, so the select catches it without isnan and a branch, which made
+// a run about 30% slower on an Intel HD 4000.
+const stepSource str = `
+uniform float dt;
+uniform vec4 pa;
+uniform vec4 pb;
+vec3 field(vec3 p) {
+#if MODEL == 1
+	return vec3(0.0 - p.y - p.z, p.x + pa.x * p.y, pa.y + p.z * (p.x - pa.z));
+#elif MODEL == 2
+	return vec3(sin(p.y) - pa.x * p.x, sin(p.z) - pa.x * p.y, sin(p.x) - pa.x * p.z);
+#elif MODEL == 3
+	float zb = p.z - pa.y;
+	return vec3(zb * p.x - pa.w * p.y, pa.w * p.x + zb * p.y, pa.z + pa.x * p.z - (p.z * p.z * p.z) / 3.0 - (p.x * p.x + p.y * p.y) * (1.0 + pb.x * p.z) + pb.y * p.z * p.x * p.x * p.x);
+#else
+	return vec3(pa.x * (p.y - p.x), p.x * (pa.y - p.z) - p.y, p.x * p.y - pa.z * p.z);
+#endif
+}
+vec3 start() {
+#if MODEL == 2
+	return vec3(1.0, 0.0, 0.0);
+#else
+	return vec3(0.1, 0.5, -0.6);
+#endif
+}
+vec3 rk4(vec3 p) {
+	vec3 k1 = field(p);
+	vec3 k2 = field(p + dt / 2.0 * k1);
+	vec3 k3 = field(p + dt / 2.0 * k2);
+	vec3 k4 = field(p + dt * k3);
+	vec3 n = p + dt / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+	return all(lessThanEqual(abs(n), vec3(10000.0))) ? n : start();
+}
+`
+
+// The pass that covers its target with one triangle.
+const coverVertexSource str = `#version 300 es
+void main() {
+	gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
+}
+`
+
+// startsFragmentSource writes texel i, the start of block i of this run,
+// i blocks on from the run's start: point advance - 1 of the last run, read
+// from its points, or the initial condition when restart.
+const startsFragmentSource str = `
+uniform highp sampler2D previous;
+uniform int restart;
+uniform int previousPoint;
+uniform int previousBlockLength;
+uniform int blockLength;
+out vec4 color;
+void main() {
+	int texel = int(gl_FragCoord.x);
+	vec3 p = restart == 1 ? start() : texelFetch(previous, ivec2(previousPoint % previousBlockLength, previousPoint / previousBlockLength), 0).xyz;
+	int steps = texel * blockLength;
+	for (int k = 0; k < steps; k++) {
+		p = rk4(p);
+	}
+	color = vec4(p, 1.0);
+}
+`
+
+// pointsFragmentSource writes point x of block y, x + 1 steps on from the
+// block's start, and the length of its step.
+const pointsFragmentSource str = `
+uniform highp sampler2D starts;
+out vec4 color;
+void main() {
+	int x = int(gl_FragCoord.x);
+	vec3 p = texelFetch(starts, ivec2(int(gl_FragCoord.y), 0), 0).xyz;
+	vec3 last = p;
+	for (int k = 0; k <= x; k++) {
+		last = p;
+		p = rk4(p);
+	}
+	color = vec4(p, length(p - last));
+}
+`
+
+// fitFragmentSource writes the least of the run's points at texel 0, the
+// greatest at 1 and their mean at 2, the mean step length in w.
+const fitFragmentSource str = `#version 300 es
+uniform highp sampler2D points;
+uniform int count;
+uniform int blockLength;
+out vec4 color;
+void main() {
+	int texel = int(gl_FragCoord.x);
+	vec4 low = vec4(1e30);
+	vec4 high = vec4(-1e30);
+	vec4 sum = vec4(0.0);
+	for (int j = 0; j < count; j++) {
+		vec4 q = texelFetch(points, ivec2(j % blockLength, j / blockLength), 0);
+		low = min(low, q);
+		high = max(high, q);
+		sum = sum + q;
+	}
+	color = texel == 0 ? low : (texel == 1 ? high : sum / float(count));
+}
+`
+
+var startsPrograms []i32
+var pointsPrograms []i32
+var fitProgram i32
+
+var startsTexture i32
+var startsFramebuffer i32
+var pointsTexture i32
+var pointsFramebuffer i32
+var fitTexture i32
+var fitFramebuffer i32
+
+// The run of the last Run: its points and its block length.
+var runCount i32
+var runBlockLength i32
+
+func shaderCompile(kind i32, source str) (shader i32) {
+	shader = gl.CreateShader(kind)
+	gl.ShaderSource(shader, 1, source)
+	gl.CompileShader(shader)
+	if gl.GetShaderiv(shader, gl.COMPILE_STATUS) == 0 {
+		printf("gpuflow: shader: %s\n", gl.GetShaderInfoLog(shader, 4096))
+	}
+}
+
+func programLink(fragmentSource str) (program i32) {
+	program = gl.CreateProgram()
+	gl.AttachShader(program, shaderCompile(gl.VERTEX_SHADER, coverVertexSource))
+	gl.AttachShader(program, shaderCompile(gl.FRAGMENT_SHADER, fragmentSource))
+	gl.LinkProgram(program)
+	if gl.GetProgramiv(program, gl.LINK_STATUS) == 0 {
+		printf("gpuflow: link: %s\n", gl.GetProgramInfoLog(program, 4096))
+	}
+}
+
+// modelSource is the source of a pass for the flow model.
+func modelSource(model i32, passSource str) (source str) {
+	source = sprintf("#version 300 es\n#define MODEL %d\n%s%s", model, stepSource, passSource)
+}
+
+// textureMake makes a float texture of width by height texels and a
+// framebuffer that draws into it.
+func textureMake(width i32, height i32) (texture i32, framebuffer i32) {
+	var none []ui32
+	texture = gl.GenTextures(1, texture)
+	gl.BindTexture(gl.TEXTURE_2D, texture)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	gl.TexImage2D(gl.TEXTURE_2D, 0, rgba32f, width, height, 0, gl.RGBA, gl.FLOAT, none)
+	framebuffer = gl.GenFramebuffers(1, framebuffer)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, framebuffer)
+	gl.FramebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
+}
+
+// BlockLength is the steps a block of a run of count points: the root of
+// count rounded up, which balances the two passes.
+func BlockLength(count i32) (length i32) {
+	length = f32.i32(f32.sqrt(i32.f32(count)))
+	for length*length < count {
+		length = length + 1
+	}
+}
+
+// Setup makes the passes for runs of up to maxCount points, and reports
+// false with the reason where the page cannot draw into float textures.
+func Setup(maxCount i32) (ok bool, reason str) { global startsPrograms, pointsPrograms, fitProgram, startsTexture, startsFramebuffer, pointsTexture, pointsFramebuffer, fitTexture, fitFramebuffer
+	var arguments []i32
+	arguments = append(arguments, js.ValueOfStr("EXT_color_buffer_float"))
+	var extension i32
+	var threw bool
+	extension, threw = js.MethodCall(js.WebglContext(), "getExtension", arguments)
+	if threw || js.ValueTypeCode(extension) != 6 {
+		reason = "the page's WebGL2 has no EXT_color_buffer_float"
+		return
+	}
+	for model := 0; model < flow.Count; model++ {
+		startsPrograms = append(startsPrograms, programLink(modelSource(model, startsFragmentSource)))
+		pointsPrograms = append(pointsPrograms, programLink(modelSource(model, pointsFragmentSource)))
+	}
+	fitProgram = programLink(fitFragmentSource)
+	var side i32 = BlockLength(maxCount)
+	startsTexture, startsFramebuffer = textureMake(side, 1)
+	pointsTexture, pointsFramebuffer = textureMake(side, side)
+	fitTexture, fitFramebuffer = textureMake(3, 1)
+	var status i32 = gl.CheckFramebufferStatus(gl.FRAMEBUFFER)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
+	if status != gl.FRAMEBUFFER_COMPLETE {
+		reason = sprintf("a float framebuffer is incomplete, status %d", status)
+		return
+	}
+	ok = true
+}
+
+// parametersSet sets the step size and the parameters of model in the
+// passes of program.
+func parametersSet(program i32, model i32) { global lorenz.Sigma, lorenz.Rho, lorenz.Beta, rossler.A, rossler.B, rossler.C, thomas.B, aizawa.A, aizawa.B, aizawa.C, aizawa.D, aizawa.E, aizawa.F
+	gl.Uniform1f(gl.GetUniformLocation(program, "dt"), flow.StepSize(model))
+	var pa i32 = gl.GetUniformLocation(program, "pa")
+	if model == flow.Rossler {
+		gl.Uniform4f(pa, rossler.A, rossler.B, rossler.C, 0.0)
+	} else if model == flow.Thomas {
+		gl.Uniform4f(pa, thomas.B, 0.0, 0.0, 0.0)
+	} else if model == flow.Aizawa {
+		gl.Uniform4f(pa, aizawa.A, aizawa.B, aizawa.C, aizawa.D)
+		gl.Uniform4f(gl.GetUniformLocation(program, "pb"), aizawa.E, aizawa.F, 0.0, 0.0)
+	} else {
+		gl.Uniform4f(pa, lorenz.Sigma, lorenz.Rho, lorenz.Beta, 0.0)
+	}
+}
+
+// textureRead binds texture to unit for the sampler name of program.
+func textureRead(program i32, name str, unit i32, texture i32) {
+	gl.ActiveTexture(gl.TEXTURE0 + unit)
+	gl.BindTexture(gl.TEXTURE_2D, texture)
+	gl.Uniform1i(gl.GetUniformLocation(program, name), unit)
+}
+
+// Run integrates a run of count points of model starting advance steps on
+// from the start of the last run, or from the initial condition when
+// restart. advance is held to 1 to the last run's length, since the start
+// is read from that run's points: past it the run loses ground rather than
+// hold the frame up, as chaosrack's trail does past its budget. Blending is
+// off after it and the framebuffer is the window's again.
+func Run(model i32, count i32, advance i32, restart bool) { global startsPrograms, pointsPrograms, startsTexture, startsFramebuffer, pointsTexture, pointsFramebuffer, runCount, runBlockLength
+	var length i32 = BlockLength(count)
+	var blocks i32 = (count + length - 1) / length
+	if runCount == 0 {
+		restart = true
+	}
+	gl.Disable(gl.BLEND)
+	var starts i32 = startsPrograms[model]
+	gl.UseProgram(starts)
+	parametersSet(starts, model)
+	textureRead(starts, "previous", 0, pointsTexture)
+	var restartValue i32 = 0
+	if restart {
+		restartValue = 1
+	}
+	gl.Uniform1i(gl.GetUniformLocation(starts, "restart"), restartValue)
+	gl.Uniform1i(gl.GetUniformLocation(starts, "previousPoint"), i32.max(1, i32.min(advance, runCount))-1)
+	gl.Uniform1i(gl.GetUniformLocation(starts, "previousBlockLength"), i32.max(runBlockLength, 1))
+	gl.Uniform1i(gl.GetUniformLocation(starts, "blockLength"), length)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, startsFramebuffer)
+	gl.Viewport(0, 0, blocks, 1)
+	gl.DrawArrays(gl.TRIANGLES, 0, 3)
+	var points i32 = pointsPrograms[model]
+	gl.UseProgram(points)
+	parametersSet(points, model)
+	textureRead(points, "starts", 0, startsTexture)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, pointsFramebuffer)
+	gl.Viewport(0, 0, length, blocks)
+	gl.DrawArrays(gl.TRIANGLES, 0, 3)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
+	runCount = count
+	runBlockLength = length
+}
+
+// Fit writes the box of the last run's points and their mean step length
+// to the fit texture.
+func Fit() { global fitProgram, fitFramebuffer, pointsTexture, runCount, runBlockLength
+	gl.Disable(gl.BLEND)
+	gl.UseProgram(fitProgram)
+	textureRead(fitProgram, "points", 0, pointsTexture)
+	gl.Uniform1i(gl.GetUniformLocation(fitProgram, "count"), runCount)
+	gl.Uniform1i(gl.GetUniformLocation(fitProgram, "blockLength"), runBlockLength)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, fitFramebuffer)
+	gl.Viewport(0, 0, 3, 1)
+	gl.DrawArrays(gl.TRIANGLES, 0, 3)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
+}
+
+// TexturesBind binds the points of the last run to texture unit 0 and the
+// fit to unit 1, for the samplers points and fit of program, and sets its
+// blockLength. It returns the points of the run.
+func TexturesBind(program i32) (count i32) { global pointsTexture, fitTexture, runCount, runBlockLength
+	textureRead(program, "points", 0, pointsTexture)
+	textureRead(program, "fit", 1, fitTexture)
+	gl.ActiveTexture(gl.TEXTURE0)
+	gl.Uniform1i(gl.GetUniformLocation(program, "blockLength"), runBlockLength)
+	count = runCount
+}
+
+// PointsFramebuffer is the framebuffer of the last run's points and their
+// block length, point j at x = j % length and y = j / length, for a test
+// that reads them back.
+func PointsFramebuffer() (framebuffer i32, length i32) { global pointsFramebuffer, runBlockLength
+	framebuffer = pointsFramebuffer
+	length = runBlockLength
+}

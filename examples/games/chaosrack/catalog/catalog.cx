@@ -34,6 +34,13 @@ var PolarGain f32 = 10.0
 var PolarMap f32 = 0.0
 var PolarDrive f32 = 2.0
 
+// Trail is the points of a flow drawn each frame, the knob TRAIL that every
+// flow has last, with the range, step and default of chaosrack's Trail
+// (pkg/attractor registerTrailControl).
+var Trail f32 = 20000.0
+const trailStep f32 = 1000.0
+const TrailMost f32 = 500000.0
+
 // Flow reports whether model is a flow, stepped by flow.Step.
 func Flow(model i32) (yes bool) {
 	yes = model < flow.Count
@@ -84,12 +91,21 @@ func ParamCount(model i32) (count i32) {
 	} else if model == Polar {
 		count = 4
 	}
+	if Flow(model) {
+		count = count + 1
+	}
 }
 
 // paramRow is the label, least and greatest value and the decimals shown of
 // knob index of model, as chaosrack's params.go has them.
 func paramRow(model i32, index i32) (label str, low f32, high f32, decimals i32) {
 	label = "DT"
+	if TrailKnob(model, index) {
+		label = "TRAIL"
+		low = 1000.0
+		high = TrailMost
+		return
+	}
 	if Audio(model) {
 		var knob i32 = audioKnob(model, index)
 		if knob == 0 {
@@ -232,7 +248,11 @@ func ParamDecimals(model i32, index i32) (decimals i32) {
 }
 
 // ParamValue is the value of knob index of model.
-func ParamValue(model i32, index i32) (value f32) { global Delay, TakensGain, PolarGain, PolarMap, PolarDrive, lorenz.StepSize, lorenz.Sigma, lorenz.Rho, lorenz.Beta, rossler.StepSize, rossler.A, rossler.B, rossler.C, thomas.StepSize, thomas.B, aizawa.StepSize, aizawa.A, aizawa.B, aizawa.C, aizawa.D, aizawa.E, aizawa.F, henon.A, henon.B, clifford.A, clifford.B, clifford.C, clifford.D
+func ParamValue(model i32, index i32) (value f32) { global Trail, Delay, TakensGain, PolarGain, PolarMap, PolarDrive, lorenz.StepSize, lorenz.Sigma, lorenz.Rho, lorenz.Beta, rossler.StepSize, rossler.A, rossler.B, rossler.C, thomas.StepSize, thomas.B, aizawa.StepSize, aizawa.A, aizawa.B, aizawa.C, aizawa.D, aizawa.E, aizawa.F, henon.A, henon.B, clifford.A, clifford.B, clifford.C, clifford.D
+	if TrailKnob(model, index) {
+		value = Trail
+		return
+	}
 	if Audio(model) {
 		var knob i32 = audioKnob(model, index)
 		if knob == 0 {
@@ -302,11 +322,15 @@ func ParamValue(model i32, index i32) (value f32) { global Delay, TakensGain, Po
 }
 
 // ParamSet sets knob index of model to value, held to its range.
-func ParamSet(model i32, index i32, value f32) { global Delay, TakensGain, PolarGain, PolarMap, PolarDrive, lorenz.StepSize, lorenz.Sigma, lorenz.Rho, lorenz.Beta, rossler.StepSize, rossler.A, rossler.B, rossler.C, thomas.StepSize, thomas.B, aizawa.StepSize, aizawa.A, aizawa.B, aizawa.C, aizawa.D, aizawa.E, aizawa.F, henon.A, henon.B, clifford.A, clifford.B, clifford.C, clifford.D
+func ParamSet(model i32, index i32, value f32) { global Trail, Delay, TakensGain, PolarGain, PolarMap, PolarDrive, lorenz.StepSize, lorenz.Sigma, lorenz.Rho, lorenz.Beta, rossler.StepSize, rossler.A, rossler.B, rossler.C, thomas.StepSize, thomas.B, aizawa.StepSize, aizawa.A, aizawa.B, aizawa.C, aizawa.D, aizawa.E, aizawa.F, henon.A, henon.B, clifford.A, clifford.B, clifford.C, clifford.D
 	var low f32
 	var high f32
 	low, high = ParamRange(model, index)
 	value = f32.max(low, f32.min(high, value))
+	if TrailKnob(model, index) {
+		Trail = i32.f32(f32.i32(value/trailStep+0.5)) * trailStep
+		return
+	}
 	if Audio(model) {
 		var knob i32 = audioKnob(model, index)
 		if knob == 0 {
@@ -388,5 +412,19 @@ func audioKnob(model i32, index i32) (knob i32) {
 	knob = index
 	if model == Takens {
 		knob = index + 2
+	}
+}
+
+// TrailKnob reports whether knob index of model is a flow's TRAIL.
+func TrailKnob(model i32, index i32) (yes bool) {
+	yes = Flow(model) && index == ParamCount(model)-1
+}
+
+// ParamStep is what a notch of the wheel turns knob index of model by: its
+// last digit shown, or chaosrack's step of 1000 for TRAIL.
+func ParamStep(model i32, index i32) (step f32) {
+	step = f32.pow(10.0, 0.0-i32.f32(ParamDecimals(model, index)))
+	if TrailKnob(model, index) {
+		step = trailStep
 	}
 }
