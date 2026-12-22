@@ -8,20 +8,16 @@
 // texture that the vertex shader of the draw reads with texelFetch. The
 // next run starts from one of these points, so the state stays on the GPU.
 //
-// It needs WebGL2 with EXT_color_buffer_float, asked for through sys/js
-// since sys/gl has no gl.GetExtension.
+// It needs float color buffers, which gl.Init enables in the browser
+// (EXT_color_buffer_float of WebGL2).
 package gpuflow
 
 import "sys/gl"
-import "sys/js"
 import "flow"
 import "lorenz"
 import "rossler"
 import "thomas"
 import "aizawa"
-
-// RGBA32F is GL_RGBA32F, which sys/gl does not name.
-const rgba32f i32 = 34836
 
 // stepSource is the GLSL of the fields, the initial conditions and the
 // Runge-Kutta step. MODEL is the flow's number in package flow. pa and pb
@@ -177,7 +173,7 @@ func textureMake(width i32, height i32) (texture i32, framebuffer i32) {
 	gl.BindTexture(gl.TEXTURE_2D, texture)
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-	gl.TexImage2D(gl.TEXTURE_2D, 0, rgba32f, width, height, 0, gl.RGBA, gl.FLOAT, none)
+	gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, width, height, 0, gl.RGBA, gl.FLOAT, none)
 	framebuffer = gl.GenFramebuffers(1, framebuffer)
 	gl.BindFramebuffer(gl.FRAMEBUFFER, framebuffer)
 	gl.FramebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
@@ -195,15 +191,6 @@ func BlockLength(count i32) (length i32) {
 // Setup makes the passes for runs of up to maxCount points, and reports
 // false with the reason where the page cannot draw into float textures.
 func Setup(maxCount i32) (ok bool, reason str) { global startsPrograms, pointsPrograms, fitProgram, startsTexture, startsFramebuffer, pointsTexture, pointsFramebuffer, fitTexture, fitFramebuffer
-	var arguments []i32
-	arguments = append(arguments, js.ValueOfStr("EXT_color_buffer_float"))
-	var extension i32
-	var threw bool
-	extension, threw = js.MethodCall(js.WebglContext(), "getExtension", arguments)
-	if threw || js.ValueTypeCode(extension) != 6 {
-		reason = "the page's WebGL2 has no EXT_color_buffer_float"
-		return
-	}
 	for model := 0; model < flow.Count; model++ {
 		startsPrograms = append(startsPrograms, programLink(modelSource(model, startsFragmentSource)))
 		pointsPrograms = append(pointsPrograms, programLink(modelSource(model, pointsFragmentSource)))
@@ -216,7 +203,7 @@ func Setup(maxCount i32) (ok bool, reason str) { global startsPrograms, pointsPr
 	var status i32 = gl.CheckFramebufferStatus(gl.FRAMEBUFFER)
 	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
 	if status != gl.FRAMEBUFFER_COMPLETE {
-		reason = sprintf("a float framebuffer is incomplete, status %d", status)
+		reason = sprintf("a float framebuffer is incomplete, status %d, so the GL draws into no float textures", status)
 		return
 	}
 	ok = true
