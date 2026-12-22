@@ -33,7 +33,10 @@ const fillSeconds f64 = 0.02D
 var micSampleCount i32 = 2048
 var stepsPerFrame i32 = 6
 var mapCapacity i32 = 12000
-var mapStepsPerFrame i32 = 120
+// A map adds up to mapCapacity iterates a frame, and once its ring is full
+// stops after mapBudgetSeconds, as chaosrack's generateMap (mapBudgetMS).
+const mapBudgetSeconds f64 = 0.006D
+const mapBudgetCheck i32 = 64
 
 var window i32
 var windowWidth f32 = 900.0
@@ -59,12 +62,11 @@ var pitch f32 = -0.35
 const spinRate f32 = 0.3
 var frameTime f64
 
-// A flow's run and a map's orbit advance by their steps a frame times
-// frameScale, rounded, and carry what the rounding left over to the next
-// frame. flowCount is the length of the last run on the GPU.
+// A flow's run advances by its steps a frame times frameScale, rounded,
+// and carries what the rounding left over to the next frame. flowCount
+// is the length of the last run on the GPU.
 var flowCarry f64
 var flowCount i32
-var mapCarry f64
 
 // The camera of a flow on the GPU is fitted to the run on the first, tenth
 // and sixtieth frames after a switch, and on the next frame after F.
@@ -1064,7 +1066,7 @@ func flowGpuDraw(steps i32) { global model, catalog.Trail, gpuRestart, flowFrame
 	gl.DrawArrays(gl.LINE_STRIP, 0, count)
 }
 
-func frame() { global audioStepMean, ring, stepsPerFrame, model, centerX, centerY, centerZ, viewScale, fitNext, mapX, mapY, mapRing, mapStepsPerFrame, catalog.Delay, catalog.TakensGain, catalog.PolarGain, catalog.PolarMap, catalog.PolarDrive, audioScale, audioFitPending, yaw, frameTime, dragging, dragKnob, zoom, framebufferWidth, framebufferHeight, paneTop, paneBottom, gpuReady, catalog.Trail, flowCarry, flowCount, mapCarry, gpuRestart
+func frame() { global audioStepMean, ring, stepsPerFrame, model, centerX, centerY, centerZ, viewScale, fitNext, mapX, mapY, mapRing, mapCapacity, catalog.Delay, catalog.TakensGain, catalog.PolarGain, catalog.PolarMap, catalog.PolarDrive, audioScale, audioFitPending, yaw, frameTime, dragging, dragKnob, zoom, framebufferWidth, framebufferHeight, paneTop, paneBottom, gpuReady, catalog.Trail, flowCarry, flowCount, gpuRestart
 	gl.Clear(gl.COLOR_BUFFER_BIT)
 	var now f64 = glfw.GetTime()
 	var scale f64 = 1.0D
@@ -1115,9 +1117,11 @@ func frame() { global audioStepMean, ring, stepsPerFrame, model, centerX, center
 		var points trail.Ring = ring
 		var mode i32 = gl.LINE_STRIP
 		if catalog.Map(model) {
-			var iterates i32
-			iterates, mapCarry = stepsScaled(mapStepsPerFrame, scale, mapCarry)
-			for i := 0; i < iterates; i++ {
+			var deadline f64 = now + mapBudgetSeconds
+			for i := 0; i < mapCapacity; i++ {
+				if i%mapBudgetCheck == 0 && trail.RingCount(mapRing) == mapCapacity && glfw.GetTime() > deadline {
+					break
+				}
 				var jumpX f64 = mapX
 				var jumpY f64 = mapY
 				mapX, mapY = planemap.Step(model-flow.Count, mapX, mapY)
