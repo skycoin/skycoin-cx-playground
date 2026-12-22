@@ -14,34 +14,16 @@ package gpuflow
 
 import "sys/gl"
 import "flow"
-import "lorenz"
-import "rossler"
-import "thomas"
-import "aizawa"
 
-// stepSource is the GLSL of the fields, the initial conditions and the
-// Runge-Kutta step. MODEL is the flow's number in package flow. pa and pb
-// are its parameters in the order of its package. A state that leaves, not
+// stepSource is the GLSL of the initial conditions and the Runge-Kutta step
+// of fieldSource, the fields that field.cx has generated from chaosrack.
+// MODEL is the flow's number in package flow. A state that leaves, not
 // a number or past 1e4 on an axis, starts again from the initial
 // condition, as chaosrack's gone does. A comparison with not a number is
 // false, so the select catches it without isnan and a branch, which made
 // a run about 30% slower on an Intel HD 4000.
 const stepSource str = `
 uniform float dt;
-uniform vec4 pa;
-uniform vec4 pb;
-vec3 field(vec3 p) {
-#if MODEL == 1
-	return vec3(0.0 - p.y - p.z, p.x + pa.x * p.y, pa.y + p.z * (p.x - pa.z));
-#elif MODEL == 2
-	return vec3(sin(p.y) - pa.x * p.x, sin(p.z) - pa.x * p.y, sin(p.x) - pa.x * p.z);
-#elif MODEL == 3
-	float zb = p.z - pa.y;
-	return vec3(zb * p.x - pa.w * p.y, pa.w * p.x + zb * p.y, pa.z + pa.x * p.z - (p.z * p.z * p.z) / 3.0 - (p.x * p.x + p.y * p.y) * (1.0 + pb.x * p.z) + pb.y * p.z * p.x * p.x * p.x);
-#else
-	return vec3(pa.x * (p.y - p.x), p.x * (pa.y - p.z) - p.y, p.x * p.y - pa.z * p.z);
-#endif
-}
 vec3 start() {
 #if MODEL == 2
 	return vec3(1.0, 0.0, 0.0);
@@ -162,7 +144,7 @@ func programLink(fragmentSource str) (program i32) {
 
 // modelSource is the source of a pass for the flow model.
 func modelSource(model i32, passSource str) (source str) {
-	source = sprintf("#version 300 es\n#define MODEL %d\n%s%s", model, stepSource, passSource)
+	source = sprintf("#version 300 es\n#define MODEL %d\n%s%s%s", model, fieldSource, stepSource, passSource)
 }
 
 // textureMake makes a float texture of width by height texels and a
@@ -209,22 +191,6 @@ func Setup(maxCount i32) (ok bool, reason str) { global startsPrograms, pointsPr
 	ok = true
 }
 
-// parametersSet sets the step size and the parameters of model in the
-// passes of program.
-func parametersSet(program i32, model i32) { global lorenz.Sigma, lorenz.Rho, lorenz.Beta, rossler.A, rossler.B, rossler.C, thomas.B, aizawa.A, aizawa.B, aizawa.C, aizawa.D, aizawa.E, aizawa.F
-	gl.Uniform1f(gl.GetUniformLocation(program, "dt"), flow.StepSize(model))
-	var pa i32 = gl.GetUniformLocation(program, "pa")
-	if model == flow.Rossler {
-		gl.Uniform4f(pa, rossler.A, rossler.B, rossler.C, 0.0)
-	} else if model == flow.Thomas {
-		gl.Uniform4f(pa, thomas.B, 0.0, 0.0, 0.0)
-	} else if model == flow.Aizawa {
-		gl.Uniform4f(pa, aizawa.A, aizawa.B, aizawa.C, aizawa.D)
-		gl.Uniform4f(gl.GetUniformLocation(program, "pb"), aizawa.E, aizawa.F, 0.0, 0.0)
-	} else {
-		gl.Uniform4f(pa, lorenz.Sigma, lorenz.Rho, lorenz.Beta, 0.0)
-	}
-}
 
 // textureRead binds texture to unit for the sampler name of program.
 func textureRead(program i32, name str, unit i32, texture i32) {
