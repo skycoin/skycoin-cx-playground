@@ -1,0 +1,17 @@
+package cxosdesktop
+
+import "cxosrender"
+import "cxoswindow"
+
+// DesktopSurfacesRedrawFon draws the surfaces of the desktop that changed.
+func DesktopSurfacesRedrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, windowState *cxoswindow.WindowState, screenState *cxosrender.ScreenState) {
+	if desktopState.desktopBackgroundRedrawNeeded {
+		DesktopBackgroundSurfaceRedrawFon(renderState, desktopState, screenState)
+	}
+	if desktopState.desktopTaskBarWindowStackChangeCount != windowState.windowStackChangeCount {
+		DesktopTaskBarSurfaceRedrawFon(renderState, desktopState, windowState, screenState)
+	}
+	if desktopState.desktopLaunchMenuOpen && desktopState.desktopLaunchMenuRedrawNeeded {
+		DesktopLaunchMenuSurfaceRedrawFon(renderState, desktopState)
+	}
+}

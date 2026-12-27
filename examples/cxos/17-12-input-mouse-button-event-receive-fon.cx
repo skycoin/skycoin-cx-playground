@@ -1,0 +1,29 @@
+package main
+
+import "cxossketch"
+import "cxosdesktop"
+import "sys/glfw"
+
+func InputMouseButtonEventReceiveFon(glfwWindowIdentifier i32, mouseButtonCode i32, mouseButtonActionCode i32, modifierKeyBits i32) {
+	global CxosStateGlobal
+	if mouseButtonCode != glfw.MouseButtonLeft {
+		return
+	}
+	if mouseButtonActionCode == glfw.Press {
+		if CxosStateGlobal.bootScreenState.bootScreenActive {
+			CxosDesktopShowFon(&CxosStateGlobal)
+			return
+		}
+		var appIndex i32
+		var contentX i32
+		var contentY i32
+		appIndex, contentX, contentY = cxosdesktop.DesktopMousePressFon(&CxosStateGlobal.desktopState, &CxosStateGlobal.windowState, &CxosStateGlobal.screenState, CxosStateGlobal.screenState.screenMouseX, CxosStateGlobal.screenState.screenMouseY)
+		if appIndex >= 0 {
+			AppMousePressFon(&CxosStateGlobal, appIndex, contentX, contentY)
+		}
+	} else {
+		cxosdesktop.DesktopMouseReleaseFon(&CxosStateGlobal.windowState)
+		cxossketch.SketchMouseReleaseFon(&CxosStateGlobal.sketchState)
+	}
+	CxosSystemsUpdateFon(&CxosStateGlobal)
+}

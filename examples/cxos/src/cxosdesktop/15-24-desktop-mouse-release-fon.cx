@@ -1,0 +1,7 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+func DesktopMouseReleaseFon(windowState *cxoswindow.WindowState) {
+	cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeDragStop, -1, 0, 0)
+}

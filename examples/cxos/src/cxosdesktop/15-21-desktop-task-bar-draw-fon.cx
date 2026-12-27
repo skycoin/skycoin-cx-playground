@@ -1,0 +1,8 @@
+package cxosdesktop
+
+import "cxosrender"
+import "cxoswindow"
+
+func DesktopTaskBarDrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
+	cxosrender.RenderSurfaceDrawFon(renderState, desktopState.desktopTaskBarSurface, 0, screenState.screenHeight - cxoswindow.DeskDeeplineTaskBarHeight, 1.0)
+}

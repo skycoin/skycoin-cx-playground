@@ -1,0 +1,9 @@
+package cxosdesktop
+
+import "sys/string"
+
+func DesktopIconLabelTextFof(iconIndex i32) (labelText str) {
+	global DesktopLaunchMenuEntryTexts
+	var launchMenuEntryText str = DesktopLaunchMenuEntryTexts[iconIndex]
+	labelText = string.TrimSurroundingWhitespace(string.SubstringByByteRange(launchMenuEntryText, 0, 9))
+}

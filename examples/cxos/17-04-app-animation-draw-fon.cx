@@ -1,0 +1,14 @@
+package main
+
+import "cxoswindow"
+import "cxosterm"
+import "cxostrace"
+
+// AppAnimationDrawFon draws what moves every frame over the surface of a window.
+func AppAnimationDrawFon(cxosState *CxosState, appIndex i32, appWindow cxoswindow.Window) {
+	if appIndex == cxoswindow.AppIndexTerm {
+		cxosterm.TermCursorDrawFon(&cxosState.renderState, &cxosState.termState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow)
+	} else if appIndex == cxoswindow.AppIndexTrace {
+		cxostrace.TraceLinkAnimationDrawFon(&cxosState.renderState, &cxosState.traceState, cxosState.tickTimeSeconds, appWindow)
+	}
+}

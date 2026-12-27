@@ -1,0 +1,4 @@
+package cxosdesktop
+
+const DesktopLaunchMenuWidth = 264
+const DesktopLaunchMenuEntryHeight = 26

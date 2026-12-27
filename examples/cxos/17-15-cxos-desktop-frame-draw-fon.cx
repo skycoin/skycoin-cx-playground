@@ -1,0 +1,34 @@
+package main
+
+import "cxosrender"
+import "cxoswindow"
+import "cxospulse"
+import "cxosdesktop"
+
+// CxosDesktopFrameDrawFon redraws the surfaces that changed and composes the
+// screen. The windows of BevelDesk come first, as its own window shows them.
+func CxosDesktopFrameDrawFon(cxosState *CxosState) {
+	var renderState *cxosrender.RenderState = &cxosState.renderState
+	var screenState *cxosrender.ScreenState = &cxosState.screenState
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
+	var desktopState *cxosdesktop.DesktopState = &cxosState.desktopState
+	CxosDeskWindowSurfacesRedrawFon(cxosState, cxoswindow.DeskCodeBevelDesk)
+	CxosDeskWindowSurfacesRedrawFon(cxosState, cxoswindow.DeskCodeDeepline)
+	cxosdesktop.DesktopSurfacesRedrawFon(renderState, desktopState, windowState, screenState)
+	cxosrender.RenderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	cxosdesktop.DesktopBackgroundDrawFon(renderState, desktopState, screenState)
+	var focusedAppIndex i32 = cxoswindow.WindowFocusedAppIndexFof(windowState, cxoswindow.DeskCodeDeepline)
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == cxoswindow.DeskCodeDeepline {
+			var appWindow cxoswindow.Window = windowState.windows[stackAppIndex]
+			cxosdesktop.DesktopWindowDrawFon(renderState, appWindow, stackAppIndex == focusedAppIndex)
+			AppAnimationDrawFon(cxosState, stackAppIndex, appWindow)
+		}
+	}
+	cxosdesktop.DesktopTaskBarDrawFon(renderState, desktopState, screenState)
+	cxospulse.PulseTaskBarFrameRateDrawFon(renderState, &cxosState.pulseState, &cxosState.frameStatisticsState, screenState)
+	cxosdesktop.DesktopLaunchMenuDrawFon(renderState, desktopState, screenState)
+	cxosrender.RenderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	cxosrender.RenderScreenTargetEndFon()
+}

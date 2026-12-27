@@ -99,6 +99,12 @@ content into its own framebuffer texture only when they change, and a frame
 draws the textures as quads, with the few things that move each frame drawn on
 top.
 
+The program is in packages under `examples/cxos/src`, and only `main`, in
+`examples/cxos`, calls all of them. The first number of a file name is its
+package and the second its place in the package. A package imports only packages
+with a lower number. An app adds a command, such as open or close, to an array
+of `cxoswindow`, which runs the commands in its next update.
+
 | App | Does |
 | --- | --- |
 | TERM | a console: `ls`, `cd`, `cat`, `write`, `mkdir`, `rm` over the files of the page, `open`, `ps`, `scan`, `date`, `uptime` and `help` |

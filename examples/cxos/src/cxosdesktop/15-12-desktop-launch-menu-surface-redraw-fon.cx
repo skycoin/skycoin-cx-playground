@@ -1,0 +1,25 @@
+package cxosdesktop
+
+import "cxosrender"
+
+func DesktopLaunchMenuSurfaceRedrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState) {
+	global DesktopLaunchMenuEntryTexts
+	var launchMenuHeight f32 = i32.f32(desktopState.desktopLaunchMenuSurface.surfaceHeight)
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, desktopState.desktopLaunchMenuSurface)
+	cxosrender.RenderColorSetFon(0.02, 0.07, 0.14, 0.97)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 0.0, i32.f32(DesktopLaunchMenuWidth), launchMenuHeight)
+	cxosrender.RenderColorSetFon(0.3, 0.85, 1.0, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, 0.0, 0.0, i32.f32(DesktopLaunchMenuWidth), launchMenuHeight, 1.0)
+	cxosrender.RenderColorSetFon(0.2, 0.55, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "APPS // open", 10.0, 8.0, 1.0)
+	for entryIndex := 0; entryIndex < len(DesktopLaunchMenuEntryTexts); entryIndex++ {
+		var entryTop f32 = 24.0 + i32.f32(entryIndex * DesktopLaunchMenuEntryHeight)
+		if entryIndex == desktopState.desktopLaunchMenuHoverEntryIndex {
+			cxosrender.RenderRectangleHorizontalGradientFillFon(renderState, 2.0, entryTop, i32.f32(DesktopLaunchMenuWidth - 4), 24.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.1, 0.2, 1.0)
+		}
+		cxosrender.RenderColorSetFon(0.6, 0.92, 1.0, 1.0)
+		cxosrender.RenderTextDrawFon(renderState, DesktopLaunchMenuEntryTexts[entryIndex], 12.0, entryTop + 4.0, 2.0)
+	}
+	cxosrender.RenderSurfaceTargetEndFon()
+	desktopState.desktopLaunchMenuRedrawNeeded = false
+}

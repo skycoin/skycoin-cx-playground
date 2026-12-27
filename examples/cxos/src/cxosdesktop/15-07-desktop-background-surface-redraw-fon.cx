@@ -1,0 +1,64 @@
+package cxosdesktop
+
+import "cxosrender"
+import "cxoswindow"
+
+// DesktopBackgroundSurfaceRedrawFon draws the wallpaper, the icons and the top
+// bar of DEEPLINE.
+func DesktopBackgroundSurfaceRedrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
+	var screenWidth f32 = i32.f32(screenState.screenWidth)
+	var screenHeight f32 = i32.f32(screenState.screenHeight)
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, desktopState.desktopBackgroundSurface)
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, screenHeight, 0.0, 0.04, 0.1, 1.0, 0.01, 0.02, 0.05, 1.0)
+	// A perspective floor of lines toward a horizon, faint.
+	var horizonTop f32 = screenHeight * 0.62
+	cxosrender.RenderColorSetFon(0.1, 0.4, 0.8, 0.10)
+	for floorLineIndex := 0; floorLineIndex < 13; floorLineIndex++ {
+		var floorLineOffset f32 = i32.f32(floorLineIndex - 6)
+		cxosrender.RenderLineDrawFon(renderState, screenWidth * 0.5 + floorLineOffset * 30.0, horizonTop, screenWidth * 0.5 + floorLineOffset * 240.0, screenHeight, 1.0)
+	}
+	var floorLineTop f32 = horizonTop
+	var floorLineSpacing f32 = 6.0
+	for floorLineTop < screenHeight {
+		cxosrender.RenderColorSetFon(0.1, 0.45, 0.85, 0.10)
+		cxosrender.RenderRectangleFillFon(renderState, 0.0, floorLineTop, screenWidth, 1.0)
+		floorLineTop = floorLineTop + floorLineSpacing
+		floorLineSpacing = floorLineSpacing * 1.35
+	}
+	cxosrender.RenderColorSetFon(0.2, 0.6, 1.0, 0.25)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, horizonTop, screenWidth, 1.0)
+	// The dotted grid of the upper sky.
+	cxosrender.RenderColorSetFon(0.2, 0.5, 0.9, 0.12)
+	for dotTop := 60; i32.f32(dotTop) < horizonTop - 20.0; dotTop = dotTop + 40 {
+		for dotLeft := 140; dotLeft < screenState.screenWidth; dotLeft = dotLeft + 40 {
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, dotLeft, dotTop, 2, 2)
+		}
+	}
+	cxosrender.RenderTextGlowDrawFon(renderState, "DEEPLINE", screenWidth - 400.0, horizonTop - 100.0, 8.0, 0.1, 0.35, 0.6)
+	cxosrender.RenderColorSetFon(0.2, 0.5, 0.75, 0.7)
+	cxosrender.RenderTextDrawFon(renderState, "a desktop written in CX, running on WebAssembly", screenWidth - 400.0, horizonTop - 30.0, 1.0)
+	// The icons down the left side.
+	for iconIndex := 0; iconIndex < 6; iconIndex++ {
+		var iconTop f32 = i32.f32(cxoswindow.DeskDeeplineTopBarHeight + 16 + iconIndex * 76)
+		cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 0.7)
+		cxosrender.RenderRectangleFillFon(renderState, 18.0, iconTop, 92.0, 66.0)
+		cxosrender.RenderColorSetFon(0.15, 0.5, 0.75, 0.6)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, 18.0, iconTop, 92.0, 66.0, 1.0)
+		cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+		cxosrender.RenderIconDrawFon(renderState, iconIndex, 48.0, iconTop + 6.0, 2.0)
+		cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+		var labelText str = DesktopIconLabelTextFof(iconIndex)
+		cxosrender.RenderTextDrawFon(renderState, labelText, 64.0 - i32.f32(cxosrender.RenderTextWidthFof(labelText, 1)) / 2.0, iconTop + 48.0, 1.0)
+	}
+	// The top bar.
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, 28.0, 0.03, 0.12, 0.22, 0.97, 0.01, 0.05, 0.1, 0.97)
+	cxosrender.RenderColorSetFon(0.2, 0.7, 1.0, 0.8)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 27.0, screenWidth, 1.0)
+	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	cxosrender.RenderIconDrawFon(renderState, cxosrender.RenderIconIndexRelay, 8.0, 6.0, 1.0)
+	cxosrender.RenderTextGlowDrawFon(renderState, "DEEPLINE", 30.0, 6.0, 2.0, 0.4, 0.9, 1.0)
+	cxosrender.RenderColorSetFon(0.3, 0.6, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "` opens the APPS menu", 150.0, 10.0, 1.0)
+	cxosrender.RenderSurfaceTargetEndFon()
+	desktopState.desktopBackgroundRedrawNeeded = false
+}

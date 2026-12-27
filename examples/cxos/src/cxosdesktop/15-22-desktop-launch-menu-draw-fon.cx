@@ -1,0 +1,9 @@
+package cxosdesktop
+
+import "cxosrender"
+
+func DesktopLaunchMenuDrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
+	if desktopState.desktopLaunchMenuOpen {
+		cxosrender.RenderSurfaceDrawFon(renderState, desktopState.desktopLaunchMenuSurface, 6, DesktopLaunchMenuTopFof(desktopState, screenState), 1.0)
+	}
+}

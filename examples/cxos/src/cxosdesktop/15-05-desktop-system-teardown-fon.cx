@@ -1,0 +1,9 @@
+package cxosdesktop
+
+import "cxosrender"
+
+func DesktopSystemTeardownFon(desktopState *DesktopState) {
+	cxosrender.RenderSurfaceDeleteFon(desktopState.desktopLaunchMenuSurface)
+	cxosrender.RenderSurfaceDeleteFon(desktopState.desktopTaskBarSurface)
+	cxosrender.RenderSurfaceDeleteFon(desktopState.desktopBackgroundSurface)
+}

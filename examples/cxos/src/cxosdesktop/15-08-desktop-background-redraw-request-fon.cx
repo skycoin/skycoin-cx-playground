@@ -1,0 +1,7 @@
+package cxosdesktop
+
+// DesktopBackgroundRedrawRequestFon makes the next frame draw the background
+// again.
+func DesktopBackgroundRedrawRequestFon(desktopState *DesktopState) {
+	desktopState.desktopBackgroundRedrawNeeded = true
+}

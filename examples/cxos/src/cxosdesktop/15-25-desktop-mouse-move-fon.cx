@@ -1,0 +1,18 @@
+package cxosdesktop
+
+import "cxosrender"
+import "cxoswindow"
+
+func DesktopMouseMoveFon(desktopState *DesktopState, windowState *cxoswindow.WindowState, screenState *cxosrender.ScreenState, screenX i32, screenY i32) {
+	if windowState.windowDragAppIndex >= 0 {
+		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeDragMove, -1, screenX, screenY)
+		return
+	}
+	if desktopState.desktopLaunchMenuOpen {
+		var entryIndex i32 = DesktopLaunchMenuAtPointEntryIndexFof(desktopState, screenState, screenX, screenY)
+		if entryIndex != desktopState.desktopLaunchMenuHoverEntryIndex {
+			desktopState.desktopLaunchMenuHoverEntryIndex = entryIndex
+			desktopState.desktopLaunchMenuRedrawNeeded = true
+		}
+	}
+}

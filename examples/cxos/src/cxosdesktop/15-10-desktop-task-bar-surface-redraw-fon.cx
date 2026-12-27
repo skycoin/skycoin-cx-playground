@@ -1,0 +1,39 @@
+package cxosdesktop
+
+import "cxosrender"
+import "cxoswindow"
+import "sys/string"
+
+// DesktopTaskBarSurfaceRedrawFon draws the APPS button and a tab for each open
+// window.
+func DesktopTaskBarSurfaceRedrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, windowState *cxoswindow.WindowState, screenState *cxosrender.ScreenState) {
+	var screenWidth f32 = i32.f32(screenState.screenWidth)
+	var focusedAppIndex i32 = cxoswindow.WindowFocusedAppIndexFof(windowState, cxoswindow.DeskCodeDeepline)
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, desktopState.desktopTaskBarSurface)
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, 32.0, 0.02, 0.09, 0.17, 0.97, 0.01, 0.03, 0.07, 0.97)
+	cxosrender.RenderColorSetFon(0.2, 0.7, 1.0, 0.8)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 0.0, screenWidth, 1.0)
+	cxosrender.RenderColorSetFon(0.05, 0.3, 0.5, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 6.0, 5.0, 84.0, 22.0)
+	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, 6.0, 5.0, 84.0, 22.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "APPS", 24.0, 8.0, 2.0)
+	var tabLeft f32 = 100.0
+	for tabAppIndex := 0; tabAppIndex < cxoswindow.AppIndexJotter; tabAppIndex++ {
+		if windowState.windows[tabAppIndex].windowOpen && windowState.windows[tabAppIndex].windowDeskCode == cxoswindow.DeskCodeDeepline {
+			if tabAppIndex == focusedAppIndex {
+				cxosrender.RenderColorSetFon(0.06, 0.28, 0.45, 1.0)
+			} else {
+				cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 1.0)
+			}
+			cxosrender.RenderRectangleFillFon(renderState, tabLeft, 5.0, 136.0, 22.0)
+			cxosrender.RenderColorSetFon(0.2, 0.6, 0.85, 1.0)
+			cxosrender.RenderRectangleOutlineDrawFon(renderState, tabLeft, 5.0, 136.0, 22.0, 1.0)
+			cxosrender.RenderColorSetFon(0.6, 0.92, 1.0, 1.0)
+			cxosrender.RenderTextDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(string.SubstringByByteRange(windowState.windows[tabAppIndex].windowTitleText, 0, string.ByteIndexOfFirstSubstring(windowState.windows[tabAppIndex].windowTitleText, " ")), 10), tabLeft + 8.0, 8.0, 2.0)
+			tabLeft = tabLeft + 142.0
+		}
+	}
+	cxosrender.RenderSurfaceTargetEndFon()
+	desktopState.desktopTaskBarWindowStackChangeCount = windowState.windowStackChangeCount
+}

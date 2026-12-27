@@ -1,0 +1,15 @@
+package main
+
+import "cxossketch"
+import "cxosdesktop"
+
+func InputMousePositionEventReceiveFon(glfwWindowIdentifier i32, mouseX f64, mouseY f64) {
+	global CxosStateGlobal
+	CxosStateGlobal.screenState.screenMouseX = f64.i32(mouseX)
+	CxosStateGlobal.screenState.screenMouseY = f64.i32(mouseY)
+	if !CxosStateGlobal.bootScreenState.bootScreenActive {
+		cxosdesktop.DesktopMouseMoveFon(&CxosStateGlobal.desktopState, &CxosStateGlobal.windowState, &CxosStateGlobal.screenState, CxosStateGlobal.screenState.screenMouseX, CxosStateGlobal.screenState.screenMouseY)
+		cxossketch.SketchMouseMoveFon(&CxosStateGlobal.sketchState, &CxosStateGlobal.windowState, CxosStateGlobal.screenState.screenMouseX, CxosStateGlobal.screenState.screenMouseY)
+		CxosSystemsUpdateFon(&CxosStateGlobal)
+	}
+}

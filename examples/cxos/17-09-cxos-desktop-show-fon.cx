@@ -1,0 +1,11 @@
+package main
+
+import "cxostext"
+import "cxosdesktop"
+
+// CxosDesktopShowFon ends the boot screen.
+func CxosDesktopShowFon(cxosState *CxosState) {
+	cxosState.bootScreenState.bootScreenActive = false
+	cxosdesktop.DesktopBackgroundRedrawRequestFon(&cxosState.desktopState)
+	cxostext.PageLogLinePrintFon("desktop ready")
+}

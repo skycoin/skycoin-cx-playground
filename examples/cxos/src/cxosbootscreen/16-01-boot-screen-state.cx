@@ -1,0 +1,10 @@
+package cxosbootscreen
+
+import "cxosrender"
+
+type BootScreenState struct {
+	bootScreenActive bool
+	bootScreenStartSeconds f64
+	bootScreenShownLineCount i32
+	bootScreenSurface cxosrender.RenderSurface
+}

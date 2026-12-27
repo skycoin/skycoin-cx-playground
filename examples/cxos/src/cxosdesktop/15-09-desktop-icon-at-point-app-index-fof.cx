@@ -1,0 +1,16 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+// DesktopIconAtPointAppIndexFof returns the app of the desktop icon at a point
+// of the screen, or -1.
+func DesktopIconAtPointAppIndexFof(screenX i32, screenY i32) (appIndex i32) {
+	appIndex = -1
+	if screenX < 18 || screenX >= 110 || screenY < cxoswindow.DeskDeeplineTopBarHeight + 16 {
+		return
+	}
+	var iconIndex i32 = (screenY - cxoswindow.DeskDeeplineTopBarHeight - 16) / 76
+	if iconIndex < 6 && (screenY - cxoswindow.DeskDeeplineTopBarHeight - 16) % 76 < 66 {
+		appIndex = iconIndex
+	}
+}

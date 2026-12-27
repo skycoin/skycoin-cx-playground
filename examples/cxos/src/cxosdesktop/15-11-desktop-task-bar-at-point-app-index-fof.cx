@@ -1,0 +1,23 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+// DesktopTaskBarAtPointAppIndexFof returns the app of the tab under screenX, -2
+// for the APPS button, which opens the launch menu, and -1 for none.
+func DesktopTaskBarAtPointAppIndexFof(windowState *cxoswindow.WindowState, screenX i32) (appIndex i32) {
+	appIndex = -1
+	if screenX >= 6 && screenX < 90 {
+		appIndex = -2
+		return
+	}
+	var tabLeft i32 = 100
+	for tabAppIndex := 0; tabAppIndex < cxoswindow.AppIndexJotter; tabAppIndex++ {
+		if windowState.windows[tabAppIndex].windowOpen && windowState.windows[tabAppIndex].windowDeskCode == cxoswindow.DeskCodeDeepline {
+			if screenX >= tabLeft && screenX < tabLeft + 136 {
+				appIndex = tabAppIndex
+				return
+			}
+			tabLeft = tabLeft + 142
+		}
+	}
+}

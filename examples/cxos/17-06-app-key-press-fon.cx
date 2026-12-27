@@ -1,0 +1,20 @@
+package main
+
+import "cxoswindow"
+import "cxosterm"
+import "cxosvault"
+import "cxostrace"
+import "cxosjotter"
+
+func AppKeyPressFon(cxosState *CxosState, appIndex i32, keyCode i32, modifierKeyBits i32) {
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
+	if appIndex == cxoswindow.AppIndexTerm {
+		cxosterm.TermKeyPressFon(&cxosState.termState, windowState, &cxosState.frameStatisticsState, cxosState.tickTimeSeconds, keyCode, modifierKeyBits)
+	} else if appIndex == cxoswindow.AppIndexVault {
+		cxosvault.VaultKeyPressFon(&cxosState.vaultState, windowState, keyCode)
+	} else if appIndex == cxoswindow.AppIndexTrace {
+		cxostrace.TraceKeyPressFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds, keyCode)
+	} else if appIndex == cxoswindow.AppIndexBevelDesk && cxoswindow.WindowFocusedAppIndexFof(windowState, cxoswindow.DeskCodeBevelDesk) == cxoswindow.AppIndexJotter {
+		cxosjotter.JotterKeyPressFon(&cxosState.jotterState, windowState, keyCode, modifierKeyBits)
+	}
+}

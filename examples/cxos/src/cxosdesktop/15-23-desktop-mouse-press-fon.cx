@@ -1,0 +1,54 @@
+package cxosdesktop
+
+import "cxosrender"
+import "cxoswindow"
+
+// DesktopMousePressFon handles a press of the left button at a point of the
+// screen. When it hits the content of a window, it returns the app and the
+// point in the content, which main passes on. The app is -1 otherwise.
+func DesktopMousePressFon(desktopState *DesktopState, windowState *cxoswindow.WindowState, screenState *cxosrender.ScreenState, screenX i32, screenY i32) (contentAppIndex i32, contentX i32, contentY i32) {
+	contentAppIndex = -1
+	if desktopState.desktopLaunchMenuOpen {
+		var entryIndex i32 = DesktopLaunchMenuAtPointEntryIndexFof(desktopState, screenState, screenX, screenY)
+		if entryIndex >= 0 {
+			DesktopLaunchMenuEntryChooseFon(desktopState, windowState, entryIndex)
+			return
+		}
+		desktopState.desktopLaunchMenuOpen = false
+		if screenY >= screenState.screenHeight - cxoswindow.DeskDeeplineTaskBarHeight && DesktopTaskBarAtPointAppIndexFof(windowState, screenX) == -2 {
+			return
+		}
+	}
+	if screenY >= screenState.screenHeight - cxoswindow.DeskDeeplineTaskBarHeight {
+		var tabAppIndex i32 = DesktopTaskBarAtPointAppIndexFof(windowState, screenX)
+		if tabAppIndex == -2 {
+			DesktopLaunchMenuToggleFon(desktopState)
+		} else if tabAppIndex >= 0 {
+			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, tabAppIndex, 0, 0)
+		}
+		return
+	}
+	var appIndex i32 = cxoswindow.WindowAtPointAppIndexFof(windowState, cxoswindow.DeskCodeDeepline, screenX, screenY)
+	if appIndex >= 0 {
+		var appWindow cxoswindow.Window = windowState.windows[appIndex]
+		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeRaise, appIndex, 0, 0)
+		var windowX i32 = screenX - appWindow.windowPositionX
+		var windowY i32 = screenY - appWindow.windowPositionY
+		if windowY < cxoswindow.WindowTitleBarHeight {
+			if windowX >= appWindow.windowWidth - 24 {
+				cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeClose, appIndex, 0, 0)
+				return
+			}
+			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeDragStart, appIndex, windowX, windowY)
+			return
+		}
+		contentAppIndex = appIndex
+		contentX = windowX
+		contentY = windowY - cxoswindow.WindowTitleBarHeight
+		return
+	}
+	var iconAppIndex i32 = DesktopIconAtPointAppIndexFof(screenX, screenY)
+	if iconAppIndex >= 0 {
+		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, iconAppIndex, 0, 0)
+	}
+}

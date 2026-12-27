@@ -1,0 +1,31 @@
+package main
+
+import "cxosrender"
+import "cxoswindow"
+import "cxosterm"
+import "cxosvault"
+import "cxospulse"
+import "cxostrace"
+import "cxosjotter"
+import "cxossketch"
+import "cxosbeveldesk"
+import "cxosdesktop"
+import "cxosbootscreen"
+
+// CxosState is all state of the program, one struct per system.
+type CxosState struct {
+	tickTimeSeconds f64
+	screenState cxosrender.ScreenState
+	frameStatisticsState cxosrender.FrameStatisticsState
+	renderState cxosrender.RenderState
+	bootScreenState cxosbootscreen.BootScreenState
+	windowState cxoswindow.WindowState
+	desktopState cxosdesktop.DesktopState
+	termState cxosterm.TermState
+	vaultState cxosvault.VaultState
+	pulseState cxospulse.PulseState
+	traceState cxostrace.TraceState
+	bevelDeskState cxosbeveldesk.BevelDeskState
+	jotterState cxosjotter.JotterState
+	sketchState cxossketch.SketchState
+}

@@ -1,0 +1,73 @@
+package main
+
+import "cxostext"
+import "cxosrender"
+import "cxoswindow"
+import "cxosterm"
+import "cxospulse"
+import "cxostrace"
+import "cxosjotter"
+import "cxossketch"
+import "cxosbeveldesk"
+import "cxosdesktop"
+import "cxosbootscreen"
+import "sys/gl"
+import "sys/glfw"
+
+// main runs DEEPLINE, a desktop in CX. Each window has its own surface, drawn
+// only when it changes, and each frame puts the surfaces together.
+func main() {
+	global CxosStateGlobal
+	var cxosState *CxosState = &CxosStateGlobal
+	var screenWidth i32 = CommandLineArgumentNumberFof(0, 1024)
+	var screenHeight i32 = CommandLineArgumentNumberFof(1, 768)
+	glfw.Init()
+	var glfwWindowIdentifier i32 = glfw.CreateWindow(screenWidth, screenHeight, "DEEPLINE")
+	glfw.MakeContextCurrent(glfwWindowIdentifier)
+	gl.Init()
+	gl.Enable(gl.TEXTURE_2D)
+	gl.Enable(gl.BLEND)
+	// Alpha adds up in the surfaces, so an opaque window stays opaque when it
+	// is composed.
+	gl.BlendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+	cxosState.screenState.screenWidth = screenWidth
+	cxosState.screenState.screenHeight = screenHeight
+	cxosState.screenState.screenGlfwWindowIdentifier = glfwWindowIdentifier
+	cxosrender.RenderSystemInitFon(&cxosState.renderState)
+	cxosbootscreen.BootScreenSystemInitFon(&cxosState.bootScreenState, screenWidth, screenHeight)
+	cxoswindow.WindowSystemInitFon(&cxosState.windowState, screenWidth, screenHeight)
+	cxosdesktop.DesktopSystemInitFon(&cxosState.desktopState, screenWidth, screenHeight)
+	cxosterm.TermSystemInitFon(&cxosState.termState, &cxosState.windowState)
+	cxospulse.PulseSystemInitFon(&cxosState.pulseState)
+	cxostrace.TraceSystemInitFon(&cxosState.traceState)
+	cxosbeveldesk.BevelDeskSystemInitFon(&cxosState.bevelDeskState, &cxosState.windowState)
+	cxosjotter.JotterSystemInitFon(&cxosState.jotterState)
+	cxossketch.SketchSystemInitFon(&cxosState.sketchState)
+	glfw.SetKeyCallback(glfwWindowIdentifier, InputKeyEventReceiveFon)
+	glfw.SetMouseButtonCallback(glfwWindowIdentifier, InputMouseButtonEventReceiveFon)
+	glfw.SetCursorPosCallback(glfwWindowIdentifier, InputMousePositionEventReceiveFon)
+	cxosState.tickTimeSeconds = glfw.GetTime()
+	cxosState.bootScreenState.bootScreenStartSeconds = cxosState.tickTimeSeconds
+	cxostext.PageLogLinePrintFon(sprintf("boot %d %d", screenWidth, screenHeight))
+	for !glfw.ShouldClose(glfwWindowIdentifier) {
+		cxosState.tickTimeSeconds = glfw.GetTime()
+		glfw.PollEvents()
+		if cxosState.bootScreenState.bootScreenActive {
+			if cxosbootscreen.BootScreenFrameDrawFon(&cxosState.renderState, &cxosState.bootScreenState, &cxosState.screenState, cxosState.tickTimeSeconds) {
+				CxosDesktopShowFon(cxosState)
+			}
+		} else {
+			CxosSystemsUpdateFon(cxosState)
+			CxosDesktopFrameDrawFon(cxosState)
+		}
+		cxosrender.FrameStatisticsAddFon(&cxosState.frameStatisticsState, cxosState.tickTimeSeconds, f64.f32((glfw.GetTime() - cxosState.tickTimeSeconds) * 1000.0D))
+		glfw.SwapBuffers(glfwWindowIdentifier)
+	}
+	cxosbeveldesk.BevelDeskSystemTeardownFon(&cxosState.bevelDeskState)
+	cxostrace.TraceSystemTeardownFon(&cxosState.traceState)
+	cxosdesktop.DesktopSystemTeardownFon(&cxosState.desktopState)
+	cxoswindow.WindowSystemTeardownFon(&cxosState.windowState)
+	cxosbootscreen.BootScreenSystemTeardownFon(&cxosState.bootScreenState)
+	cxosrender.RenderSystemTeardownFon(&cxosState.renderState)
+	cxostext.PageLogLinePrintFon("desktop halt")
+}

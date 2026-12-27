@@ -1,0 +1,14 @@
+package cxosbootscreen
+
+var BootScreenLineTexts []str = []str{
+	"DEEPLINE 1.0 // cx runtime on wasm32",
+	"[ ok ] cx.wasm loaded, desktop compiled from CX source",
+	"[ ok ] sys/gl bound to a webgl2 context",
+	"[ ok ] font: 95 glyphs and 7 icons drawn in CX",
+	"[ ok ] mounted ~ on the in-browser file system",
+	"[ ok ] compositor: one surface per window",
+	"[ ok ] netmap: 15 relay nodes online",
+	"[ ok ] beveldesk demo ready",
+	"[ ok ] session cx@deepline",
+	"starting desktop...",
+}

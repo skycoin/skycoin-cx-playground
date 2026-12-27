@@ -1,0 +1,26 @@
+package cxosdesktop
+
+import "cxosrender"
+import "cxoswindow"
+
+// DesktopWindowDrawFon draws the surface of a window with its shadow, and with
+// a glow when it is focused.
+func DesktopWindowDrawFon(renderState *cxosrender.RenderState, appWindow cxoswindow.Window, focused bool) {
+	var windowLeft f32 = i32.f32(appWindow.windowPositionX)
+	var windowTop f32 = i32.f32(appWindow.windowPositionY)
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	var windowHeight f32 = i32.f32(appWindow.windowHeight)
+	cxosrender.RenderColorSetFon(0.0, 0.0, 0.0, 0.35)
+	cxosrender.RenderRectangleFillFon(renderState, windowLeft + 8.0, windowTop + 10.0, windowWidth, windowHeight)
+	if focused {
+		cxosrender.RenderColorSetFon(0.2, 0.7, 1.0, 0.10)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, windowLeft - 6.0, windowTop - 6.0, windowWidth + 12.0, windowHeight + 12.0, 3.0)
+		cxosrender.RenderColorSetFon(0.2, 0.75, 1.0, 0.22)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, windowLeft - 3.0, windowTop - 3.0, windowWidth + 6.0, windowHeight + 6.0, 2.0)
+	}
+	cxosrender.RenderSurfaceDrawFon(renderState, appWindow.windowSurface, appWindow.windowPositionX, appWindow.windowPositionY, 1.0)
+	if focused {
+		cxosrender.RenderColorSetFon(0.35, 0.9, 1.0, 0.9)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, windowLeft, windowTop, windowWidth, windowHeight, 1.0)
+	}
+}

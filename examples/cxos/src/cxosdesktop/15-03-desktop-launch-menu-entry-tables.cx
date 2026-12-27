@@ -1,0 +1,7 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+var DesktopLaunchMenuEntryTexts []str = []str{"TERM      console", "VAULT     files", "PULSE     frame rate", "TRACE     relay map", "BEVELDESK retro demo", "ABOUT     DEEPLINE", "RESTART DEEPLINE"}
+
+var DesktopLaunchMenuEntryAppIndexes []i32 = []i32{cxoswindow.AppIndexTerm, cxoswindow.AppIndexVault, cxoswindow.AppIndexPulse, cxoswindow.AppIndexTrace, cxoswindow.AppIndexBevelDesk, cxoswindow.AppIndexAbout, -1}

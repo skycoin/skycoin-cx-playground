@@ -1,0 +1,8 @@
+package cxosdesktop
+
+import "cxosrender"
+import "cxoswindow"
+
+func DesktopLaunchMenuTopFof(desktopState *DesktopState, screenState *cxosrender.ScreenState) (launchMenuTop i32) {
+	launchMenuTop = screenState.screenHeight - cxoswindow.DeskDeeplineTaskBarHeight - desktopState.desktopLaunchMenuSurface.surfaceHeight - 4
+}

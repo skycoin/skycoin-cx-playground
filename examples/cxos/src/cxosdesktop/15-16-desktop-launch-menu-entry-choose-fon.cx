@@ -1,0 +1,13 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+func DesktopLaunchMenuEntryChooseFon(desktopState *DesktopState, windowState *cxoswindow.WindowState, entryIndex i32) {
+	global DesktopLaunchMenuEntryAppIndexes
+	desktopState.desktopLaunchMenuOpen = false
+	if DesktopLaunchMenuEntryAppIndexes[entryIndex] < 0 {
+		desktopState.desktopRestartRequested = true
+		return
+	}
+	cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, DesktopLaunchMenuEntryAppIndexes[entryIndex], 0, 0)
+}

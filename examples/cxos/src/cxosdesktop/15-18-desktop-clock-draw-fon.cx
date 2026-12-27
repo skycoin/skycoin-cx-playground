@@ -1,0 +1,17 @@
+package cxosdesktop
+
+import "cxostext"
+import "cxosrender"
+import "sys/time"
+
+// DesktopClockDrawFon draws the time at the right of the top bar. The text is
+// made again only when the second changes.
+func DesktopClockDrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
+	var clockUnixSeconds i64 = time.UnixMilli() / 1000L
+	if clockUnixSeconds != desktopState.desktopClockUnixSeconds {
+		desktopState.desktopClockUnixSeconds = clockUnixSeconds
+		desktopState.desktopClockText = cxostext.ClockTimeOfDayTextFof()
+	}
+	cxosrender.RenderColorSetFon(0.5, 0.92, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, desktopState.desktopClockText, i32.f32(screenState.screenWidth - cxosrender.RenderTextWidthFof(desktopState.desktopClockText, 2) - 12), 6.0, 2.0)
+}

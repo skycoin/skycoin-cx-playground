@@ -1,0 +1,18 @@
+package cxosdesktop
+
+import "cxosrender"
+
+// DesktopLaunchMenuAtPointEntryIndexFof returns the menu entry at a point of
+// the screen, or -1.
+func DesktopLaunchMenuAtPointEntryIndexFof(desktopState *DesktopState, screenState *cxosrender.ScreenState, screenX i32, screenY i32) (entryIndex i32) {
+	global DesktopLaunchMenuEntryTexts
+	entryIndex = -1
+	var firstEntryTop i32 = DesktopLaunchMenuTopFof(desktopState, screenState) + 24
+	if screenX < 6 || screenX >= 6 + DesktopLaunchMenuWidth || screenY < firstEntryTop {
+		return
+	}
+	var candidateEntryIndex i32 = (screenY - firstEntryTop) / DesktopLaunchMenuEntryHeight
+	if candidateEntryIndex < len(DesktopLaunchMenuEntryTexts) {
+		entryIndex = candidateEntryIndex
+	}
+}

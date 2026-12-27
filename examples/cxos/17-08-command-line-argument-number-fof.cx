@@ -1,0 +1,15 @@
+package main
+
+import "sys/os"
+
+func CommandLineArgumentNumberFof(argumentIndex i32, fallbackNumber i32) (parsedNumber i32) {
+	var argumentBytes [16]ui8
+	var argumentLength i32 = os.ArgRead(argumentIndex, argumentBytes)
+	if argumentLength <= 0 {
+		parsedNumber = fallbackNumber
+		return
+	}
+	for digitIndex := 0; digitIndex < argumentLength; digitIndex++ {
+		parsedNumber = parsedNumber * 10 + ui8.i32(argumentBytes[digitIndex]) - 48
+	}
+}

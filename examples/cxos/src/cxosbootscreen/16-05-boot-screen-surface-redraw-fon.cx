@@ -1,0 +1,30 @@
+package cxosbootscreen
+
+import "cxosrender"
+import "sys/string"
+
+func BootScreenSurfaceRedrawFon(renderState *cxosrender.RenderState, bootScreenState *BootScreenState, screenState *cxosrender.ScreenState, shownLineCount i32) {
+	global BootScreenLineTexts
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, bootScreenState.bootScreenSurface)
+	var screenWidth f32 = i32.f32(screenState.screenWidth)
+	var screenHeight f32 = i32.f32(screenState.screenHeight)
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, screenHeight, 0.0, 0.02, 0.05, 1.0, 0.0, 0.05, 0.1, 1.0)
+	var contentLeft f32 = screenWidth / 2.0 - 300.0
+	var contentTop f32 = screenHeight / 2.0 - 180.0
+	cxosrender.RenderTextGlowDrawFon(renderState, "DEEPLINE", contentLeft, contentTop, 10.0, 0.3, 0.85, 1.0)
+	cxosrender.RenderColorSetFon(0.25, 0.6, 0.85, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "a desktop written in CX", contentLeft + 4.0, contentTop + 88.0, 2.0)
+	for lineIndex := 0; lineIndex < shownLineCount && lineIndex < len(BootScreenLineTexts); lineIndex++ {
+		if lineIndex == 0 {
+			cxosrender.RenderColorSetFon(0.5, 0.9, 1.0, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.3, 0.7, 0.9, 1.0)
+		}
+		cxosrender.RenderTextDrawFon(renderState, BootScreenLineTexts[lineIndex], contentLeft, contentTop + 130.0 + i32.f32(lineIndex * 18), 2.0)
+		if string.ByteIndexOfFirstSubstring(BootScreenLineTexts[lineIndex], "[ ok ]") == 0 {
+			cxosrender.RenderColorSetFon(0.3, 1.0, 0.6, 1.0)
+			cxosrender.RenderTextDrawFon(renderState, "ok", contentLeft + 24.0, contentTop + 130.0 + i32.f32(lineIndex * 18), 2.0)
+		}
+	}
+	cxosrender.RenderSurfaceTargetEndFon()
+}

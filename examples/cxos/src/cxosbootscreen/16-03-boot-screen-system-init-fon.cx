@@ -1,0 +1,9 @@
+package cxosbootscreen
+
+import "cxosrender"
+
+func BootScreenSystemInitFon(bootScreenState *BootScreenState, screenWidth i32, screenHeight i32) {
+	bootScreenState.bootScreenActive = true
+	bootScreenState.bootScreenShownLineCount = -1
+	bootScreenState.bootScreenSurface = cxosrender.RenderSurfaceCreateFon(screenWidth, screenHeight)
+}

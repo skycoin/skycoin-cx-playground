@@ -1,0 +1,5 @@
+package main
+
+// CxosStateGlobal is global because a glfw callback gets no pointer to it. Only
+// main and the three callbacks name it.
+var CxosStateGlobal CxosState

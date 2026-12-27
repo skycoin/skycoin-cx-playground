@@ -1,0 +1,9 @@
+package cxosdesktop
+
+import "cxosrender"
+
+// DesktopBackgroundDrawFon draws what lies under the windows.
+func DesktopBackgroundDrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
+	cxosrender.RenderSurfaceDrawFon(renderState, desktopState.desktopBackgroundSurface, 0, 0, 1.0)
+	DesktopClockDrawFon(renderState, desktopState, screenState)
+}

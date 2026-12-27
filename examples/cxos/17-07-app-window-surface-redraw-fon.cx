@@ -1,0 +1,22 @@
+package main
+
+import "cxosrender"
+import "cxoswindow"
+import "cxosbeveldesk"
+
+// AppWindowSurfaceRedrawFon draws the decoration and content of a window into
+// its surface.
+func AppWindowSurfaceRedrawFon(cxosState *CxosState, appIndex i32) {
+	var renderState *cxosrender.RenderState = &cxosState.renderState
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
+	var appWindow cxoswindow.Window = windowState.windows[appIndex]
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, appWindow.windowSurface)
+	if appWindow.windowDeskCode == cxoswindow.DeskCodeDeepline {
+		cxoswindow.WindowDecorationDrawFon(renderState, appWindow)
+	} else {
+		cxosbeveldesk.BevelDeskWindowDecorationDrawFon(renderState, windowState, appWindow)
+	}
+	AppContentDrawFon(cxosState, appIndex, appWindow)
+	cxosrender.RenderSurfaceTargetEndFon()
+	windowState.windows[appIndex].windowRedrawNeeded = false
+}

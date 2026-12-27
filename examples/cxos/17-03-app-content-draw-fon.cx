@@ -1,0 +1,36 @@
+package main
+
+import "cxoswindow"
+import "cxosterm"
+import "cxosvault"
+import "cxospulse"
+import "cxostrace"
+import "cxosabout"
+import "cxosjotter"
+import "cxossketch"
+import "cxosthismachine"
+import "cxosbeveldesk"
+
+// AppContentDrawFon draws the content of an app below its title bar. CX has no
+// function values, so main finds each app by its index.
+func AppContentDrawFon(cxosState *CxosState, appIndex i32, appWindow cxoswindow.Window) {
+	if appIndex == cxoswindow.AppIndexTerm {
+		cxosterm.TermContentDrawFon(&cxosState.renderState, &cxosState.termState, appWindow)
+	} else if appIndex == cxoswindow.AppIndexVault {
+		cxosvault.VaultContentDrawFon(&cxosState.renderState, &cxosState.vaultState, appWindow)
+	} else if appIndex == cxoswindow.AppIndexPulse {
+		cxospulse.PulseContentDrawFon(&cxosState.renderState, &cxosState.frameStatisticsState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow)
+	} else if appIndex == cxoswindow.AppIndexTrace {
+		cxostrace.TraceContentDrawFon(&cxosState.renderState, &cxosState.traceState, appWindow)
+	} else if appIndex == cxoswindow.AppIndexBevelDesk {
+		cxosbeveldesk.BevelDeskContentDrawFon(&cxosState.renderState, &cxosState.bevelDeskState, &cxosState.windowState, appWindow)
+	} else if appIndex == cxoswindow.AppIndexAbout {
+		cxosabout.AboutContentDrawFon(&cxosState.renderState, appWindow)
+	} else if appIndex == cxoswindow.AppIndexJotter {
+		cxosjotter.JotterContentDrawFon(&cxosState.renderState, &cxosState.jotterState, appWindow)
+	} else if appIndex == cxoswindow.AppIndexSketch {
+		cxossketch.SketchContentDrawFon(&cxosState.renderState, &cxosState.sketchState, appWindow)
+	} else if appIndex == cxoswindow.AppIndexThisMachine {
+		cxosthismachine.ThisMachineContentDrawFon(&cxosState.renderState, appWindow)
+	}
+}

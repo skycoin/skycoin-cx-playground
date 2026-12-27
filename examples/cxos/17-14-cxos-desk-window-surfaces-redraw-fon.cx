@@ -1,0 +1,14 @@
+package main
+
+import "cxoswindow"
+
+// CxosDeskWindowSurfacesRedrawFon draws the open windows of a desk that changed.
+func CxosDeskWindowSurfacesRedrawFon(cxosState *CxosState, deskCode i32) {
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowDeskCode == deskCode && windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowRedrawNeeded {
+			AppWindowSurfaceRedrawFon(cxosState, stackAppIndex)
+		}
+	}
+}

@@ -1,0 +1,32 @@
+package main
+
+import "cxoswindow"
+import "cxosvault"
+import "cxostrace"
+import "cxosabout"
+import "cxossketch"
+import "cxosthismachine"
+import "cxosbeveldesk"
+
+// AppMousePressFon gets a press at a point of the content of a window.
+func AppMousePressFon(cxosState *CxosState, appIndex i32, contentX i32, contentY i32) {
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
+	var appWindow cxoswindow.Window = windowState.windows[appIndex]
+	if appIndex == cxoswindow.AppIndexVault {
+		cxosvault.VaultMousePressFon(&cxosState.vaultState, windowState, contentX, contentY)
+	} else if appIndex == cxoswindow.AppIndexTrace {
+		cxostrace.TraceMousePressFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds, appWindow, contentX, contentY)
+	} else if appIndex == cxoswindow.AppIndexBevelDesk {
+		var innerAppIndex i32
+		var innerWindowX i32
+		var innerWindowY i32
+		innerAppIndex, innerWindowX, innerWindowY = cxosbeveldesk.BevelDeskMousePressFon(&cxosState.bevelDeskState, windowState, contentX, contentY)
+		if innerAppIndex == cxoswindow.AppIndexSketch {
+			cxossketch.SketchMousePressFon(&cxosState.sketchState, windowState, innerWindowX, innerWindowY)
+		} else if innerAppIndex == cxoswindow.AppIndexThisMachine {
+			cxosthismachine.ThisMachineMousePressFon(windowState, windowState.windows[innerAppIndex], innerWindowX, innerWindowY)
+		}
+	} else if appIndex == cxoswindow.AppIndexAbout {
+		cxosabout.AboutMousePressFon(windowState, contentX, contentY)
+	}
+}

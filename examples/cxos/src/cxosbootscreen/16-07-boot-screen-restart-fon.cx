@@ -1,0 +1,10 @@
+package cxosbootscreen
+
+import "cxostext"
+
+func BootScreenRestartFon(bootScreenState *BootScreenState, tickTimeSeconds f64) {
+	bootScreenState.bootScreenActive = true
+	bootScreenState.bootScreenStartSeconds = tickTimeSeconds
+	bootScreenState.bootScreenShownLineCount = -1
+	cxostext.PageLogLinePrintFon("boot restart")
+}

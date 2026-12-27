@@ -1,0 +1,12 @@
+package cxosdesktop
+
+import "cxostext"
+
+func DesktopLaunchMenuToggleFon(desktopState *DesktopState) {
+	desktopState.desktopLaunchMenuOpen = !desktopState.desktopLaunchMenuOpen
+	desktopState.desktopLaunchMenuRedrawNeeded = true
+	desktopState.desktopLaunchMenuHoverEntryIndex = -1
+	if desktopState.desktopLaunchMenuOpen {
+		cxostext.PageLogLinePrintFon("apps menu open")
+	}
+}
