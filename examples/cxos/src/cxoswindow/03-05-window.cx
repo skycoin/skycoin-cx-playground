@@ -1,0 +1,19 @@
+package cxoswindow
+
+import "cxosrender"
+
+type Window struct {
+	windowAppIndex i32
+	windowDeskCode i32
+	windowPositionX i32
+	windowPositionY i32
+	windowWidth i32
+	windowHeight i32
+	windowAppName str
+	windowTitleText str
+	windowOpen bool
+	// windowOpenCount grows when the window opens, so that its app sees it.
+	windowOpenCount i32
+	windowRedrawNeeded bool
+	windowSurface cxosrender.RenderSurface
+}

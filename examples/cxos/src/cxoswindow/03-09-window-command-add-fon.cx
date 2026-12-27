@@ -1,0 +1,18 @@
+package cxoswindow
+
+import "cxostext"
+
+// WindowCommandAddFon adds a command for the next WindowSystemUpdateFon.
+func WindowCommandAddFon(windowState *WindowState, commandCode i32, appIndex i32, commandX i32, commandY i32) {
+	if windowState.windowCommandCount == len(windowState.windowCommands) {
+		cxostext.PageLogLinePrintFon("window command lost, too many in one update")
+		return
+	}
+	var windowCommand WindowCommand
+	windowCommand.windowCommandCode = commandCode
+	windowCommand.windowCommandAppIndex = appIndex
+	windowCommand.windowCommandX = commandX
+	windowCommand.windowCommandY = commandY
+	windowState.windowCommands[windowState.windowCommandCount] = windowCommand
+	windowState.windowCommandCount++
+}

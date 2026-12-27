@@ -1,0 +1,8 @@
+package cxoswindow
+
+func WindowRedrawRequestFon(windowState *WindowState, appIndex i32) {
+	windowState.windows[appIndex].windowRedrawNeeded = true
+	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
+		windowState.windows[AppIndexBevelDesk].windowRedrawNeeded = true
+	}
+}

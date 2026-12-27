@@ -1,0 +1,15 @@
+package cxoswindow
+
+import "cxostext"
+
+// WindowFocusCycleFon raises the lowest open window of the desktop, as Tab does.
+func WindowFocusCycleFon(windowState *WindowState) {
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == DeskCodeDeepline {
+			WindowRaiseFon(windowState, stackAppIndex)
+			cxostext.PageLogLinePrintFon(sprintf("focus %s", windowState.windows[stackAppIndex].windowAppName))
+			return
+		}
+	}
+}

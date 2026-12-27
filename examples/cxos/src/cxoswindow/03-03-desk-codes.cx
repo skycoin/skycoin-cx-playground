@@ -1,0 +1,4 @@
+package cxoswindow
+
+const DeskCodeDeepline = 0
+const DeskCodeBevelDesk = 1

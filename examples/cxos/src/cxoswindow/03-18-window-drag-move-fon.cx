@@ -1,0 +1,17 @@
+package cxoswindow
+
+import "cxosrender"
+
+// WindowDragMoveFon takes the dragged window to a point of the screen.
+func WindowDragMoveFon(windowState *WindowState, screenState *cxosrender.ScreenState, screenX i32, screenY i32) {
+	if windowState.windowDragAppIndex < 0 {
+		return
+	}
+	var positionX i32 = screenX - windowState.windowDragOffsetX
+	var positionY i32 = screenY - windowState.windowDragOffsetY
+	if windowState.windows[windowState.windowDragAppIndex].windowDeskCode == DeskCodeBevelDesk {
+		positionX = positionX - windowState.windows[AppIndexBevelDesk].windowPositionX
+		positionY = positionY - windowState.windows[AppIndexBevelDesk].windowPositionY - WindowTitleBarHeight
+	}
+	WindowMoveFon(windowState, screenState, windowState.windowDragAppIndex, positionX, positionY)
+}

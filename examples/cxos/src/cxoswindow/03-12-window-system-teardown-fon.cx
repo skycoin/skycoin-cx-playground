@@ -1,0 +1,9 @@
+package cxoswindow
+
+import "cxosrender"
+
+func WindowSystemTeardownFon(windowState *WindowState) {
+	for windowIndex := 0; windowIndex < len(windowState.windows); windowIndex++ {
+		cxosrender.RenderSurfaceDeleteFon(windowState.windows[windowIndex].windowSurface)
+	}
+}

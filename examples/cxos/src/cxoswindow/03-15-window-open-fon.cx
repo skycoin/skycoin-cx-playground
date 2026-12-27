@@ -1,0 +1,18 @@
+package cxoswindow
+
+import "cxostext"
+
+func WindowOpenFon(windowState *WindowState, appIndex i32) {
+	if !windowState.windows[appIndex].windowOpen {
+		windowState.windows[appIndex].windowOpen = true
+		windowState.windows[appIndex].windowOpenCount++
+		windowState.windows[appIndex].windowRedrawNeeded = true
+		cxostext.PageLogLinePrintFon(sprintf("open %s", windowState.windows[appIndex].windowAppName))
+	}
+	WindowRaiseFon(windowState, appIndex)
+	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
+		WindowRaiseFon(windowState, AppIndexBevelDesk)
+		WindowRedrawRequestFon(windowState, appIndex)
+	}
+	cxostext.PageLogLinePrintFon(sprintf("focus %s", windowState.windows[appIndex].windowAppName))
+}

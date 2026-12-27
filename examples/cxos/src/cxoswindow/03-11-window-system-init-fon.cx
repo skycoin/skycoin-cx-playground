@@ -1,0 +1,29 @@
+package cxoswindow
+
+import "cxosrender"
+
+// WindowSystemInitFon places the windows for a screen of the given size and
+// makes their surfaces.
+func WindowSystemInitFon(windowState *WindowState, screenWidth i32, screenHeight i32) {
+	var layoutOffsetX i32 = (screenWidth - 1024) / 2
+	var layoutOffsetY i32 = (screenHeight - 768) / 2
+	if layoutOffsetX < 0 {
+		layoutOffsetX = 0
+	}
+	if layoutOffsetY < 0 {
+		layoutOffsetY = 0
+	}
+	WindowCreateFon(windowState, AppIndexTerm, DeskCodeDeepline, "term", "TERM // console", 150 + layoutOffsetX, 64 + layoutOffsetY, 612, 372)
+	WindowCreateFon(windowState, AppIndexVault, DeskCodeDeepline, "vault", "VAULT // files", 230 + layoutOffsetX, 110 + layoutOffsetY, 640, 400)
+	WindowCreateFon(windowState, AppIndexPulse, DeskCodeDeepline, "pulse", "PULSE // frame rate", 590 + layoutOffsetX, 52 + layoutOffsetY, 408, 324)
+	WindowCreateFon(windowState, AppIndexTrace, DeskCodeDeepline, "trace", "TRACE // relay map", 140 + layoutOffsetX, 96 + layoutOffsetY, 612, 414)
+	WindowCreateFon(windowState, AppIndexBevelDesk, DeskCodeDeepline, "beveldesk", "BEVELDESK // retro demo", 110 + layoutOffsetX, 44 + layoutOffsetY, 720, 520)
+	WindowCreateFon(windowState, AppIndexAbout, DeskCodeDeepline, "about", "ABOUT // DEEPLINE", 300 + layoutOffsetX, 170 + layoutOffsetY, 456, 300)
+	WindowCreateFon(windowState, AppIndexJotter, DeskCodeBevelDesk, "jotter", "Jotter", 140, 36, 372, 236)
+	WindowCreateFon(windowState, AppIndexSketch, DeskCodeBevelDesk, "sketch", "Sketch", 230, 96, 360, 276)
+	WindowCreateFon(windowState, AppIndexThisMachine, DeskCodeBevelDesk, "this machine", "This Machine", 170, 150, 348, 188)
+	for windowIndex := 0; windowIndex < len(windowState.windows); windowIndex++ {
+		windowState.windows[windowIndex].windowSurface = cxosrender.RenderSurfaceCreateFon(windowState.windows[windowIndex].windowWidth, windowState.windows[windowIndex].windowHeight)
+	}
+	windowState.windowDragAppIndex = -1
+}

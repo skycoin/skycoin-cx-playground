@@ -1,0 +1,16 @@
+package cxoswindow
+
+func WindowCreateFon(windowState *WindowState, appIndex i32, deskCode i32, appName str, titleText str, positionX i32, positionY i32, width i32, height i32) {
+	var appWindow Window
+	appWindow.windowAppIndex = appIndex
+	appWindow.windowDeskCode = deskCode
+	appWindow.windowAppName = appName
+	appWindow.windowTitleText = titleText
+	appWindow.windowPositionX = positionX
+	appWindow.windowPositionY = positionY
+	appWindow.windowWidth = width
+	appWindow.windowHeight = height
+	appWindow.windowRedrawNeeded = true
+	windowState.windows = append(windowState.windows, appWindow)
+	windowState.windowStackAppIndexes = append(windowState.windowStackAppIndexes, appIndex)
+}

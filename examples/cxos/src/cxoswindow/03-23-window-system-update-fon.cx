@@ -1,0 +1,28 @@
+package cxoswindow
+
+import "cxosrender"
+
+// WindowSystemUpdateFon runs the commands that the other systems added.
+func WindowSystemUpdateFon(windowState *WindowState, screenState *cxosrender.ScreenState) {
+	for commandIndex := 0; commandIndex < windowState.windowCommandCount; commandIndex++ {
+		var windowCommand WindowCommand = windowState.windowCommands[commandIndex]
+		if windowCommand.windowCommandCode == WindowCommandCodeOpen {
+			WindowOpenFon(windowState, windowCommand.windowCommandAppIndex)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeClose {
+			WindowCloseFon(windowState, windowCommand.windowCommandAppIndex)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeRaise {
+			WindowRaiseFon(windowState, windowCommand.windowCommandAppIndex)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeFocusCycle {
+			WindowFocusCycleFon(windowState)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeMoveBy {
+			WindowMoveByFon(windowState, screenState, windowCommand.windowCommandAppIndex, windowCommand.windowCommandX, windowCommand.windowCommandY)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeDragStart {
+			WindowDragStartFon(windowState, windowCommand.windowCommandAppIndex, windowCommand.windowCommandX, windowCommand.windowCommandY)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeDragMove {
+			WindowDragMoveFon(windowState, screenState, windowCommand.windowCommandX, windowCommand.windowCommandY)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeDragStop {
+			WindowDragStopFon(windowState)
+		}
+	}
+	windowState.windowCommandCount = 0
+}

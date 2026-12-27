@@ -1,0 +1,27 @@
+package cxoswindow
+
+import "cxosrender"
+
+// WindowDecorationDrawFon draws the DEEPLINE frame of a window: a dark glass
+// panel, a title bar with corner ticks and the close box.
+func WindowDecorationDrawFon(renderState *cxosrender.RenderState, appWindow Window) {
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	var windowHeight f32 = i32.f32(appWindow.windowHeight)
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, windowWidth, windowHeight, 0.02, 0.07, 0.14, 0.96, 0.01, 0.03, 0.08, 0.96)
+	cxosrender.RenderRectangleHorizontalGradientFillFon(renderState, 0.0, 0.0, windowWidth, 24.0, 0.05, 0.25, 0.42, 1.0, 0.02, 0.09, 0.18, 1.0)
+	cxosrender.RenderColorSetFon(0.2, 0.75, 1.0, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 23.0, windowWidth, 1.0)
+	cxosrender.RenderColorSetFon(0.12, 0.42, 0.62, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, 0.0, 0.0, windowWidth, windowHeight, 1.0)
+	cxosrender.RenderColorSetFon(0.35, 0.9, 1.0, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 0.0, 10.0, 2.0)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 0.0, 2.0, 10.0)
+	cxosrender.RenderRectangleFillFon(renderState, windowWidth - 10.0, windowHeight - 2.0, 10.0, 2.0)
+	cxosrender.RenderRectangleFillFon(renderState, windowWidth - 2.0, windowHeight - 10.0, 2.0, 10.0)
+	cxosrender.RenderColorSetFon(0.7, 0.95, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, appWindow.windowTitleText, 10.0, 4.0, 2.0)
+	cxosrender.RenderColorSetFon(1.0, 0.35, 0.5, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, windowWidth - 22.0, 4.0, 16.0, 16.0, 1.0)
+	cxosrender.RenderLineDrawFon(renderState, windowWidth - 18.0, 8.0, windowWidth - 10.0, 16.0, 2.0)
+	cxosrender.RenderLineDrawFon(renderState, windowWidth - 10.0, 8.0, windowWidth - 18.0, 16.0, 2.0)
+}

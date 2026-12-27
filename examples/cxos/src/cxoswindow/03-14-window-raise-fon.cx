@@ -1,0 +1,17 @@
+package cxoswindow
+
+// WindowRaiseFon moves the window of an app to the top of the window stack.
+func WindowRaiseFon(windowState *WindowState, appIndex i32) {
+	var raisedStackAppIndexes []i32
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		if windowState.windowStackAppIndexes[stackIndex] != appIndex {
+			raisedStackAppIndexes = append(raisedStackAppIndexes, windowState.windowStackAppIndexes[stackIndex])
+		}
+	}
+	raisedStackAppIndexes = append(raisedStackAppIndexes, appIndex)
+	windowState.windowStackAppIndexes = raisedStackAppIndexes
+	windowState.windowStackChangeCount++
+	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
+		WindowRedrawRequestFon(windowState, appIndex)
+	}
+}

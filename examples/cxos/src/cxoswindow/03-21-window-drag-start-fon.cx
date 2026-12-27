@@ -1,0 +1,8 @@
+package cxoswindow
+
+// WindowDragStartFon starts a drag of a window, held at an offset in it.
+func WindowDragStartFon(windowState *WindowState, appIndex i32, offsetX i32, offsetY i32) {
+	windowState.windowDragAppIndex = appIndex
+	windowState.windowDragOffsetX = offsetX
+	windowState.windowDragOffsetY = offsetY
+}

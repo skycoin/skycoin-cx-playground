@@ -1,0 +1,32 @@
+package cxoswindow
+
+import "cxosrender"
+
+func WindowMoveFon(windowState *WindowState, screenState *cxosrender.ScreenState, appIndex i32, positionX i32, positionY i32) {
+	var appWindow Window = windowState.windows[appIndex]
+	var minimumPositionY i32 = DeskDeeplineTopBarHeight
+	var maximumPositionX i32 = screenState.screenWidth - 60
+	var maximumPositionY i32 = screenState.screenHeight - DeskDeeplineTaskBarHeight - WindowTitleBarHeight
+	if appWindow.windowDeskCode == DeskCodeBevelDesk {
+		minimumPositionY = 0
+		maximumPositionX = windowState.windows[AppIndexBevelDesk].windowWidth - 40
+		maximumPositionY = windowState.windows[AppIndexBevelDesk].windowHeight - WindowTitleBarHeight - DeskBevelDeskTaskBarHeight - 20
+	}
+	if positionX < 60 - appWindow.windowWidth {
+		positionX = 60 - appWindow.windowWidth
+	}
+	if positionX > maximumPositionX {
+		positionX = maximumPositionX
+	}
+	if positionY < minimumPositionY {
+		positionY = minimumPositionY
+	}
+	if positionY > maximumPositionY {
+		positionY = maximumPositionY
+	}
+	windowState.windows[appIndex].windowPositionX = positionX
+	windowState.windows[appIndex].windowPositionY = positionY
+	if appWindow.windowDeskCode == DeskCodeBevelDesk {
+		windowState.windows[AppIndexBevelDesk].windowRedrawNeeded = true
+	}
+}

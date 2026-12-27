@@ -1,0 +1,10 @@
+package cxoswindow
+
+import "cxostext"
+import "cxosrender"
+
+// WindowMoveByFon moves a window by an offset and logs the new position.
+func WindowMoveByFon(windowState *WindowState, screenState *cxosrender.ScreenState, appIndex i32, offsetX i32, offsetY i32) {
+	WindowMoveFon(windowState, screenState, appIndex, windowState.windows[appIndex].windowPositionX + offsetX, windowState.windows[appIndex].windowPositionY + offsetY)
+	cxostext.PageLogLinePrintFon(sprintf("move %s %d %d", windowState.windows[appIndex].windowAppName, windowState.windows[appIndex].windowPositionX, windowState.windows[appIndex].windowPositionY))
+}

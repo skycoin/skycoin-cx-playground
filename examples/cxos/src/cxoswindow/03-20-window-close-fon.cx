@@ -1,0 +1,16 @@
+package cxoswindow
+
+import "cxostext"
+
+func WindowCloseFon(windowState *WindowState, appIndex i32) {
+	if !windowState.windows[appIndex].windowOpen {
+		return
+	}
+	windowState.windows[appIndex].windowOpen = false
+	windowState.windowStackChangeCount++
+	windowState.windowDragAppIndex = -1
+	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
+		windowState.windows[AppIndexBevelDesk].windowRedrawNeeded = true
+	}
+	cxostext.PageLogLinePrintFon(sprintf("close %s", windowState.windows[appIndex].windowAppName))
+}

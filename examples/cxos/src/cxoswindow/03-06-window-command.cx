@@ -1,0 +1,10 @@
+package cxoswindow
+
+// WindowCommand asks the window system for one change. X and Y are an offset
+// or a point, as the code says.
+type WindowCommand struct {
+	windowCommandCode i32
+	windowCommandAppIndex i32
+	windowCommandX i32
+	windowCommandY i32
+}

@@ -2,6 +2,7 @@ package main
 
 import "cxostext"
 import "cxosrender"
+import "cxoswindow"
 import "sys/gl"
 import "sys/glfw"
 import "sys/os"
@@ -22,7 +23,7 @@ type CxosState struct {
 	frameStatisticsState cxosrender.FrameStatisticsState
 	renderState cxosrender.RenderState
 	bootScreenState BootScreenState
-	windowState WindowState
+	windowState cxoswindow.WindowState
 	desktopState DesktopState
 	termState TermState
 	vaultState VaultState
@@ -211,12 +212,12 @@ func cxosDesktopShowFon(cxosState *CxosState) {
 // after each input event, so that an event finds the windows as the one before
 // it left them.
 func cxosSystemsUpdateFon(cxosState *CxosState) {
-	var windowState *WindowState = &cxosState.windowState
-	windowSystemUpdateFon(windowState, &cxosState.screenState)
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
+	cxoswindow.WindowSystemUpdateFon(windowState, &cxosState.screenState)
 	if cxosState.termState.termRestartRequested || cxosState.desktopState.desktopRestartRequested {
 		cxosState.termState.termRestartRequested = false
 		cxosState.desktopState.desktopRestartRequested = false
-		windowAllCloseFon(windowState)
+		cxoswindow.WindowAllCloseFon(windowState)
 		bootScreenRestartFon(&cxosState.bootScreenState, cxosState.tickTimeSeconds)
 		return
 	}
@@ -228,7 +229,7 @@ func cxosSystemsUpdateFon(cxosState *CxosState) {
 
 // cxosDeskWindowSurfacesRedrawFon draws the open windows of a desk that changed.
 func cxosDeskWindowSurfacesRedrawFon(cxosState *CxosState, deskCode i32) {
-	var windowState *WindowState = &cxosState.windowState
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
 	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
 		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
 		if windowState.windows[stackAppIndex].windowDeskCode == deskCode && windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowRedrawNeeded {
@@ -242,18 +243,18 @@ func cxosDeskWindowSurfacesRedrawFon(cxosState *CxosState, deskCode i32) {
 func cxosDesktopFrameDrawFon(cxosState *CxosState) {
 	var renderState *cxosrender.RenderState = &cxosState.renderState
 	var screenState *cxosrender.ScreenState = &cxosState.screenState
-	var windowState *WindowState = &cxosState.windowState
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
 	var desktopState *DesktopState = &cxosState.desktopState
-	cxosDeskWindowSurfacesRedrawFon(cxosState, DeskCodeBevelDesk)
-	cxosDeskWindowSurfacesRedrawFon(cxosState, DeskCodeDeepline)
+	cxosDeskWindowSurfacesRedrawFon(cxosState, cxoswindow.DeskCodeBevelDesk)
+	cxosDeskWindowSurfacesRedrawFon(cxosState, cxoswindow.DeskCodeDeepline)
 	desktopSurfacesRedrawFon(renderState, desktopState, windowState, screenState)
 	cxosrender.RenderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
 	desktopBackgroundDrawFon(renderState, desktopState, screenState)
-	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
+	var focusedAppIndex i32 = cxoswindow.WindowFocusedAppIndexFof(windowState, cxoswindow.DeskCodeDeepline)
 	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
 		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
-		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == DeskCodeDeepline {
-			var appWindow Window = windowState.windows[stackAppIndex]
+		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == cxoswindow.DeskCodeDeepline {
+			var appWindow cxoswindow.Window = windowState.windows[stackAppIndex]
 			desktopWindowDrawFon(renderState, appWindow, stackAppIndex == focusedAppIndex)
 			appAnimationDrawFon(cxosState, stackAppIndex, appWindow)
 		}
@@ -286,7 +287,7 @@ func main() {
 	cxosState.screenState.screenGlfwWindowIdentifier = glfwWindowIdentifier
 	cxosrender.RenderSystemInitFon(&cxosState.renderState)
 	bootScreenSystemInitFon(&cxosState.bootScreenState, screenWidth, screenHeight)
-	windowSystemInitFon(&cxosState.windowState, screenWidth, screenHeight)
+	cxoswindow.WindowSystemInitFon(&cxosState.windowState, screenWidth, screenHeight)
 	desktopSystemInitFon(&cxosState.desktopState, screenWidth, screenHeight)
 	termSystemInitFon(&cxosState.termState, &cxosState.windowState)
 	pulseSystemInitFon(&cxosState.pulseState)
@@ -317,7 +318,7 @@ func main() {
 	bevelDeskSystemTeardownFon(&cxosState.bevelDeskState)
 	traceSystemTeardownFon(&cxosState.traceState)
 	desktopSystemTeardownFon(&cxosState.desktopState)
-	windowSystemTeardownFon(&cxosState.windowState)
+	cxoswindow.WindowSystemTeardownFon(&cxosState.windowState)
 	bootScreenSystemTeardownFon(&cxosState.bootScreenState)
 	cxosrender.RenderSystemTeardownFon(&cxosState.renderState)
 	cxostext.PageLogLinePrintFon("desktop halt")

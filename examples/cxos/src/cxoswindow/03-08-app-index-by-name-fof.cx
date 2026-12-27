@@ -1,0 +1,17 @@
+package cxoswindow
+
+import "sys/string"
+
+// AppIndexByNameFof returns the app whose name starts with appName, or -1.
+func AppIndexByNameFof(windowState *WindowState, appName str) (appIndex i32) {
+	appIndex = -1
+	if string.ByteLength(appName) == 0 {
+		return
+	}
+	for candidateAppIndex := 0; candidateAppIndex < AppIndexJotter; candidateAppIndex++ {
+		if string.ByteIndexOfFirstSubstring(windowState.windows[candidateAppIndex].windowAppName, appName) == 0 {
+			appIndex = candidateAppIndex
+			return
+		}
+	}
+}

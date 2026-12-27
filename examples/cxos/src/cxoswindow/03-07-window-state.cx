@@ -1,0 +1,16 @@
+package cxoswindow
+
+type WindowState struct {
+	windows []Window
+	// windowStackAppIndexes holds the app of every window, the bottom one first.
+	windowStackAppIndexes []i32
+	// windowStackChangeCount grows when the open windows or their order change.
+	windowStackChangeCount i32
+	// Dragging a window by its title bar.
+	windowDragAppIndex i32
+	windowDragOffsetX i32
+	windowDragOffsetY i32
+	// The commands that WindowSystemUpdateFon runs next, the first one first.
+	windowCommands [64]WindowCommand
+	windowCommandCount i32
+}

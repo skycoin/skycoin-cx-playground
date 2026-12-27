@@ -1,0 +1,8 @@
+package cxoswindow
+
+func WindowAllCloseFon(windowState *WindowState) {
+	for windowIndex := 0; windowIndex < len(windowState.windows); windowIndex++ {
+		windowState.windows[windowIndex].windowOpen = false
+	}
+	windowState.windowStackChangeCount++
+}

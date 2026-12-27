@@ -1,0 +1,6 @@
+package cxoswindow
+
+const DeskBevelDeskTaskBarHeight = 30
+const WindowTitleBarHeight = 24
+const DeskDeeplineTopBarHeight = 28
+const DeskDeeplineTaskBarHeight = 32

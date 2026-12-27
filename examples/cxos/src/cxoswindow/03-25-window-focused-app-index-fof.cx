@@ -1,0 +1,14 @@
+package cxoswindow
+
+// WindowFocusedAppIndexFof returns the app of the top open window of a desk,
+// or -1.
+func WindowFocusedAppIndexFof(windowState *WindowState, deskCode i32) (appIndex i32) {
+	appIndex = -1
+	for stackIndex := len(windowState.windowStackAppIndexes) - 1; stackIndex >= 0; stackIndex-- {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == deskCode {
+			appIndex = stackAppIndex
+			return
+		}
+	}
+}

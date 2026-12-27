@@ -1,0 +1,17 @@
+package cxoswindow
+
+// What a WindowCommand asks for.
+const (
+	// Open opens the window of an app, or raises it when it is open.
+	WindowCommandCodeOpen = iota
+	WindowCommandCodeClose
+	WindowCommandCodeRaise
+	WindowCommandCodeFocusCycle
+	// MoveBy moves the window by an offset in pixels.
+	WindowCommandCodeMoveBy
+	// DragStart holds the window at an offset in it, DragMove takes it to a
+	// point of the screen, and DragStop leaves it there.
+	WindowCommandCodeDragStart
+	WindowCommandCodeDragMove
+	WindowCommandCodeDragStop
+)

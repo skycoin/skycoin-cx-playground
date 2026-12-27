@@ -1,0 +1,15 @@
+package cxoswindow
+
+// WindowAtPointAppIndexFof returns the app of the top open window of a desk at a
+// point, or -1. For DeskCodeBevelDesk the point is in the BevelDesk content.
+func WindowAtPointAppIndexFof(windowState *WindowState, deskCode i32, pointX i32, pointY i32) (appIndex i32) {
+	appIndex = -1
+	for stackIndex := len(windowState.windowStackAppIndexes) - 1; stackIndex >= 0; stackIndex-- {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		var appWindow Window = windowState.windows[stackAppIndex]
+		if appWindow.windowOpen && appWindow.windowDeskCode == deskCode && pointX >= appWindow.windowPositionX && pointX < appWindow.windowPositionX + appWindow.windowWidth && pointY >= appWindow.windowPositionY && pointY < appWindow.windowPositionY + appWindow.windowHeight {
+			appIndex = stackAppIndex
+			return
+		}
+	}
+}

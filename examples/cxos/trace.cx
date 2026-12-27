@@ -2,6 +2,8 @@ package main
 
 import "cxostext"
 import "cxosrender"
+import "cxoswindow"
+import "cxosrelay"
 import "sys/gl"
 import "sys/string"
 
@@ -39,14 +41,6 @@ var traceWorldMapRowTexts []str = []str{
 	"....####......########.......######......########.......#####.........",
 	"##########################################...........###############....",
 }
-
-var traceRelayNames []str = []str{"HOME", "OSLO", "MOSCOW", "CAIRO", "LAGOS", "NAIROBI", "MUMBAI", "SINGAPORE", "TOKYO", "SYDNEY", "SANTIAGO", "SAO PAULO", "NEW YORK", "VANCOUVER", "ANCHORAGE"}
-
-var traceRelayAddressTexts []str = []str{"10.0.0.1", "10.44.2.7", "10.71.9.3", "10.12.5.40", "10.88.1.2", "10.19.7.77", "10.63.4.18", "10.27.0.9", "10.95.3.31", "10.50.8.6", "10.33.6.12", "10.41.2.90", "10.16.9.5", "10.72.3.3", "10.81.4.44"}
-
-var traceRelayLongitudeDegrees []f32 = []f32{-22.0, 10.7, 37.6, 31.2, 3.4, 36.8, 72.9, 103.8, 139.7, 151.2, -70.7, -46.6, -74.0, -123.1, -149.9}
-
-var traceRelayLatitudeDegrees []f32 = []f32{64.1, 59.9, 55.8, 30.0, 6.5, -1.3, 19.1, 1.35, 35.7, -33.9, -33.4, -23.5, 40.7, 49.3, 61.2}
 
 const TraceWorldMapLeft = 18
 const TraceWorldMapTop = 34
@@ -102,22 +96,22 @@ func traceSystemTeardownFon(traceState *TraceState) {
 }
 
 func traceRelayPositionXFof(relayIndex i32) (positionX f32) {
-	global traceRelayLongitudeDegrees
-	positionX = i32.f32(TraceWorldMapLeft) + (traceRelayLongitudeDegrees[relayIndex] + 180.0) / 360.0 * i32.f32(TraceWorldMapWidth)
+	global cxosrelay.RelayLongitudeDegrees
+	positionX = i32.f32(TraceWorldMapLeft) + (cxosrelay.RelayLongitudeDegrees[relayIndex] + 180.0) / 360.0 * i32.f32(TraceWorldMapWidth)
 }
 
 func traceRelayPositionYFof(relayIndex i32) (positionY f32) {
-	global traceRelayLatitudeDegrees
-	positionY = i32.f32(TraceWorldMapTop) + (75.0 - traceRelayLatitudeDegrees[relayIndex]) / 150.0 * i32.f32(TraceWorldMapHeight)
+	global cxosrelay.RelayLatitudeDegrees
+	positionY = i32.f32(TraceWorldMapTop) + (75.0 - cxosrelay.RelayLatitudeDegrees[relayIndex]) / 150.0 * i32.f32(TraceWorldMapHeight)
 }
 
 func traceRouteTextFof(traceState *TraceState) (routeText str) {
-	global traceRelayNames
-	routeText = traceRelayNames[traceState.traceRouteRelayIndexes[0]]
+	global cxosrelay.RelayNames
+	routeText = cxosrelay.RelayNames[traceState.traceRouteRelayIndexes[0]]
 	for routeIndex := 1; routeIndex < len(traceState.traceRouteRelayIndexes); routeIndex++ {
 		// Two steps: a nested index of a local reads the wrong element in CX.
 		var relayIndex i32 = traceState.traceRouteRelayIndexes[routeIndex]
-		var relayName str = traceRelayNames[relayIndex]
+		var relayName str = cxosrelay.RelayNames[relayIndex]
 		routeText = sprintf("%s > %s", routeText, relayName)
 	}
 }
@@ -134,8 +128,8 @@ func traceButtonDrawFon(renderState *cxosrender.RenderState, labelText str, left
 	cxosrender.RenderTextDrawFon(renderState, labelText, left + 48.0 - i32.f32(cxosrender.RenderTextWidthFof(labelText, 2)) / 2.0, top + 4.0, 2.0)
 }
 
-func traceContentDrawFon(renderState *cxosrender.RenderState, traceState *TraceState, appWindow Window) {
-	global traceRelayNames
+func traceContentDrawFon(renderState *cxosrender.RenderState, traceState *TraceState, appWindow cxoswindow.Window) {
+	global cxosrelay.RelayNames
 	var windowWidth f32 = i32.f32(appWindow.windowWidth)
 	cxosrender.RenderColorSetFon(0.01, 0.05, 0.1, 1.0)
 	cxosrender.RenderRectangleFillFon(renderState, i32.f32(TraceWorldMapLeft), i32.f32(TraceWorldMapTop), i32.f32(TraceWorldMapWidth), i32.f32(TraceWorldMapHeight))
@@ -159,7 +153,7 @@ func traceContentDrawFon(renderState *cxosrender.RenderState, traceState *TraceS
 		cxosrender.RenderLineDrawFon(renderState, traceRelayPositionXFof(traceState.traceRouteRelayIndexes[routeIndex - 1]), traceRelayPositionYFof(traceState.traceRouteRelayIndexes[routeIndex - 1]), traceRelayPositionXFof(traceState.traceRouteRelayIndexes[routeIndex]), traceRelayPositionYFof(traceState.traceRouteRelayIndexes[routeIndex]), 2.0)
 	}
 	// The relays, the ones on the route brighter.
-	for relayIndex := 0; relayIndex < len(traceRelayNames); relayIndex++ {
+	for relayIndex := 0; relayIndex < len(cxosrelay.RelayNames); relayIndex++ {
 		var relayX f32 = traceRelayPositionXFof(relayIndex)
 		var relayY f32 = traceRelayPositionYFof(relayIndex)
 		var relayOnRoute bool = false
@@ -179,7 +173,7 @@ func traceContentDrawFon(renderState *cxosrender.RenderState, traceState *TraceS
 		if relayOnRoute {
 			cxosrender.RenderRectangleOutlineDrawFon(renderState, relayX - 6.0, relayY - 6.0, 13.0, 13.0, 1.0)
 		}
-		cxosrender.RenderTextDrawFon(renderState, traceRelayNames[relayIndex], relayX + 6.0, relayY - 10.0, 1.0)
+		cxosrender.RenderTextDrawFon(renderState, cxosrelay.RelayNames[relayIndex], relayX + 6.0, relayY - 10.0, 1.0)
 	}
 	// The panel under the map.
 	var panelTop f32 = i32.f32(TraceWorldMapTop + TraceWorldMapHeight + 10)
@@ -251,7 +245,7 @@ func traceRouteAtFractionPointFof(traceState *TraceState, routeFraction f32) (po
 
 // traceLinkAnimationDrawFon draws the packets on the link, the trace coming
 // back, and the timer, every frame.
-func traceLinkAnimationDrawFon(renderState *cxosrender.RenderState, traceState *TraceState, tickTimeSeconds f64, appWindow Window) {
+func traceLinkAnimationDrawFon(renderState *cxosrender.RenderState, traceState *TraceState, tickTimeSeconds f64, appWindow cxoswindow.Window) {
 	if traceState.traceLinkPhaseCode != TraceLinkPhaseCodeLinked {
 		return
 	}
@@ -289,15 +283,15 @@ func traceLinkAnimationDrawFon(renderState *cxosrender.RenderState, traceState *
 	cxosrender.RenderRectangleFillFon(renderState, windowLeft + 18.0, timerTop + 34.0, 290.0 * (1.0 - traceProgressFraction), 3.0)
 }
 
-func traceSystemUpdateFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64) {
+func traceSystemUpdateFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64) {
 	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked && tickTimeSeconds - traceState.traceLinkStartSeconds >= traceState.traceLinkDurationSeconds {
 		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeCaught
 		cxostext.PageLogLinePrintFon("trace caught")
-		windowRedrawRequestFon(windowState, AppIndexTrace)
+		cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
 	}
 }
 
-func traceLinkStartFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64) {
+func traceLinkStartFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64) {
 	if len(traceState.traceRouteRelayIndexes) < 2 || traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
 		return
 	}
@@ -306,29 +300,29 @@ func traceLinkStartFon(traceState *TraceState, windowState *WindowState, tickTim
 	traceState.traceLinkDurationSeconds = traceLinkDurationSecondsFof(len(traceState.traceRouteRelayIndexes) - 1)
 	traceRouteMeasureFon(traceState)
 	cxostext.PageLogLinePrintFon(sprintf("trace link %s", traceRouteTextFof(traceState)))
-	windowRedrawRequestFon(windowState, AppIndexTrace)
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
 }
 
-func traceLinkDropFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64) {
+func traceLinkDropFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64) {
 	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
 		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeCleanExit
 		traceState.traceLinkDropSeconds = tickTimeSeconds
 		cxostext.PageLogLinePrintFon("trace drop clean")
-		windowRedrawRequestFon(windowState, AppIndexTrace)
+		cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
 	}
 }
 
-func traceRouteClearFon(traceState *TraceState, windowState *WindowState) {
+func traceRouteClearFon(traceState *TraceState, windowState *cxoswindow.WindowState) {
 	var routeRelayIndexes []i32
 	routeRelayIndexes = append(routeRelayIndexes, 0)
 	traceState.traceRouteRelayIndexes = routeRelayIndexes
 	traceState.traceLinkPhaseCode = TraceLinkPhaseCodeIdle
-	windowRedrawRequestFon(windowState, AppIndexTrace)
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
 }
 
 // traceRouteRelayToggleFon adds a relay to the route, or takes it off when it is
 // last.
-func traceRouteRelayToggleFon(traceState *TraceState, windowState *WindowState, relayIndex i32) {
+func traceRouteRelayToggleFon(traceState *TraceState, windowState *cxoswindow.WindowState, relayIndex i32) {
 	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked || relayIndex == 0 {
 		return
 	}
@@ -350,12 +344,12 @@ func traceRouteRelayToggleFon(traceState *TraceState, windowState *WindowState, 
 		}
 		traceState.traceRouteRelayIndexes = append(traceState.traceRouteRelayIndexes, relayIndex)
 	}
-	windowRedrawRequestFon(windowState, AppIndexTrace)
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
 }
 
-func traceMousePressFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64, appWindow Window, contentX i32, contentY i32) {
-	global traceRelayNames
-	var windowY i32 = contentY + WindowTitleBarHeight
+func traceMousePressFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, appWindow cxoswindow.Window, contentX i32, contentY i32) {
+	global cxosrelay.RelayNames
+	var windowY i32 = contentY + cxoswindow.WindowTitleBarHeight
 	var buttonTop i32 = appWindow.windowHeight - 34
 	if windowY >= buttonTop && windowY < buttonTop + 24 {
 		if contentX >= appWindow.windowWidth - 330 && contentX < appWindow.windowWidth - 234 {
@@ -369,7 +363,7 @@ func traceMousePressFon(traceState *TraceState, windowState *WindowState, tickTi
 	}
 	var mouseX f32 = i32.f32(contentX)
 	var mouseY f32 = i32.f32(windowY)
-	for relayIndex := 0; relayIndex < len(traceRelayNames); relayIndex++ {
+	for relayIndex := 0; relayIndex < len(cxosrelay.RelayNames); relayIndex++ {
 		if f32.abs(traceRelayPositionXFof(relayIndex) - mouseX) < 9.0 && f32.abs(traceRelayPositionYFof(relayIndex) - mouseY) < 9.0 {
 			traceRouteRelayToggleFon(traceState, windowState, relayIndex)
 			return
@@ -377,7 +371,7 @@ func traceMousePressFon(traceState *TraceState, windowState *WindowState, tickTi
 	}
 }
 
-func traceKeyPressFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64, keyCode i32) {
+func traceKeyPressFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, keyCode i32) {
 	if keyCode == cxostext.KeyCodeEnter {
 		if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
 			traceLinkDropFon(traceState, windowState, tickTimeSeconds)
