@@ -7,530 +7,532 @@ import "sys/time"
 
 // BEVELDESK, a demo app: a small desktop in the style of the grey,
 // bevelled desktops of the 1990s, with its own windows, icons, task bar
-// and Launch menu. Its windows are desk 1 of the window manager, drawn into
+// and Launch menu. Its windows are on DeskCodeBevelDesk, drawn into
 // the surface of the BevelDesk window.
 
-const BevelTaskHeight = 30
-const BevelMenuWidth = 200
-const BevelMenuItemHeight = 24
+const BevelDeskTaskBarHeight = 30
+const BevelDeskLaunchMenuWidth = 200
+const BevelDeskLaunchMenuEntryHeight = 24
 
-type BevelState struct {
-	bevelWallpaper Surface
-	bevelWallpaperDrawn bool
-	bevelDitherTexture i32
-	bevelMenuOpen bool
-	bevelMinute i32
-	bevelBinNote bool
+type BevelDeskState struct {
+	bevelDeskBackgroundSurface RenderSurface
+	bevelDeskBackgroundDrawn bool
+	bevelDeskDitherTextureIdentifier i32
+	bevelDeskLaunchMenuOpen bool
+	bevelDeskClockUnixMinutes i32
+	bevelDeskBinEmptyNoteShown bool
 }
 
 type JotterState struct {
-	jotterLines []str
+	jotterLineTexts []str
 }
 
 type SketchState struct {
-	sketchCells [646]i32
-	sketchColor i32
+	sketchCellPaletteIndexes [646]i32
+	sketchSelectedPaletteIndex i32
 	sketchPainting bool
-	sketchLastX i32
-	sketchLastY i32
+	sketchPaintLastX i32
+	sketchPaintLastY i32
 }
 
-var bevelMenuItems []str = []str{"Jotter", "Sketch", "This Machine", "", "Log off"}
-var bevelMenuApps []i32 = []i32{AppJotter, AppSketch, AppMachine, -1, -2}
-var bevelIconNames []str = []str{"Machine", "Jotter", "Sketch", "Bin"}
-var sketchPaletteR []f32 = []f32{1.0, 0.0, 0.8, 0.1, 0.1, 0.95, 0.9, 0.55}
-var sketchPaletteG []f32 = []f32{1.0, 0.0, 0.15, 0.6, 0.3, 0.8, 0.5, 0.35}
-var sketchPaletteB []f32 = []f32{1.0, 0.0, 0.2, 0.25, 0.8, 0.2, 0.1, 0.65}
+var bevelDeskLaunchMenuEntryTexts []str = []str{"Jotter", "Sketch", "This Machine", "", "Log off"}
+var bevelDeskLaunchMenuEntryAppIndexes []i32 = []i32{AppIndexJotter, AppIndexSketch, AppIndexThisMachine, -1, -2}
+var bevelDeskIconLabelTexts []str = []str{"Machine", "Jotter", "Sketch", "Bin"}
+var sketchPaletteRed []f32 = []f32{1.0, 0.0, 0.8, 0.1, 0.1, 0.95, 0.9, 0.55}
+var sketchPaletteGreen []f32 = []f32{1.0, 0.0, 0.15, 0.6, 0.3, 0.8, 0.5, 0.35}
+var sketchPaletteBlue []f32 = []f32{1.0, 0.0, 0.2, 0.25, 0.8, 0.2, 0.1, 0.65}
 
-const SketchColumns = 34
-const SketchRows = 19
-const SketchCell = 10
-const SketchLeft = 8
-const SketchTop = 30
+const SketchGridColumnCount = 34
+const SketchGridRowCount = 19
+const SketchGridCellSize = 10
+const SketchGridLeft = 8
+const SketchGridTop = 30
 
-func bevelInitFon(bevel *BevelState, window *WindowState) {
-	bevel.bevelWallpaper = surfaceNew(window.windows[AppBevel].w, bevelContentHeight(window))
-	var pixels []ui32 = []ui32{4294967295U, 0U, 0U, 4294967295U}
-	bevel.bevelDitherTexture = textureNew(2, 2, pixels, gl.REPEAT)
-	bevel.bevelMinute = -1
+func bevelDeskSystemInitFon(bevelDeskState *BevelDeskState, windowState *WindowState) {
+	bevelDeskState.bevelDeskBackgroundSurface = renderSurfaceCreateFon(windowState.windows[AppIndexBevelDesk].windowWidth, bevelDeskContentHeightFof(windowState))
+	var ditherPixelColors []ui32 = []ui32{4294967295U, 0U, 0U, 4294967295U}
+	bevelDeskState.bevelDeskDitherTextureIdentifier = renderTextureCreateFon(2, 2, ditherPixelColors, gl.REPEAT)
+	bevelDeskState.bevelDeskClockUnixMinutes = -1
 }
 
-func bevelTeardownFon(bevel *BevelState) {
-	gl.DeleteTextures(1, bevel.bevelDitherTexture)
-	surfaceDelete(bevel.bevelWallpaper)
+func bevelDeskSystemTeardownFon(bevelDeskState *BevelDeskState) {
+	gl.DeleteTextures(1, bevelDeskState.bevelDeskDitherTextureIdentifier)
+	renderSurfaceDeleteFon(bevelDeskState.bevelDeskBackgroundSurface)
 }
 
-func jotterInitFon(jotter *JotterState) {
-	jotter.jotterLines = []str{"Welcome to BevelDesk.", "Type here, Enter starts", "a new line.", ""}
+func jotterSystemInitFon(jotterState *JotterState) {
+	jotterState.jotterLineTexts = []str{"Welcome to BevelDesk.", "Type here, Enter starts", "a new line.", ""}
 }
 
-func sketchInitFon(sketch *SketchState) {
-	sketch.sketchColor = 1
+func sketchSystemInitFon(sketchState *SketchState) {
+	sketchState.sketchSelectedPaletteIndex = 1
 }
 
-func bevelContentHeight(window *WindowState) (h i32) {
-	h = window.windows[AppBevel].h - TitleHeight
+func bevelDeskContentHeightFof(windowState *WindowState) (contentHeight i32) {
+	contentHeight = windowState.windows[AppIndexBevelDesk].windowHeight - WindowTitleBarHeight
 }
 
-// bevelBox draws a box of the face colour with a two pixel bevel, raised or
-// sunken.
-func bevelBox(render *RenderState, x f32, y f32, w f32, h f32, raised bool) {
-	colorSet(0.76, 0.76, 0.73, 1.0)
-	rectFill(render, x, y, w, h)
-	bevelEdge(render, x, y, w, h, raised)
+// bevelDeskBeveledBoxDrawFon draws a box of the face color with a two pixel
+// bevel, raised or sunken.
+func bevelDeskBeveledBoxDrawFon(renderState *RenderState, left f32, top f32, width f32, height f32, raised bool) {
+	renderColorSetFon(0.76, 0.76, 0.73, 1.0)
+	renderRectangleFillFon(renderState, left, top, width, height)
+	bevelDeskBeveledEdgeDrawFon(renderState, left, top, width, height, raised)
 }
 
-func bevelEdge(render *RenderState, x f32, y f32, w f32, h f32, raised bool) {
+func bevelDeskBeveledEdgeDrawFon(renderState *RenderState, left f32, top f32, width f32, height f32, raised bool) {
 	if raised {
-		colorSet(1.0, 1.0, 1.0, 1.0)
+		renderColorSetFon(1.0, 1.0, 1.0, 1.0)
 	} else {
-		colorSet(0.1, 0.1, 0.1, 1.0)
+		renderColorSetFon(0.1, 0.1, 0.1, 1.0)
 	}
-	rectFill(render, x, y, w - 1.0, 1.0)
-	rectFill(render, x, y, 1.0, h - 1.0)
+	renderRectangleFillFon(renderState, left, top, width - 1.0, 1.0)
+	renderRectangleFillFon(renderState, left, top, 1.0, height - 1.0)
 	if raised {
-		colorSet(0.1, 0.1, 0.1, 1.0)
+		renderColorSetFon(0.1, 0.1, 0.1, 1.0)
 	} else {
-		colorSet(1.0, 1.0, 1.0, 1.0)
+		renderColorSetFon(1.0, 1.0, 1.0, 1.0)
 	}
-	rectFill(render, x, y + h - 1.0, w, 1.0)
-	rectFill(render, x + w - 1.0, y, 1.0, h)
+	renderRectangleFillFon(renderState, left, top + height - 1.0, width, 1.0)
+	renderRectangleFillFon(renderState, left + width - 1.0, top, 1.0, height)
 	if raised {
-		colorSet(0.5, 0.5, 0.48, 1.0)
-		rectFill(render, x + 1.0, y + h - 2.0, w - 2.0, 1.0)
-		rectFill(render, x + w - 2.0, y + 1.0, 1.0, h - 2.0)
+		renderColorSetFon(0.5, 0.5, 0.48, 1.0)
+		renderRectangleFillFon(renderState, left + 1.0, top + height - 2.0, width - 2.0, 1.0)
+		renderRectangleFillFon(renderState, left + width - 2.0, top + 1.0, 1.0, height - 2.0)
 	} else {
-		colorSet(0.5, 0.5, 0.48, 1.0)
-		rectFill(render, x + 1.0, y + 1.0, w - 2.0, 1.0)
-		rectFill(render, x + 1.0, y + 1.0, 1.0, h - 2.0)
+		renderColorSetFon(0.5, 0.5, 0.48, 1.0)
+		renderRectangleFillFon(renderState, left + 1.0, top + 1.0, width - 2.0, 1.0)
+		renderRectangleFillFon(renderState, left + 1.0, top + 1.0, 1.0, height - 2.0)
 	}
 }
 
-// bevelIconDraw draws icon i of the BevelDesk desktop from rectangles.
-func bevelIconDraw(render *RenderState, i i32, x f32, y f32) {
-	if i == 0 {
-		bevelBox(render, x + 4.0, y, 32.0, 24.0, true)
-		colorSet(0.1, 0.25, 0.35, 1.0)
-		rectFill(render, x + 8.0, y + 4.0, 24.0, 15.0)
-		colorSet(0.4, 0.85, 0.7, 1.0)
-		rectFill(render, x + 10.0, y + 6.0, 8.0, 2.0)
-		rectFill(render, x + 10.0, y + 10.0, 12.0, 2.0)
-		bevelBox(render, x, y + 26.0, 40.0, 8.0, true)
-	} else if i == 1 {
-		colorSet(1.0, 1.0, 0.95, 1.0)
-		rectFill(render, x + 8.0, y, 24.0, 34.0)
-		colorSet(0.2, 0.2, 0.2, 1.0)
-		rectOutline(render, x + 8.0, y, 24.0, 34.0, 1.0)
-		colorSet(0.35, 0.45, 0.8, 1.0)
-		for l := 0; l < 5; l++ {
-			rectFill(render, x + 12.0, y + 7.0 + i32.f32(l * 5), 16.0, 1.0)
+// bevelDeskIconDrawFon draws one icon of the BevelDesk desktop from rectangles.
+func bevelDeskIconDrawFon(renderState *RenderState, iconIndex i32, left f32, top f32) {
+	if iconIndex == 0 {
+		bevelDeskBeveledBoxDrawFon(renderState, left + 4.0, top, 32.0, 24.0, true)
+		renderColorSetFon(0.1, 0.25, 0.35, 1.0)
+		renderRectangleFillFon(renderState, left + 8.0, top + 4.0, 24.0, 15.0)
+		renderColorSetFon(0.4, 0.85, 0.7, 1.0)
+		renderRectangleFillFon(renderState, left + 10.0, top + 6.0, 8.0, 2.0)
+		renderRectangleFillFon(renderState, left + 10.0, top + 10.0, 12.0, 2.0)
+		bevelDeskBeveledBoxDrawFon(renderState, left, top + 26.0, 40.0, 8.0, true)
+	} else if iconIndex == 1 {
+		renderColorSetFon(1.0, 1.0, 0.95, 1.0)
+		renderRectangleFillFon(renderState, left + 8.0, top, 24.0, 34.0)
+		renderColorSetFon(0.2, 0.2, 0.2, 1.0)
+		renderRectangleOutlineDrawFon(renderState, left + 8.0, top, 24.0, 34.0, 1.0)
+		renderColorSetFon(0.35, 0.45, 0.8, 1.0)
+		for textLineIndex := 0; textLineIndex < 5; textLineIndex++ {
+			renderRectangleFillFon(renderState, left + 12.0, top + 7.0 + i32.f32(textLineIndex * 5), 16.0, 1.0)
 		}
-	} else if i == 2 {
-		bevelBox(render, x + 4.0, y + 2.0, 32.0, 30.0, true)
-		colorSet(1.0, 1.0, 1.0, 1.0)
-		rectFill(render, x + 8.0, y + 6.0, 24.0, 22.0)
-		for c := 2; c < 7; c++ {
-			sketchColorSet(c)
-			rectFill(render, x + 9.0 + i32.f32((c - 2) * 4), y + 22.0 - i32.f32(c * 2), 4.0, 4.0)
+	} else if iconIndex == 2 {
+		bevelDeskBeveledBoxDrawFon(renderState, left + 4.0, top + 2.0, 32.0, 30.0, true)
+		renderColorSetFon(1.0, 1.0, 1.0, 1.0)
+		renderRectangleFillFon(renderState, left + 8.0, top + 6.0, 24.0, 22.0)
+		for paletteIndex := 2; paletteIndex < 7; paletteIndex++ {
+			sketchPaletteColorSetFon(paletteIndex)
+			renderRectangleFillFon(renderState, left + 9.0 + i32.f32((paletteIndex - 2) * 4), top + 22.0 - i32.f32(paletteIndex * 2), 4.0, 4.0)
 		}
 	} else {
-		colorSet(0.55, 0.58, 0.6, 1.0)
-		rectFill(render, x + 10.0, y + 6.0, 20.0, 28.0)
-		colorSet(0.75, 0.78, 0.8, 1.0)
-		rectFill(render, x + 8.0, y + 2.0, 24.0, 5.0)
-		colorSet(0.35, 0.38, 0.4, 1.0)
-		for l := 0; l < 3; l++ {
-			rectFill(render, x + 14.0 + i32.f32(l * 5), y + 10.0, 2.0, 20.0)
+		renderColorSetFon(0.55, 0.58, 0.6, 1.0)
+		renderRectangleFillFon(renderState, left + 10.0, top + 6.0, 20.0, 28.0)
+		renderColorSetFon(0.75, 0.78, 0.8, 1.0)
+		renderRectangleFillFon(renderState, left + 8.0, top + 2.0, 24.0, 5.0)
+		renderColorSetFon(0.35, 0.38, 0.4, 1.0)
+		for binRibIndex := 0; binRibIndex < 3; binRibIndex++ {
+			renderRectangleFillFon(renderState, left + 14.0 + i32.f32(binRibIndex * 5), top + 10.0, 2.0, 20.0)
 		}
 	}
 }
 
-// bevelWallpaperRender draws the dithered background and the icons once.
-func bevelWallpaperRender(render *RenderState, bevel *BevelState, window *WindowState) {
-	global bevelIconNames
-	var w i32 = window.windows[AppBevel].w
-	var h i32 = bevelContentHeight(window)
-	surfaceBegin(render, bevel.bevelWallpaper)
-	colorSet(0.36, 0.48, 0.42, 1.0)
-	rectFillI(render, 0, 0, w, h)
-	textureRepeatDraw(render, bevel.bevelDitherTexture, 0.0, 0.0, i32.f32(w), i32.f32(h), 2.0, 0.45, 0.58, 0.5, 0.5)
-	for i := 0; i < len(bevelIconNames); i++ {
-		var y f32 = 16.0 + i32.f32(i * 84)
-		bevelIconDraw(render, i, 26.0, y)
-		var name str = bevelIconNames[i]
-		var tx f32 = 46.0 - i32.f32(textWidth(name, 2)) / 2.0
-		colorSet(0.05, 0.1, 0.08, 1.0)
-		textDraw(render, name, tx + 1.0, y + 45.0, 2.0)
-		colorSet(1.0, 1.0, 1.0, 1.0)
-		textDraw(render, name, tx, y + 44.0, 2.0)
+// bevelDeskBackgroundSurfaceRedrawFon draws the dithered wallpaper and the
+// icons once.
+func bevelDeskBackgroundSurfaceRedrawFon(renderState *RenderState, bevelDeskState *BevelDeskState, windowState *WindowState) {
+	global bevelDeskIconLabelTexts
+	var contentWidth i32 = windowState.windows[AppIndexBevelDesk].windowWidth
+	var contentHeight i32 = bevelDeskContentHeightFof(windowState)
+	renderSurfaceTargetBeginFon(renderState, bevelDeskState.bevelDeskBackgroundSurface)
+	renderColorSetFon(0.36, 0.48, 0.42, 1.0)
+	renderRectangleWholePixelsFillFon(renderState, 0, 0, contentWidth, contentHeight)
+	renderTextureRepeatedDrawFon(renderState, bevelDeskState.bevelDeskDitherTextureIdentifier, 0.0, 0.0, i32.f32(contentWidth), i32.f32(contentHeight), 2.0, 0.45, 0.58, 0.5, 0.5)
+	for iconIndex := 0; iconIndex < len(bevelDeskIconLabelTexts); iconIndex++ {
+		var iconTop f32 = 16.0 + i32.f32(iconIndex * 84)
+		bevelDeskIconDrawFon(renderState, iconIndex, 26.0, iconTop)
+		var labelText str = bevelDeskIconLabelTexts[iconIndex]
+		var labelLeft f32 = 46.0 - i32.f32(renderTextWidthFof(labelText, 2)) / 2.0
+		renderColorSetFon(0.05, 0.1, 0.08, 1.0)
+		renderTextDrawFon(renderState, labelText, labelLeft + 1.0, iconTop + 45.0, 2.0)
+		renderColorSetFon(1.0, 1.0, 1.0, 1.0)
+		renderTextDrawFon(renderState, labelText, labelLeft, iconTop + 44.0, 2.0)
 	}
-	surfaceEnd()
+	renderSurfaceTargetEndFon()
 }
 
-func bevelOpened(render *RenderState, bevel *BevelState, window *WindowState) {
-	if !bevel.bevelWallpaperDrawn {
-		bevelWallpaperRender(render, bevel, window)
-		bevel.bevelWallpaperDrawn = true
+func bevelDeskOpenPrepareFon(renderState *RenderState, bevelDeskState *BevelDeskState, windowState *WindowState) {
+	if !bevelDeskState.bevelDeskBackgroundDrawn {
+		bevelDeskBackgroundSurfaceRedrawFon(renderState, bevelDeskState, windowState)
+		bevelDeskState.bevelDeskBackgroundDrawn = true
 	}
 }
 
-// bevelChromeDraw draws the frame of a BevelDesk window: grey face, bevel,
-// a plum title bar when focused and a close button.
-func bevelChromeDraw(render *RenderState, window *WindowState, win Window) {
-	var w f32 = i32.f32(win.w)
-	var h f32 = i32.f32(win.h)
-	bevelBox(render, 0.0, 0.0, w, h, true)
-	if windowFocused(window, DeskBevel) == win.app {
-		rectGradientSide(render, 3.0, 3.0, w - 6.0, 19.0, 0.36, 0.08, 0.3, 1.0, 0.85, 0.42, 0.52, 1.0)
+// bevelDeskWindowDecorationDrawFon draws the frame of a BevelDesk window: grey
+// face, bevel, a plum title bar when focused and a close button.
+func bevelDeskWindowDecorationDrawFon(renderState *RenderState, windowState *WindowState, appWindow Window) {
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	var windowHeight f32 = i32.f32(appWindow.windowHeight)
+	bevelDeskBeveledBoxDrawFon(renderState, 0.0, 0.0, windowWidth, windowHeight, true)
+	if windowFocusedAppIndexFof(windowState, DeskCodeBevelDesk) == appWindow.windowAppIndex {
+		renderRectangleHorizontalGradientFillFon(renderState, 3.0, 3.0, windowWidth - 6.0, 19.0, 0.36, 0.08, 0.3, 1.0, 0.85, 0.42, 0.52, 1.0)
 	} else {
-		rectGradientSide(render, 3.0, 3.0, w - 6.0, 19.0, 0.48, 0.48, 0.48, 1.0, 0.68, 0.68, 0.68, 1.0)
+		renderRectangleHorizontalGradientFillFon(renderState, 3.0, 3.0, windowWidth - 6.0, 19.0, 0.48, 0.48, 0.48, 1.0, 0.68, 0.68, 0.68, 1.0)
 	}
-	colorSet(1.0, 1.0, 1.0, 1.0)
-	textDraw(render, win.title, 8.0, 5.0, 2.0)
-	bevelBox(render, w - 22.0, 5.0, 16.0, 15.0, true)
-	colorSet(0.05, 0.05, 0.05, 1.0)
-	lineDraw(render, w - 18.0, 9.0, w - 10.0, 16.0, 2.0)
-	lineDraw(render, w - 10.0, 9.0, w - 18.0, 16.0, 2.0)
+	renderColorSetFon(1.0, 1.0, 1.0, 1.0)
+	renderTextDrawFon(renderState, appWindow.windowTitleText, 8.0, 5.0, 2.0)
+	bevelDeskBeveledBoxDrawFon(renderState, windowWidth - 22.0, 5.0, 16.0, 15.0, true)
+	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	renderLineDrawFon(renderState, windowWidth - 18.0, 9.0, windowWidth - 10.0, 16.0, 2.0)
+	renderLineDrawFon(renderState, windowWidth - 10.0, 9.0, windowWidth - 18.0, 16.0, 2.0)
 }
 
-// bevelRender composes the BevelDesk content: wallpaper, windows, task bar
-// and menu.
-func bevelRender(render *RenderState, bevel *BevelState, window *WindowState, win Window) {
-	global bevelMenuItems
-	var top i32 = TitleHeight
-	var h i32 = bevelContentHeight(window)
-	var w f32 = i32.f32(win.w)
-	surfaceDraw(render, bevel.bevelWallpaper, 0, top, 1.0)
-	if bevel.bevelBinNote {
-		colorSet(1.0, 1.0, 0.85, 1.0)
-		rectFillI(render, 100, top + 270, 190, 24)
-		colorSet(0.1, 0.1, 0.1, 1.0)
-		rectOutline(render, 100.0, i32.f32(top + 270), 190.0, 24.0, 1.0)
-		textDrawI(render, "The bin is empty.", 106, top + 274, 2)
+// bevelDeskContentDrawFon composes the BevelDesk content: background, windows,
+// task bar and Launch menu.
+func bevelDeskContentDrawFon(renderState *RenderState, bevelDeskState *BevelDeskState, windowState *WindowState, appWindow Window) {
+	global bevelDeskLaunchMenuEntryTexts
+	var contentTop i32 = WindowTitleBarHeight
+	var contentHeight i32 = bevelDeskContentHeightFof(windowState)
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	renderSurfaceDrawFon(renderState, bevelDeskState.bevelDeskBackgroundSurface, 0, contentTop, 1.0)
+	if bevelDeskState.bevelDeskBinEmptyNoteShown {
+		renderColorSetFon(1.0, 1.0, 0.85, 1.0)
+		renderRectangleWholePixelsFillFon(renderState, 100, contentTop + 270, 190, 24)
+		renderColorSetFon(0.1, 0.1, 0.1, 1.0)
+		renderRectangleOutlineDrawFon(renderState, 100.0, i32.f32(contentTop + 270), 190.0, 24.0, 1.0)
+		renderTextWholePixelsDrawFon(renderState, "The bin is empty.", 106, contentTop + 274, 2)
 	}
-	for i := 0; i < len(window.zOrder); i++ {
-		var a i32 = window.zOrder[i]
-		if window.windows[a].open && window.windows[a].desk == DeskBevel {
-			surfaceDraw(render, window.windows[a].surface, window.windows[a].x, top + window.windows[a].y, 1.0)
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == DeskCodeBevelDesk {
+			renderSurfaceDrawFon(renderState, windowState.windows[stackAppIndex].windowSurface, windowState.windows[stackAppIndex].windowPositionX, contentTop + windowState.windows[stackAppIndex].windowPositionY, 1.0)
 		}
 	}
 	// The task bar.
-	var ty f32 = i32.f32(top + h - BevelTaskHeight)
-	bevelBox(render, 1.0, ty, w - 2.0, i32.f32(BevelTaskHeight - 1), true)
-	bevelBox(render, 4.0, ty + 3.0, 100.0, 23.0, !bevel.bevelMenuOpen)
-	colorSet(0.95, 0.55, 0.15, 1.0)
-	rectFill(render, 10.0, ty + 9.0, 6.0, 6.0)
-	colorSet(0.2, 0.55, 0.6, 1.0)
-	rectFill(render, 16.0, ty + 13.0, 6.0, 6.0)
-	colorSet(0.05, 0.05, 0.05, 1.0)
-	textDraw(render, "Launch", 26.0, ty + 7.0, 2.0)
-	var x f32 = 110.0
-	var focused i32 = windowFocused(window, DeskBevel)
-	for i := AppJotter; i < AppCount; i++ {
-		if window.windows[i].open {
-			bevelBox(render, x, ty + 3.0, 128.0, 23.0, i != focused)
-			colorSet(0.05, 0.05, 0.05, 1.0)
-			textDraw(render, textFit(window.windows[i].title, 9), x + 8.0, ty + 7.0, 2.0)
-			x = x + 132.0
+	var taskBarTop f32 = i32.f32(contentTop + contentHeight - BevelDeskTaskBarHeight)
+	bevelDeskBeveledBoxDrawFon(renderState, 1.0, taskBarTop, windowWidth - 2.0, i32.f32(BevelDeskTaskBarHeight - 1), true)
+	bevelDeskBeveledBoxDrawFon(renderState, 4.0, taskBarTop + 3.0, 100.0, 23.0, !bevelDeskState.bevelDeskLaunchMenuOpen)
+	renderColorSetFon(0.95, 0.55, 0.15, 1.0)
+	renderRectangleFillFon(renderState, 10.0, taskBarTop + 9.0, 6.0, 6.0)
+	renderColorSetFon(0.2, 0.55, 0.6, 1.0)
+	renderRectangleFillFon(renderState, 16.0, taskBarTop + 13.0, 6.0, 6.0)
+	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	renderTextDrawFon(renderState, "Launch", 26.0, taskBarTop + 7.0, 2.0)
+	var tabLeft f32 = 110.0
+	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeBevelDesk)
+	for tabAppIndex := AppIndexJotter; tabAppIndex < AppCount; tabAppIndex++ {
+		if windowState.windows[tabAppIndex].windowOpen {
+			bevelDeskBeveledBoxDrawFon(renderState, tabLeft, taskBarTop + 3.0, 128.0, 23.0, tabAppIndex != focusedAppIndex)
+			renderColorSetFon(0.05, 0.05, 0.05, 1.0)
+			renderTextDrawFon(renderState, renderTextCutToColumnsFof(windowState.windows[tabAppIndex].windowTitleText, 9), tabLeft + 8.0, taskBarTop + 7.0, 2.0)
+			tabLeft = tabLeft + 132.0
 		}
 	}
-	bevelBox(render, w - 84.0, ty + 3.0, 80.0, 23.0, false)
-	colorSet(0.05, 0.05, 0.05, 1.0)
-	textDraw(render, string.SubstringByByteRange(clockText(), 0, 5), w - 74.0, ty + 7.0, 2.0)
-	if bevel.bevelMenuOpen {
-		var mh f32 = i32.f32(len(bevelMenuItems) * BevelMenuItemHeight + 8)
-		var my f32 = ty - mh
-		bevelBox(render, 4.0, my, i32.f32(BevelMenuWidth), mh, true)
-		for i := 0; i < len(bevelMenuItems); i++ {
-			var iy f32 = my + 4.0 + i32.f32(i * BevelMenuItemHeight)
-			if string.ByteLength(bevelMenuItems[i]) == 0 {
-				colorSet(0.5, 0.5, 0.48, 1.0)
-				rectFill(render, 12.0, iy + 11.0, i32.f32(BevelMenuWidth) - 18.0, 1.0)
-				colorSet(1.0, 1.0, 1.0, 1.0)
-				rectFill(render, 12.0, iy + 12.0, i32.f32(BevelMenuWidth) - 18.0, 1.0)
+	bevelDeskBeveledBoxDrawFon(renderState, windowWidth - 84.0, taskBarTop + 3.0, 80.0, 23.0, false)
+	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	renderTextDrawFon(renderState, string.SubstringByByteRange(clockTimeOfDayTextFof(), 0, 5), windowWidth - 74.0, taskBarTop + 7.0, 2.0)
+	if bevelDeskState.bevelDeskLaunchMenuOpen {
+		var menuHeight f32 = i32.f32(len(bevelDeskLaunchMenuEntryTexts) * BevelDeskLaunchMenuEntryHeight + 8)
+		var menuTop f32 = taskBarTop - menuHeight
+		bevelDeskBeveledBoxDrawFon(renderState, 4.0, menuTop, i32.f32(BevelDeskLaunchMenuWidth), menuHeight, true)
+		for entryIndex := 0; entryIndex < len(bevelDeskLaunchMenuEntryTexts); entryIndex++ {
+			var entryTop f32 = menuTop + 4.0 + i32.f32(entryIndex * BevelDeskLaunchMenuEntryHeight)
+			if string.ByteLength(bevelDeskLaunchMenuEntryTexts[entryIndex]) == 0 {
+				renderColorSetFon(0.5, 0.5, 0.48, 1.0)
+				renderRectangleFillFon(renderState, 12.0, entryTop + 11.0, i32.f32(BevelDeskLaunchMenuWidth) - 18.0, 1.0)
+				renderColorSetFon(1.0, 1.0, 1.0, 1.0)
+				renderRectangleFillFon(renderState, 12.0, entryTop + 12.0, i32.f32(BevelDeskLaunchMenuWidth) - 18.0, 1.0)
 			} else {
-				sketchColorSet(i + 2)
-				rectFill(render, 14.0, iy + 6.0, 10.0, 10.0)
-				colorSet(0.05, 0.05, 0.05, 1.0)
-				textDraw(render, bevelMenuItems[i], 32.0, iy + 4.0, 2.0)
+				sketchPaletteColorSetFon(entryIndex + 2)
+				renderRectangleFillFon(renderState, 14.0, entryTop + 6.0, 10.0, 10.0)
+				renderColorSetFon(0.05, 0.05, 0.05, 1.0)
+				renderTextDrawFon(renderState, bevelDeskLaunchMenuEntryTexts[entryIndex], 32.0, entryTop + 4.0, 2.0)
 			}
 		}
 	}
 }
 
-// bevelMenuItemAt returns the menu item at x, y of the content, or -1.
-func bevelMenuItemAt(window *WindowState, x i32, y i32) (item i32) {
-	global bevelMenuItems
-	item = -1
-	var mh i32 = len(bevelMenuItems) * BevelMenuItemHeight + 8
-	var my i32 = bevelContentHeight(window) - BevelTaskHeight - mh
-	if x < 4 || x >= 4 + BevelMenuWidth || y < my + 4 || y >= my + mh - 4 {
+// bevelDeskLaunchMenuAtPointEntryIndexFof returns the menu entry at a point of
+// the content, or -1.
+func bevelDeskLaunchMenuAtPointEntryIndexFof(windowState *WindowState, contentX i32, contentY i32) (entryIndex i32) {
+	global bevelDeskLaunchMenuEntryTexts
+	entryIndex = -1
+	var menuHeight i32 = len(bevelDeskLaunchMenuEntryTexts) * BevelDeskLaunchMenuEntryHeight + 8
+	var menuTop i32 = bevelDeskContentHeightFof(windowState) - BevelDeskTaskBarHeight - menuHeight
+	if contentX < 4 || contentX >= 4 + BevelDeskLaunchMenuWidth || contentY < menuTop + 4 || contentY >= menuTop + menuHeight - 4 {
 		return
 	}
-	item = (y - my - 4) / BevelMenuItemHeight
+	entryIndex = (contentY - menuTop - 4) / BevelDeskLaunchMenuEntryHeight
 }
 
-func bevelMenuChoose(state *CxosState, item i32) {
-	global bevelMenuApps
-	var window *WindowState = &state.window
-	var app i32 = bevelMenuApps[item]
-	if app >= 0 {
-		windowOpen(state, app)
-	} else if app == -2 {
-		logLine("bevel log off")
-		windowClose(window, AppBevel)
+func bevelDeskLaunchMenuEntryChooseFon(cxosState *CxosState, entryIndex i32) {
+	global bevelDeskLaunchMenuEntryAppIndexes
+	var windowState *WindowState = &cxosState.windowState
+	var appIndex i32 = bevelDeskLaunchMenuEntryAppIndexes[entryIndex]
+	if appIndex >= 0 {
+		windowOpenFon(cxosState, appIndex)
+	} else if appIndex == -2 {
+		pageLogLinePrintFon("bevel log off")
+		windowCloseFon(windowState, AppIndexBevelDesk)
 	}
 }
 
-// bevelPress gets a press at x, y of the BevelDesk content.
-func bevelPress(state *CxosState, win Window, x i32, y i32) {
-	var window *WindowState = &state.window
-	var bevel *BevelState = &state.bevel
-	var sketch *SketchState = &state.sketch
-	var h i32 = bevelContentHeight(window)
-	windowDirty(window, AppBevel)
-	if bevel.bevelBinNote {
-		bevel.bevelBinNote = false
+// bevelDeskMousePressFon gets a press at a point of the BevelDesk content.
+func bevelDeskMousePressFon(cxosState *CxosState, appWindow Window, contentX i32, contentY i32) {
+	var windowState *WindowState = &cxosState.windowState
+	var bevelDeskState *BevelDeskState = &cxosState.bevelDeskState
+	var sketchState *SketchState = &cxosState.sketchState
+	var contentHeight i32 = bevelDeskContentHeightFof(windowState)
+	windowRedrawRequestFon(windowState, AppIndexBevelDesk)
+	if bevelDeskState.bevelDeskBinEmptyNoteShown {
+		bevelDeskState.bevelDeskBinEmptyNoteShown = false
 	}
-	if bevel.bevelMenuOpen {
-		bevel.bevelMenuOpen = false
-		var item i32 = bevelMenuItemAt(window, x, y)
-		if item >= 0 {
-			bevelMenuChoose(state, item)
+	if bevelDeskState.bevelDeskLaunchMenuOpen {
+		bevelDeskState.bevelDeskLaunchMenuOpen = false
+		var entryIndex i32 = bevelDeskLaunchMenuAtPointEntryIndexFof(windowState, contentX, contentY)
+		if entryIndex >= 0 {
+			bevelDeskLaunchMenuEntryChooseFon(cxosState, entryIndex)
 			return
 		}
 	}
-	if y >= h - BevelTaskHeight {
-		if x >= 4 && x < 104 {
-			bevel.bevelMenuOpen = true
-			logLine("bevel launch menu")
+	if contentY >= contentHeight - BevelDeskTaskBarHeight {
+		if contentX >= 4 && contentX < 104 {
+			bevelDeskState.bevelDeskLaunchMenuOpen = true
+			pageLogLinePrintFon("bevel launch menu")
 			return
 		}
-		var left i32 = 110
-		for i := AppJotter; i < AppCount; i++ {
-			if window.windows[i].open {
-				if x >= left && x < left + 128 {
-					windowOpen(state, i)
+		var tabLeft i32 = 110
+		for tabAppIndex := AppIndexJotter; tabAppIndex < AppCount; tabAppIndex++ {
+			if windowState.windows[tabAppIndex].windowOpen {
+				if contentX >= tabLeft && contentX < tabLeft + 128 {
+					windowOpenFon(cxosState, tabAppIndex)
 					return
 				}
-				left = left + 132
+				tabLeft = tabLeft + 132
 			}
 		}
 		return
 	}
-	var app i32 = windowAt(window, DeskBevel, x, y)
-	if app >= 0 {
-		var inner Window = window.windows[app]
-		windowRaise(window, app)
-		bevelFocusRedraw(window)
-		var lx i32 = x - inner.x
-		var ly i32 = y - inner.y
-		if ly < 24 {
-			if lx >= inner.w - 24 {
-				windowClose(window, app)
+	var appIndex i32 = windowAtPointAppIndexFof(windowState, DeskCodeBevelDesk, contentX, contentY)
+	if appIndex >= 0 {
+		var innerWindow Window = windowState.windows[appIndex]
+		windowRaiseFon(windowState, appIndex)
+		bevelDeskWindowsRedrawRequestFon(windowState)
+		var innerWindowX i32 = contentX - innerWindow.windowPositionX
+		var innerWindowY i32 = contentY - innerWindow.windowPositionY
+		if innerWindowY < 24 {
+			if innerWindowX >= innerWindow.windowWidth - 24 {
+				windowCloseFon(windowState, appIndex)
 				return
 			}
-			windowDragStartFon(window, app, lx, ly)
+			windowDragStartFon(windowState, appIndex, innerWindowX, innerWindowY)
 			return
 		}
-		if app == AppSketch {
-			sketchPress(sketch, window, inner, lx, ly)
-		} else if app == AppMachine {
-			machinePress(window, inner, lx, ly)
+		if appIndex == AppIndexSketch {
+			sketchMousePressFon(sketchState, windowState, innerWindow, innerWindowX, innerWindowY)
+		} else if appIndex == AppIndexThisMachine {
+			thisMachineMousePressFon(windowState, innerWindow, innerWindowX, innerWindowY)
 		}
 		return
 	}
-	if x >= 14 && x < 80 && y >= 16 {
-		var icon i32 = (y - 16) / 84
-		if icon == 0 {
-			windowOpen(state, AppMachine)
-		} else if icon == 1 {
-			windowOpen(state, AppJotter)
-		} else if icon == 2 {
-			windowOpen(state, AppSketch)
-		} else if icon == 3 {
-			bevel.bevelBinNote = true
-			logLine("bevel bin")
+	if contentX >= 14 && contentX < 80 && contentY >= 16 {
+		var iconIndex i32 = (contentY - 16) / 84
+		if iconIndex == 0 {
+			windowOpenFon(cxosState, AppIndexThisMachine)
+		} else if iconIndex == 1 {
+			windowOpenFon(cxosState, AppIndexJotter)
+		} else if iconIndex == 2 {
+			windowOpenFon(cxosState, AppIndexSketch)
+		} else if iconIndex == 3 {
+			bevelDeskState.bevelDeskBinEmptyNoteShown = true
+			pageLogLinePrintFon("bevel bin")
 		}
 	}
 }
 
-// bevelFocusRedraw redraws every open BevelDesk window, whose title bars
-// show the focus.
-func bevelFocusRedraw(window *WindowState) {
-	for i := AppJotter; i < AppCount; i++ {
-		if window.windows[i].open {
-			windowDirty(window, i)
+// bevelDeskWindowsRedrawRequestFon redraws every open BevelDesk window, whose
+// title bars show the focus.
+func bevelDeskWindowsRedrawRequestFon(windowState *WindowState) {
+	for appIndex := AppIndexJotter; appIndex < AppCount; appIndex++ {
+		if windowState.windows[appIndex].windowOpen {
+			windowRedrawRequestFon(windowState, appIndex)
 		}
 	}
-	windowDirty(window, AppBevel)
+	windowRedrawRequestFon(windowState, AppIndexBevelDesk)
 }
 
-func bevelKey(jotter *JotterState, window *WindowState, key i32, mods i32) {
-	if windowFocused(window, DeskBevel) == AppJotter {
-		jotterKey(jotter, window, key, mods)
+func bevelDeskKeyPressFon(jotterState *JotterState, windowState *WindowState, keyCode i32, modifierKeyBits i32) {
+	if windowFocusedAppIndexFof(windowState, DeskCodeBevelDesk) == AppIndexJotter {
+		jotterKeyPressFon(jotterState, windowState, keyCode, modifierKeyBits)
 	}
 }
 
-func bevelTick(bevel *BevelState, window *WindowState) {
-	var minute i32 = i64.i32(time.UnixMilli() / 60000L)
-	if minute != bevel.bevelMinute {
-		bevel.bevelMinute = minute
-		windowDirty(window, AppBevel)
+func bevelDeskSystemUpdateFon(bevelDeskState *BevelDeskState, windowState *WindowState) {
+	var clockUnixMinutes i32 = i64.i32(time.UnixMilli() / 60000L)
+	if clockUnixMinutes != bevelDeskState.bevelDeskClockUnixMinutes {
+		bevelDeskState.bevelDeskClockUnixMinutes = clockUnixMinutes
+		windowRedrawRequestFon(windowState, AppIndexBevelDesk)
 	}
 }
 
 // Jotter, a note pad.
 
-func jotterRender(render *RenderState, jotter *JotterState, win Window) {
-	var w f32 = i32.f32(win.w)
-	var h f32 = i32.f32(win.h)
-	colorSet(1.0, 1.0, 1.0, 1.0)
-	rectFill(render, 5.0, 26.0, w - 10.0, h - 31.0)
-	bevelEdge(render, 4.0, 25.0, w - 8.0, h - 29.0, false)
-	var columns i32 = (win.w - 20) / 12
-	var rows i32 = (win.h - 36) / 16
-	var first i32 = len(jotter.jotterLines) - rows
-	if first < 0 {
-		first = 0
+func jotterContentDrawFon(renderState *RenderState, jotterState *JotterState, appWindow Window) {
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	var windowHeight f32 = i32.f32(appWindow.windowHeight)
+	renderColorSetFon(1.0, 1.0, 1.0, 1.0)
+	renderRectangleFillFon(renderState, 5.0, 26.0, windowWidth - 10.0, windowHeight - 31.0)
+	bevelDeskBeveledEdgeDrawFon(renderState, 4.0, 25.0, windowWidth - 8.0, windowHeight - 29.0, false)
+	var columnCount i32 = (appWindow.windowWidth - 20) / 12
+	var rowCount i32 = (appWindow.windowHeight - 36) / 16
+	var firstLineIndex i32 = len(jotterState.jotterLineTexts) - rowCount
+	if firstLineIndex < 0 {
+		firstLineIndex = 0
 	}
-	colorSet(0.05, 0.05, 0.05, 1.0)
-	var y f32 = 30.0
-	for i := first; i < len(jotter.jotterLines); i++ {
-		var line str = jotter.jotterLines[i]
-		var n i32 = string.ByteLength(line)
-		if n > columns {
-			line = string.SubstringByByteRange(line, n - columns, n)
+	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	var lineTop f32 = 30.0
+	for lineIndex := firstLineIndex; lineIndex < len(jotterState.jotterLineTexts); lineIndex++ {
+		var lineText str = jotterState.jotterLineTexts[lineIndex]
+		var lineLength i32 = string.ByteLength(lineText)
+		if lineLength > columnCount {
+			lineText = string.SubstringByByteRange(lineText, lineLength - columnCount, lineLength)
 		}
-		textDraw(render, line, 10.0, y, 2.0)
-		if i == len(jotter.jotterLines) - 1 {
-			colorSet(0.36, 0.08, 0.3, 1.0)
-			rectFill(render, 10.0 + i32.f32(string.ByteLength(line) * 12), y, 2.0, 16.0)
+		renderTextDrawFon(renderState, lineText, 10.0, lineTop, 2.0)
+		if lineIndex == len(jotterState.jotterLineTexts) - 1 {
+			renderColorSetFon(0.36, 0.08, 0.3, 1.0)
+			renderRectangleFillFon(renderState, 10.0 + i32.f32(string.ByteLength(lineText) * 12), lineTop, 2.0, 16.0)
 		}
-		y = y + 16.0
+		lineTop = lineTop + 16.0
 	}
 }
 
-func jotterKey(jotter *JotterState, window *WindowState, key i32, mods i32) {
-	var last i32 = len(jotter.jotterLines) - 1
-	var line str = jotter.jotterLines[last]
-	if key == 257 {
-		jotter.jotterLines = append(jotter.jotterLines, "")
-	} else if key == 259 {
-		var n i32 = string.ByteLength(line)
-		if n > 0 {
-			jotter.jotterLines[last] = string.SubstringByByteRange(line, 0, n - 1)
-		} else if last > 0 {
-			var kept []str
-			for i := 0; i < last; i++ {
-				kept = append(kept, jotter.jotterLines[i])
+func jotterKeyPressFon(jotterState *JotterState, windowState *WindowState, keyCode i32, modifierKeyBits i32) {
+	var lastLineIndex i32 = len(jotterState.jotterLineTexts) - 1
+	var lineText str = jotterState.jotterLineTexts[lastLineIndex]
+	if keyCode == 257 {
+		jotterState.jotterLineTexts = append(jotterState.jotterLineTexts, "")
+	} else if keyCode == 259 {
+		var lineLength i32 = string.ByteLength(lineText)
+		if lineLength > 0 {
+			jotterState.jotterLineTexts[lastLineIndex] = string.SubstringByByteRange(lineText, 0, lineLength - 1)
+		} else if lastLineIndex > 0 {
+			var keptLineTexts []str
+			for lineIndex := 0; lineIndex < lastLineIndex; lineIndex++ {
+				keptLineTexts = append(keptLineTexts, jotterState.jotterLineTexts[lineIndex])
 			}
-			jotter.jotterLines = kept
+			jotterState.jotterLineTexts = keptLineTexts
 		}
 	} else {
-		var c i32 = cxostext.KeyCharacterFof(key, mods)
-		if c <= 0 {
+		var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
+		if characterCode <= 0 {
 			return
 		}
-		jotter.jotterLines[last] = sprintf("%s%s", line, cxostext.CharacterStringFof(c))
+		jotterState.jotterLineTexts[lastLineIndex] = sprintf("%s%s", lineText, cxostext.CharacterStringFof(characterCode))
 	}
-	windowDirty(window, AppJotter)
+	windowRedrawRequestFon(windowState, AppIndexJotter)
 }
 
 // Sketch, a paint grid.
 
-func sketchColorSet(c i32) {
-	global sketchPaletteR, sketchPaletteG, sketchPaletteB
-	colorSet(sketchPaletteR[c], sketchPaletteG[c], sketchPaletteB[c], 1.0)
+func sketchPaletteColorSetFon(paletteIndex i32) {
+	global sketchPaletteRed, sketchPaletteGreen, sketchPaletteBlue
+	renderColorSetFon(sketchPaletteRed[paletteIndex], sketchPaletteGreen[paletteIndex], sketchPaletteBlue[paletteIndex], 1.0)
 }
 
-func sketchRender(render *RenderState, sketch *SketchState, win Window) {
-	colorSet(1.0, 1.0, 1.0, 1.0)
-	rectFillI(render, SketchLeft, SketchTop, SketchColumns * SketchCell, SketchRows * SketchCell)
-	bevelEdge(render, i32.f32(SketchLeft - 2), i32.f32(SketchTop - 2), i32.f32(SketchColumns * SketchCell + 4), i32.f32(SketchRows * SketchCell + 4), false)
-	for i := 0; i < len(sketch.sketchCells); i++ {
-		var c i32 = sketch.sketchCells[i]
-		if c > 0 {
-			sketchColorSet(c)
-			rectFillI(render, SketchLeft + (i % SketchColumns) * SketchCell, SketchTop + (i / SketchColumns) * SketchCell, SketchCell, SketchCell)
+func sketchContentDrawFon(renderState *RenderState, sketchState *SketchState, appWindow Window) {
+	renderColorSetFon(1.0, 1.0, 1.0, 1.0)
+	renderRectangleWholePixelsFillFon(renderState, SketchGridLeft, SketchGridTop, SketchGridColumnCount * SketchGridCellSize, SketchGridRowCount * SketchGridCellSize)
+	bevelDeskBeveledEdgeDrawFon(renderState, i32.f32(SketchGridLeft - 2), i32.f32(SketchGridTop - 2), i32.f32(SketchGridColumnCount * SketchGridCellSize + 4), i32.f32(SketchGridRowCount * SketchGridCellSize + 4), false)
+	for cellIndex := 0; cellIndex < len(sketchState.sketchCellPaletteIndexes); cellIndex++ {
+		var paletteIndex i32 = sketchState.sketchCellPaletteIndexes[cellIndex]
+		if paletteIndex > 0 {
+			sketchPaletteColorSetFon(paletteIndex)
+			renderRectangleWholePixelsFillFon(renderState, SketchGridLeft + (cellIndex % SketchGridColumnCount) * SketchGridCellSize, SketchGridTop + (cellIndex / SketchGridColumnCount) * SketchGridCellSize, SketchGridCellSize, SketchGridCellSize)
 		}
 	}
-	var py i32 = SketchTop + SketchRows * SketchCell + 8
-	for c := 0; c < 8; c++ {
-		bevelBox(render, i32.f32(SketchLeft + c * 30), i32.f32(py), 26.0, 24.0, c != sketch.sketchColor)
-		sketchColorSet(c)
-		rectFillI(render, SketchLeft + c * 30 + 4, py + 4, 18, 16)
+	var paletteTop i32 = SketchGridTop + SketchGridRowCount * SketchGridCellSize + 8
+	for paletteIndex := 0; paletteIndex < 8; paletteIndex++ {
+		bevelDeskBeveledBoxDrawFon(renderState, i32.f32(SketchGridLeft + paletteIndex * 30), i32.f32(paletteTop), 26.0, 24.0, paletteIndex != sketchState.sketchSelectedPaletteIndex)
+		sketchPaletteColorSetFon(paletteIndex)
+		renderRectangleWholePixelsFillFon(renderState, SketchGridLeft + paletteIndex * 30 + 4, paletteTop + 4, 18, 16)
 	}
-	colorSet(0.05, 0.05, 0.05, 1.0)
-	textDrawI(render, "click to paint", SketchLeft + 248, py + 8, 1)
+	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	renderTextWholePixelsDrawFon(renderState, "click to paint", SketchGridLeft + 248, paletteTop + 8, 1)
 }
 
-// sketchPaint paints the cell under x, y of the Sketch window.
-func sketchPaint(sketch *SketchState, window *WindowState, x i32, y i32) {
-	var column i32 = (x - SketchLeft) / SketchCell
-	var row i32 = (y - SketchTop) / SketchCell
-	if x < SketchLeft || y < SketchTop || column >= SketchColumns || row >= SketchRows {
+// sketchCellPaintFon paints the cell under a point of the Sketch window.
+func sketchCellPaintFon(sketchState *SketchState, windowState *WindowState, windowX i32, windowY i32) {
+	var columnIndex i32 = (windowX - SketchGridLeft) / SketchGridCellSize
+	var rowIndex i32 = (windowY - SketchGridTop) / SketchGridCellSize
+	if windowX < SketchGridLeft || windowY < SketchGridTop || columnIndex >= SketchGridColumnCount || rowIndex >= SketchGridRowCount {
 		return
 	}
-	var i i32 = row * SketchColumns + column
-	if sketch.sketchCells[i] != sketch.sketchColor {
-		sketch.sketchCells[i] = sketch.sketchColor
-		windowDirty(window, AppSketch)
+	var cellIndex i32 = rowIndex * SketchGridColumnCount + columnIndex
+	if sketchState.sketchCellPaletteIndexes[cellIndex] != sketchState.sketchSelectedPaletteIndex {
+		sketchState.sketchCellPaletteIndexes[cellIndex] = sketchState.sketchSelectedPaletteIndex
+		windowRedrawRequestFon(windowState, AppIndexSketch)
 	}
 }
 
-func sketchPress(sketch *SketchState, window *WindowState, win Window, x i32, y i32) {
-	var py i32 = SketchTop + SketchRows * SketchCell + 8
-	if y >= py && y < py + 24 && x >= SketchLeft && x < SketchLeft + 8 * 30 {
-		sketch.sketchColor = (x - SketchLeft) / 30
-		windowDirty(window, AppSketch)
+func sketchMousePressFon(sketchState *SketchState, windowState *WindowState, appWindow Window, windowX i32, windowY i32) {
+	var paletteTop i32 = SketchGridTop + SketchGridRowCount * SketchGridCellSize + 8
+	if windowY >= paletteTop && windowY < paletteTop + 24 && windowX >= SketchGridLeft && windowX < SketchGridLeft + 8 * 30 {
+		sketchState.sketchSelectedPaletteIndex = (windowX - SketchGridLeft) / 30
+		windowRedrawRequestFon(windowState, AppIndexSketch)
 		return
 	}
-	sketch.sketchPainting = true
-	sketch.sketchLastX = x
-	sketch.sketchLastY = y
-	sketchPaint(sketch, window, x, y)
+	sketchState.sketchPainting = true
+	sketchState.sketchPaintLastX = windowX
+	sketchState.sketchPaintLastY = windowY
+	sketchCellPaintFon(sketchState, windowState, windowX, windowY)
 }
 
-// sketchDrag paints the cells on the line from the last point of the drag,
+// sketchMouseMoveFon paints the cells on the line from the last point,
 // since the mouse moves several cells between two events.
-func sketchDrag(sketch *SketchState, window *WindowState, x i32, y i32) {
-	if !sketch.sketchPainting {
+func sketchMouseMoveFon(sketchState *SketchState, windowState *WindowState, screenX i32, screenY i32) {
+	if !sketchState.sketchPainting {
 		return
 	}
-	var bevelWindow Window = window.windows[AppBevel]
-	var inner Window = window.windows[AppSketch]
-	var lx i32 = x - bevelWindow.x - inner.x
-	var ly i32 = y - bevelWindow.y - TitleHeight - inner.y
-	var steps i32 = i32.max(i32.abs(lx - sketch.sketchLastX), i32.abs(ly - sketch.sketchLastY)) / (SketchCell / 2) + 1
-	for s := 1; s <= steps; s++ {
-		sketchPaint(sketch, window, sketch.sketchLastX + (lx - sketch.sketchLastX) * s / steps, sketch.sketchLastY + (ly - sketch.sketchLastY) * s / steps)
+	var bevelDeskWindow Window = windowState.windows[AppIndexBevelDesk]
+	var sketchWindow Window = windowState.windows[AppIndexSketch]
+	var windowX i32 = screenX - bevelDeskWindow.windowPositionX - sketchWindow.windowPositionX
+	var windowY i32 = screenY - bevelDeskWindow.windowPositionY - WindowTitleBarHeight - sketchWindow.windowPositionY
+	var stepCount i32 = i32.max(i32.abs(windowX - sketchState.sketchPaintLastX), i32.abs(windowY - sketchState.sketchPaintLastY)) / (SketchGridCellSize / 2) + 1
+	for stepIndex := 1; stepIndex <= stepCount; stepIndex++ {
+		sketchCellPaintFon(sketchState, windowState, sketchState.sketchPaintLastX + (windowX - sketchState.sketchPaintLastX) * stepIndex / stepCount, sketchState.sketchPaintLastY + (windowY - sketchState.sketchPaintLastY) * stepIndex / stepCount)
 	}
-	sketch.sketchLastX = lx
-	sketch.sketchLastY = ly
+	sketchState.sketchPaintLastX = windowX
+	sketchState.sketchPaintLastY = windowY
 }
 
-func sketchRelease(sketch *SketchState) {
-	sketch.sketchPainting = false
+func sketchMouseReleaseFon(sketchState *SketchState) {
+	sketchState.sketchPainting = false
 }
 
 // This Machine, the about box of BevelDesk.
 
-func machineRender(render *RenderState, win Window) {
-	bevelIconDraw(render, 0, 16.0, 36.0)
-	colorSet(0.05, 0.05, 0.05, 1.0)
-	textDraw(render, "BevelDesk", 72.0, 34.0, 2.0)
-	textDraw(render, "a retro desktop demo", 72.0, 54.0, 2.0)
-	textDraw(render, "inside DEEPLINE", 72.0, 74.0, 2.0)
-	textDraw(render, "CPU: the CX runtime", 72.0, 100.0, 2.0)
-	textDraw(render, "Disk: this browser", 72.0, 118.0, 2.0)
-	bevelBox(render, i32.f32(win.w) - 84.0, i32.f32(win.h) - 34.0, 72.0, 24.0, true)
-	colorSet(0.05, 0.05, 0.05, 1.0)
-	textDraw(render, "OK", i32.f32(win.w) - 60.0, i32.f32(win.h) - 30.0, 2.0)
+func thisMachineContentDrawFon(renderState *RenderState, appWindow Window) {
+	bevelDeskIconDrawFon(renderState, 0, 16.0, 36.0)
+	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	renderTextDrawFon(renderState, "BevelDesk", 72.0, 34.0, 2.0)
+	renderTextDrawFon(renderState, "a retro desktop demo", 72.0, 54.0, 2.0)
+	renderTextDrawFon(renderState, "inside DEEPLINE", 72.0, 74.0, 2.0)
+	renderTextDrawFon(renderState, "CPU: the CX runtime", 72.0, 100.0, 2.0)
+	renderTextDrawFon(renderState, "Disk: this browser", 72.0, 118.0, 2.0)
+	bevelDeskBeveledBoxDrawFon(renderState, i32.f32(appWindow.windowWidth) - 84.0, i32.f32(appWindow.windowHeight) - 34.0, 72.0, 24.0, true)
+	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	renderTextDrawFon(renderState, "OK", i32.f32(appWindow.windowWidth) - 60.0, i32.f32(appWindow.windowHeight) - 30.0, 2.0)
 }
 
-func machinePress(window *WindowState, win Window, x i32, y i32) {
-	if x >= win.w - 84 && x < win.w - 12 && y >= win.h - 34 && y < win.h - 10 {
-		windowClose(window, AppMachine)
+func thisMachineMousePressFon(windowState *WindowState, appWindow Window, windowX i32, windowY i32) {
+	if windowX >= appWindow.windowWidth - 84 && windowX < appWindow.windowWidth - 12 && windowY >= appWindow.windowHeight - 34 && windowY < appWindow.windowHeight - 10 {
+		windowCloseFon(windowState, AppIndexThisMachine)
 	}
 }

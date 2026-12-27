@@ -3,707 +3,715 @@ package main
 import "sys/string"
 
 // The apps, one window each. The window of an app has the index of its app.
-// TERM to ABOUT live on the DEEPLINE desktop, desk 0, and JOTTER to
-// MACHINE inside the BevelDesk demo, desk 1.
+// TERM to ABOUT live on the DEEPLINE desktop, DeskCodeDeepline, and JOTTER to
+// THIS MACHINE inside the BevelDesk demo, DeskCodeBevelDesk.
 const (
-	AppTerm = iota
-	AppVault
-	AppPulse
-	AppTrace
-	AppBevel
-	AppAbout
-	AppJotter
-	AppSketch
-	AppMachine
+	AppIndexTerm = iota
+	AppIndexVault
+	AppIndexPulse
+	AppIndexTrace
+	AppIndexBevelDesk
+	AppIndexAbout
+	AppIndexJotter
+	AppIndexSketch
+	AppIndexThisMachine
 	AppCount
 )
 
-const DeskMain = 0
-const DeskBevel = 1
+const DeskCodeDeepline = 0
+const DeskCodeBevelDesk = 1
 
-const TitleHeight = 24
-const TopBarHeight = 28
-const TaskBarHeight = 32
-const LauncherWidth = 240
-const LauncherItemHeight = 26
+const WindowTitleBarHeight = 24
+const DesktopTopBarHeight = 28
+const DesktopTaskBarHeight = 32
+const DesktopLaunchMenuWidth = 240
+const DesktopLaunchMenuEntryHeight = 26
 
 type Window struct {
-	app i32
-	desk i32
-	x i32
-	y i32
-	w i32
-	h i32
-	name str
-	title str
-	open bool
-	dirty bool
-	surface Surface
+	windowAppIndex i32
+	windowDeskCode i32
+	windowPositionX i32
+	windowPositionY i32
+	windowWidth i32
+	windowHeight i32
+	windowAppName str
+	windowTitleText str
+	windowOpen bool
+	windowRedrawNeeded bool
+	windowSurface RenderSurface
 }
 
 type WindowState struct {
 	windows []Window
-	// zOrder holds every window index, the bottom one first.
-	zOrder []i32
-	// windowChangeCount grows when the open windows or their order change.
-	windowChangeCount i32
+	// windowStackAppIndexes holds the app of every window, the bottom one first.
+	windowStackAppIndexes []i32
+	// windowStackChangeCount grows when the open windows or their order change.
+	windowStackChangeCount i32
 	// Dragging a window by its title bar.
-	dragWindow i32
-	dragOffsetX i32
-	dragOffsetY i32
+	windowDragAppIndex i32
+	windowDragOffsetX i32
+	windowDragOffsetY i32
 }
 
 type DesktopState struct {
-	desktopSurface Surface
-	desktopDirty bool
-	taskbarSurface Surface
-	// taskbarChangeCount is the windowChangeCount the task bar shows.
-	taskbarChangeCount i32
-	launcherSurface Surface
-	launcherOpen bool
-	launcherDirty bool
-	launcherHover i32
-	clockShown str
-	clockSecond i64
+	desktopBackgroundSurface RenderSurface
+	desktopBackgroundRedrawNeeded bool
+	desktopTaskBarSurface RenderSurface
+	// The windowStackChangeCount that the task bar shows.
+	desktopTaskBarWindowStackChangeCount i32
+	desktopLaunchMenuSurface RenderSurface
+	desktopLaunchMenuOpen bool
+	desktopLaunchMenuRedrawNeeded bool
+	desktopLaunchMenuHoverEntryIndex i32
+	desktopClockText str
+	desktopClockUnixSeconds i64
 }
 
-var launcherItems []str = []str{"TERM      console", "VAULT     files", "PULSE     system", "TRACE     netmap", "BEVELDESK retro demo", "ABOUT     deepline", "REBOOT"}
-var launcherApps []i32 = []i32{AppTerm, AppVault, AppPulse, AppTrace, AppBevel, AppAbout, -1}
+var desktopLaunchMenuEntryTexts []str = []str{"TERM      console", "VAULT     files", "PULSE     system", "TRACE     netmap", "BEVELDESK retro demo", "ABOUT     deepline", "REBOOT"}
+var desktopLaunchMenuEntryAppIndexes []i32 = []i32{AppIndexTerm, AppIndexVault, AppIndexPulse, AppIndexTrace, AppIndexBevelDesk, AppIndexAbout, -1}
 
-func windowAdd(window *WindowState, app i32, desk i32, name str, title str, x i32, y i32, w i32, h i32) {
-	var win Window
-	win.app = app
-	win.desk = desk
-	win.name = name
-	win.title = title
-	win.x = x
-	win.y = y
-	win.w = w
-	win.h = h
-	win.dirty = true
-	window.windows = append(window.windows, win)
-	window.zOrder = append(window.zOrder, app)
+func windowCreateFon(windowState *WindowState, appIndex i32, deskCode i32, appName str, titleText str, positionX i32, positionY i32, width i32, height i32) {
+	var appWindow Window
+	appWindow.windowAppIndex = appIndex
+	appWindow.windowDeskCode = deskCode
+	appWindow.windowAppName = appName
+	appWindow.windowTitleText = titleText
+	appWindow.windowPositionX = positionX
+	appWindow.windowPositionY = positionY
+	appWindow.windowWidth = width
+	appWindow.windowHeight = height
+	appWindow.windowRedrawNeeded = true
+	windowState.windows = append(windowState.windows, appWindow)
+	windowState.windowStackAppIndexes = append(windowState.windowStackAppIndexes, appIndex)
 }
 
-// windowInitFon places the windows for a screen of the given size and makes
-// their surfaces.
-func windowInitFon(window *WindowState, sw i32, sh i32) {
-	var dx i32 = (sw - 1024) / 2
-	var dy i32 = (sh - 768) / 2
-	if dx < 0 {
-		dx = 0
+// windowSystemInitFon places the windows for a screen of the given size and
+// makes their surfaces.
+func windowSystemInitFon(windowState *WindowState, screenWidth i32, screenHeight i32) {
+	var layoutOffsetX i32 = (screenWidth - 1024) / 2
+	var layoutOffsetY i32 = (screenHeight - 768) / 2
+	if layoutOffsetX < 0 {
+		layoutOffsetX = 0
 	}
-	if dy < 0 {
-		dy = 0
+	if layoutOffsetY < 0 {
+		layoutOffsetY = 0
 	}
-	windowAdd(window, AppTerm, DeskMain, "term", "TERM // console", 150 + dx, 64 + dy, 612, 372)
-	windowAdd(window, AppVault, DeskMain, "vault", "VAULT // files", 230 + dx, 110 + dy, 640, 400)
-	windowAdd(window, AppPulse, DeskMain, "pulse", "PULSE // system", 590 + dx, 52 + dy, 408, 324)
-	windowAdd(window, AppTrace, DeskMain, "trace", "TRACE // netmap", 140 + dx, 96 + dy, 612, 414)
-	windowAdd(window, AppBevel, DeskMain, "bevel", "BEVELDESK // retro demo", 110 + dx, 44 + dy, 720, 520)
-	windowAdd(window, AppAbout, DeskMain, "about", "ABOUT // deepline", 300 + dx, 170 + dy, 456, 300)
-	windowAdd(window, AppJotter, DeskBevel, "jotter", "Jotter", 140, 36, 372, 236)
-	windowAdd(window, AppSketch, DeskBevel, "sketch", "Sketch", 230, 96, 360, 276)
-	windowAdd(window, AppMachine, DeskBevel, "machine", "This Machine", 170, 150, 348, 188)
-	for i := 0; i < len(window.windows); i++ {
-		window.windows[i].surface = surfaceNew(window.windows[i].w, window.windows[i].h)
+	windowCreateFon(windowState, AppIndexTerm, DeskCodeDeepline, "term", "TERM // console", 150 + layoutOffsetX, 64 + layoutOffsetY, 612, 372)
+	windowCreateFon(windowState, AppIndexVault, DeskCodeDeepline, "vault", "VAULT // files", 230 + layoutOffsetX, 110 + layoutOffsetY, 640, 400)
+	windowCreateFon(windowState, AppIndexPulse, DeskCodeDeepline, "pulse", "PULSE // system", 590 + layoutOffsetX, 52 + layoutOffsetY, 408, 324)
+	windowCreateFon(windowState, AppIndexTrace, DeskCodeDeepline, "trace", "TRACE // netmap", 140 + layoutOffsetX, 96 + layoutOffsetY, 612, 414)
+	windowCreateFon(windowState, AppIndexBevelDesk, DeskCodeDeepline, "bevel", "BEVELDESK // retro demo", 110 + layoutOffsetX, 44 + layoutOffsetY, 720, 520)
+	windowCreateFon(windowState, AppIndexAbout, DeskCodeDeepline, "about", "ABOUT // deepline", 300 + layoutOffsetX, 170 + layoutOffsetY, 456, 300)
+	windowCreateFon(windowState, AppIndexJotter, DeskCodeBevelDesk, "jotter", "Jotter", 140, 36, 372, 236)
+	windowCreateFon(windowState, AppIndexSketch, DeskCodeBevelDesk, "sketch", "Sketch", 230, 96, 360, 276)
+	windowCreateFon(windowState, AppIndexThisMachine, DeskCodeBevelDesk, "machine", "This Machine", 170, 150, 348, 188)
+	for windowIndex := 0; windowIndex < len(windowState.windows); windowIndex++ {
+		windowState.windows[windowIndex].windowSurface = renderSurfaceCreateFon(windowState.windows[windowIndex].windowWidth, windowState.windows[windowIndex].windowHeight)
 	}
-	window.dragWindow = -1
+	windowState.windowDragAppIndex = -1
 }
 
-func windowTeardownFon(window *WindowState) {
-	for i := 0; i < len(window.windows); i++ {
-		surfaceDelete(window.windows[i].surface)
-	}
-}
-
-func desktopInitFon(desktop *DesktopState, sw i32, sh i32) {
-	global launcherItems
-	desktop.desktopSurface = surfaceNew(sw, sh)
-	desktop.taskbarSurface = surfaceNew(sw, TaskBarHeight)
-	desktop.launcherSurface = surfaceNew(LauncherWidth, 30 + len(launcherItems) * LauncherItemHeight)
-	desktop.desktopDirty = true
-	desktop.taskbarChangeCount = -1
-	desktop.launcherDirty = true
-	desktop.launcherHover = -1
-	desktop.clockSecond = -1L
-}
-
-func desktopTeardownFon(desktop *DesktopState) {
-	surfaceDelete(desktop.launcherSurface)
-	surfaceDelete(desktop.taskbarSurface)
-	surfaceDelete(desktop.desktopSurface)
-}
-
-func windowDirty(window *WindowState, app i32) {
-	window.windows[app].dirty = true
-	if window.windows[app].desk == DeskBevel {
-		window.windows[AppBevel].dirty = true
+func windowSystemTeardownFon(windowState *WindowState) {
+	for windowIndex := 0; windowIndex < len(windowState.windows); windowIndex++ {
+		renderSurfaceDeleteFon(windowState.windows[windowIndex].windowSurface)
 	}
 }
 
-// windowRaise moves app to the top of zOrder.
-func windowRaise(window *WindowState, app i32) {
-	var order []i32
-	for i := 0; i < len(window.zOrder); i++ {
-		if window.zOrder[i] != app {
-			order = append(order, window.zOrder[i])
+func desktopSystemInitFon(desktopState *DesktopState, screenWidth i32, screenHeight i32) {
+	global desktopLaunchMenuEntryTexts
+	desktopState.desktopBackgroundSurface = renderSurfaceCreateFon(screenWidth, screenHeight)
+	desktopState.desktopTaskBarSurface = renderSurfaceCreateFon(screenWidth, DesktopTaskBarHeight)
+	desktopState.desktopLaunchMenuSurface = renderSurfaceCreateFon(DesktopLaunchMenuWidth, 30 + len(desktopLaunchMenuEntryTexts) * DesktopLaunchMenuEntryHeight)
+	desktopState.desktopBackgroundRedrawNeeded = true
+	desktopState.desktopTaskBarWindowStackChangeCount = -1
+	desktopState.desktopLaunchMenuRedrawNeeded = true
+	desktopState.desktopLaunchMenuHoverEntryIndex = -1
+	desktopState.desktopClockUnixSeconds = -1L
+}
+
+func desktopSystemTeardownFon(desktopState *DesktopState) {
+	renderSurfaceDeleteFon(desktopState.desktopLaunchMenuSurface)
+	renderSurfaceDeleteFon(desktopState.desktopTaskBarSurface)
+	renderSurfaceDeleteFon(desktopState.desktopBackgroundSurface)
+}
+
+func windowRedrawRequestFon(windowState *WindowState, appIndex i32) {
+	windowState.windows[appIndex].windowRedrawNeeded = true
+	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
+		windowState.windows[AppIndexBevelDesk].windowRedrawNeeded = true
+	}
+}
+
+// windowRaiseFon moves the window of an app to the top of the window stack.
+func windowRaiseFon(windowState *WindowState, appIndex i32) {
+	var raisedStackAppIndexes []i32
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		if windowState.windowStackAppIndexes[stackIndex] != appIndex {
+			raisedStackAppIndexes = append(raisedStackAppIndexes, windowState.windowStackAppIndexes[stackIndex])
 		}
 	}
-	order = append(order, app)
-	window.zOrder = order
-	window.windowChangeCount++
-	if window.windows[app].desk == DeskBevel {
-		windowDirty(window, app)
+	raisedStackAppIndexes = append(raisedStackAppIndexes, appIndex)
+	windowState.windowStackAppIndexes = raisedStackAppIndexes
+	windowState.windowStackChangeCount++
+	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
+		windowRedrawRequestFon(windowState, appIndex)
 	}
 }
 
-func windowOpen(state *CxosState, app i32) {
-	var window *WindowState = &state.window
-	if !window.windows[app].open {
-		window.windows[app].open = true
-		window.windows[app].dirty = true
-		appOpened(state, app)
-		logLine(sprintf("open %s", window.windows[app].name))
+func windowOpenFon(cxosState *CxosState, appIndex i32) {
+	var windowState *WindowState = &cxosState.windowState
+	if !windowState.windows[appIndex].windowOpen {
+		windowState.windows[appIndex].windowOpen = true
+		windowState.windows[appIndex].windowRedrawNeeded = true
+		appOpenPrepareFon(cxosState, appIndex)
+		pageLogLinePrintFon(sprintf("open %s", windowState.windows[appIndex].windowAppName))
 	}
-	windowRaise(window, app)
-	if window.windows[app].desk == DeskBevel {
-		windowRaise(window, AppBevel)
-		windowDirty(window, app)
+	windowRaiseFon(windowState, appIndex)
+	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
+		windowRaiseFon(windowState, AppIndexBevelDesk)
+		windowRedrawRequestFon(windowState, appIndex)
 	}
-	logLine(sprintf("focus %s", window.windows[app].name))
+	pageLogLinePrintFon(sprintf("focus %s", windowState.windows[appIndex].windowAppName))
 }
 
-func windowClose(window *WindowState, app i32) {
-	if !window.windows[app].open {
+func windowCloseFon(windowState *WindowState, appIndex i32) {
+	if !windowState.windows[appIndex].windowOpen {
 		return
 	}
-	window.windows[app].open = false
-	window.windowChangeCount++
-	window.dragWindow = -1
-	if window.windows[app].desk == DeskBevel {
-		window.windows[AppBevel].dirty = true
+	windowState.windows[appIndex].windowOpen = false
+	windowState.windowStackChangeCount++
+	windowState.windowDragAppIndex = -1
+	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
+		windowState.windows[AppIndexBevelDesk].windowRedrawNeeded = true
 	}
-	logLine(sprintf("close %s", window.windows[app].name))
+	pageLogLinePrintFon(sprintf("close %s", windowState.windows[appIndex].windowAppName))
 }
 
-func windowCloseAllFon(window *WindowState) {
-	for i := 0; i < len(window.windows); i++ {
-		window.windows[i].open = false
+func windowAllCloseFon(windowState *WindowState) {
+	for windowIndex := 0; windowIndex < len(windowState.windows); windowIndex++ {
+		windowState.windows[windowIndex].windowOpen = false
 	}
-	window.windowChangeCount++
+	windowState.windowStackChangeCount++
 }
 
-// windowDragStartFon starts a drag of app, held at x, y of the window.
-func windowDragStartFon(window *WindowState, app i32, x i32, y i32) {
-	window.dragWindow = app
-	window.dragOffsetX = x
-	window.dragOffsetY = y
+// windowDragStartFon starts a drag of a window, held at an offset in it.
+func windowDragStartFon(windowState *WindowState, appIndex i32, offsetX i32, offsetY i32) {
+	windowState.windowDragAppIndex = appIndex
+	windowState.windowDragOffsetX = offsetX
+	windowState.windowDragOffsetY = offsetY
 }
 
-// windowFocused returns the top open window of desk, or -1.
-func windowFocused(window *WindowState, desk i32) (app i32) {
-	app = -1
-	for i := len(window.zOrder) - 1; i >= 0; i-- {
-		var w i32 = window.zOrder[i]
-		if window.windows[w].open && window.windows[w].desk == desk {
-			app = w
+// windowFocusedAppIndexFof returns the app of the top open window of a desk,
+// or -1.
+func windowFocusedAppIndexFof(windowState *WindowState, deskCode i32) (appIndex i32) {
+	appIndex = -1
+	for stackIndex := len(windowState.windowStackAppIndexes) - 1; stackIndex >= 0; stackIndex-- {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == deskCode {
+			appIndex = stackAppIndex
 			return
 		}
 	}
 }
 
-// windowAt returns the top open window of desk under x, y, or -1. On the
-// bevel desk x and y are in the BevelDesk content.
-func windowAt(window *WindowState, desk i32, x i32, y i32) (app i32) {
-	app = -1
-	for i := len(window.zOrder) - 1; i >= 0; i-- {
-		var w i32 = window.zOrder[i]
-		var win Window = window.windows[w]
-		if win.open && win.desk == desk && x >= win.x && x < win.x + win.w && y >= win.y && y < win.y + win.h {
-			app = w
+// windowAtPointAppIndexFof returns the app of the top open window of a desk at a
+// point, or -1. For DeskCodeBevelDesk the point is in the BevelDesk content.
+func windowAtPointAppIndexFof(windowState *WindowState, deskCode i32, pointX i32, pointY i32) (appIndex i32) {
+	appIndex = -1
+	for stackIndex := len(windowState.windowStackAppIndexes) - 1; stackIndex >= 0; stackIndex-- {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		var appWindow Window = windowState.windows[stackAppIndex]
+		if appWindow.windowOpen && appWindow.windowDeskCode == deskCode && pointX >= appWindow.windowPositionX && pointX < appWindow.windowPositionX + appWindow.windowWidth && pointY >= appWindow.windowPositionY && pointY < appWindow.windowPositionY + appWindow.windowHeight {
+			appIndex = stackAppIndex
 			return
 		}
 	}
 }
 
-// windowFocusCycle raises the lowest open window of the desktop, as Tab does.
-func windowFocusCycle(window *WindowState) {
-	for i := 0; i < len(window.zOrder); i++ {
-		var w i32 = window.zOrder[i]
-		if window.windows[w].open && window.windows[w].desk == DeskMain {
-			windowRaise(window, w)
-			logLine(sprintf("focus %s", window.windows[w].name))
+// windowFocusCycleFon raises the lowest open window of the desktop, as Tab does.
+func windowFocusCycleFon(windowState *WindowState) {
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == DeskCodeDeepline {
+			windowRaiseFon(windowState, stackAppIndex)
+			pageLogLinePrintFon(sprintf("focus %s", windowState.windows[stackAppIndex].windowAppName))
 			return
 		}
 	}
 }
 
-func windowMoveTo(window *WindowState, screen *ScreenState, app i32, x i32, y i32) {
-	var win Window = window.windows[app]
-	var minY i32 = TopBarHeight
-	var maxX i32 = screen.screenWidth - 60
-	var maxY i32 = screen.screenHeight - TaskBarHeight - TitleHeight
-	if win.desk == DeskBevel {
-		minY = 0
-		maxX = window.windows[AppBevel].w - 40
-		maxY = window.windows[AppBevel].h - TitleHeight - BevelTaskHeight - 20
+func windowMoveFon(windowState *WindowState, screenState *ScreenState, appIndex i32, positionX i32, positionY i32) {
+	var appWindow Window = windowState.windows[appIndex]
+	var minimumPositionY i32 = DesktopTopBarHeight
+	var maximumPositionX i32 = screenState.screenWidth - 60
+	var maximumPositionY i32 = screenState.screenHeight - DesktopTaskBarHeight - WindowTitleBarHeight
+	if appWindow.windowDeskCode == DeskCodeBevelDesk {
+		minimumPositionY = 0
+		maximumPositionX = windowState.windows[AppIndexBevelDesk].windowWidth - 40
+		maximumPositionY = windowState.windows[AppIndexBevelDesk].windowHeight - WindowTitleBarHeight - BevelDeskTaskBarHeight - 20
 	}
-	if x < 60 - win.w {
-		x = 60 - win.w
+	if positionX < 60 - appWindow.windowWidth {
+		positionX = 60 - appWindow.windowWidth
 	}
-	if x > maxX {
-		x = maxX
+	if positionX > maximumPositionX {
+		positionX = maximumPositionX
 	}
-	if y < minY {
-		y = minY
+	if positionY < minimumPositionY {
+		positionY = minimumPositionY
 	}
-	if y > maxY {
-		y = maxY
+	if positionY > maximumPositionY {
+		positionY = maximumPositionY
 	}
-	window.windows[app].x = x
-	window.windows[app].y = y
-	if win.desk == DeskBevel {
-		window.windows[AppBevel].dirty = true
+	windowState.windows[appIndex].windowPositionX = positionX
+	windowState.windows[appIndex].windowPositionY = positionY
+	if appWindow.windowDeskCode == DeskCodeBevelDesk {
+		windowState.windows[AppIndexBevelDesk].windowRedrawNeeded = true
 	}
 }
 
-// windowRender draws the chrome and content of a window into its surface.
-func windowRender(state *CxosState, app i32) {
-	var render *RenderState = &state.render
-	var window *WindowState = &state.window
-	var win Window = window.windows[app]
-	surfaceBegin(render, win.surface)
-	if win.desk == DeskMain {
-		chromeDraw(render, win)
+// windowSurfaceRedrawFon draws the decoration and content of a window into its
+// surface.
+func windowSurfaceRedrawFon(cxosState *CxosState, appIndex i32) {
+	var renderState *RenderState = &cxosState.renderState
+	var windowState *WindowState = &cxosState.windowState
+	var appWindow Window = windowState.windows[appIndex]
+	renderSurfaceTargetBeginFon(renderState, appWindow.windowSurface)
+	if appWindow.windowDeskCode == DeskCodeDeepline {
+		windowDecorationDrawFon(renderState, appWindow)
 	} else {
-		bevelChromeDraw(render, window, win)
+		bevelDeskWindowDecorationDrawFon(renderState, windowState, appWindow)
 	}
-	appRender(state, app, win)
-	surfaceEnd()
-	window.windows[app].dirty = false
+	appContentDrawFon(cxosState, appIndex, appWindow)
+	renderSurfaceTargetEndFon()
+	windowState.windows[appIndex].windowRedrawNeeded = false
 }
 
-// chromeDraw draws the DEEPLINE frame of a window: a dark glass panel, a
-// title strip with corner ticks and the close box.
-func chromeDraw(render *RenderState, win Window) {
-	var w f32 = i32.f32(win.w)
-	var h f32 = i32.f32(win.h)
-	rectGradient(render, 0.0, 0.0, w, h, 0.02, 0.07, 0.14, 0.96, 0.01, 0.03, 0.08, 0.96)
-	rectGradientSide(render, 0.0, 0.0, w, 24.0, 0.05, 0.25, 0.42, 1.0, 0.02, 0.09, 0.18, 1.0)
-	colorSet(0.2, 0.75, 1.0, 1.0)
-	rectFill(render, 0.0, 23.0, w, 1.0)
-	colorSet(0.12, 0.42, 0.62, 1.0)
-	rectOutline(render, 0.0, 0.0, w, h, 1.0)
-	colorSet(0.35, 0.9, 1.0, 1.0)
-	rectFill(render, 0.0, 0.0, 10.0, 2.0)
-	rectFill(render, 0.0, 0.0, 2.0, 10.0)
-	rectFill(render, w - 10.0, h - 2.0, 10.0, 2.0)
-	rectFill(render, w - 2.0, h - 10.0, 2.0, 10.0)
-	colorSet(0.7, 0.95, 1.0, 1.0)
-	textDraw(render, win.title, 10.0, 4.0, 2.0)
-	colorSet(1.0, 0.35, 0.5, 1.0)
-	rectOutline(render, w - 22.0, 4.0, 16.0, 16.0, 1.0)
-	lineDraw(render, w - 18.0, 8.0, w - 10.0, 16.0, 2.0)
-	lineDraw(render, w - 10.0, 8.0, w - 18.0, 16.0, 2.0)
+// windowDecorationDrawFon draws the DEEPLINE frame of a window: a dark glass
+// panel, a title bar with corner ticks and the close box.
+func windowDecorationDrawFon(renderState *RenderState, appWindow Window) {
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	var windowHeight f32 = i32.f32(appWindow.windowHeight)
+	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, windowWidth, windowHeight, 0.02, 0.07, 0.14, 0.96, 0.01, 0.03, 0.08, 0.96)
+	renderRectangleHorizontalGradientFillFon(renderState, 0.0, 0.0, windowWidth, 24.0, 0.05, 0.25, 0.42, 1.0, 0.02, 0.09, 0.18, 1.0)
+	renderColorSetFon(0.2, 0.75, 1.0, 1.0)
+	renderRectangleFillFon(renderState, 0.0, 23.0, windowWidth, 1.0)
+	renderColorSetFon(0.12, 0.42, 0.62, 1.0)
+	renderRectangleOutlineDrawFon(renderState, 0.0, 0.0, windowWidth, windowHeight, 1.0)
+	renderColorSetFon(0.35, 0.9, 1.0, 1.0)
+	renderRectangleFillFon(renderState, 0.0, 0.0, 10.0, 2.0)
+	renderRectangleFillFon(renderState, 0.0, 0.0, 2.0, 10.0)
+	renderRectangleFillFon(renderState, windowWidth - 10.0, windowHeight - 2.0, 10.0, 2.0)
+	renderRectangleFillFon(renderState, windowWidth - 2.0, windowHeight - 10.0, 2.0, 10.0)
+	renderColorSetFon(0.7, 0.95, 1.0, 1.0)
+	renderTextDrawFon(renderState, appWindow.windowTitleText, 10.0, 4.0, 2.0)
+	renderColorSetFon(1.0, 0.35, 0.5, 1.0)
+	renderRectangleOutlineDrawFon(renderState, windowWidth - 22.0, 4.0, 16.0, 16.0, 1.0)
+	renderLineDrawFon(renderState, windowWidth - 18.0, 8.0, windowWidth - 10.0, 16.0, 2.0)
+	renderLineDrawFon(renderState, windowWidth - 10.0, 8.0, windowWidth - 18.0, 16.0, 2.0)
 }
 
-// desktopRender draws the wallpaper, the icons and the top bar of DEEPLINE.
-func desktopRender(render *RenderState, desktop *DesktopState, screen *ScreenState) {
-	var w f32 = i32.f32(screen.screenWidth)
-	var h f32 = i32.f32(screen.screenHeight)
-	surfaceBegin(render, desktop.desktopSurface)
-	rectGradient(render, 0.0, 0.0, w, h, 0.0, 0.04, 0.1, 1.0, 0.01, 0.02, 0.05, 1.0)
+// desktopBackgroundSurfaceRedrawFon draws the wallpaper, the icons and the top
+// bar of DEEPLINE.
+func desktopBackgroundSurfaceRedrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
+	var screenWidth f32 = i32.f32(screenState.screenWidth)
+	var screenHeight f32 = i32.f32(screenState.screenHeight)
+	renderSurfaceTargetBeginFon(renderState, desktopState.desktopBackgroundSurface)
+	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, screenHeight, 0.0, 0.04, 0.1, 1.0, 0.01, 0.02, 0.05, 1.0)
 	// A perspective floor of lines toward a horizon, faint.
-	var horizon f32 = h * 0.62
-	colorSet(0.1, 0.4, 0.8, 0.10)
-	for i := 0; i < 13; i++ {
-		var fx f32 = i32.f32(i - 6)
-		lineDraw(render, w * 0.5 + fx * 30.0, horizon, w * 0.5 + fx * 240.0, h, 1.0)
+	var horizonTop f32 = screenHeight * 0.62
+	renderColorSetFon(0.1, 0.4, 0.8, 0.10)
+	for floorLineIndex := 0; floorLineIndex < 13; floorLineIndex++ {
+		var floorLineOffset f32 = i32.f32(floorLineIndex - 6)
+		renderLineDrawFon(renderState, screenWidth * 0.5 + floorLineOffset * 30.0, horizonTop, screenWidth * 0.5 + floorLineOffset * 240.0, screenHeight, 1.0)
 	}
-	var y f32 = horizon
-	var step f32 = 6.0
-	for y < h {
-		colorSet(0.1, 0.45, 0.85, 0.10)
-		rectFill(render, 0.0, y, w, 1.0)
-		y = y + step
-		step = step * 1.35
+	var floorLineTop f32 = horizonTop
+	var floorLineSpacing f32 = 6.0
+	for floorLineTop < screenHeight {
+		renderColorSetFon(0.1, 0.45, 0.85, 0.10)
+		renderRectangleFillFon(renderState, 0.0, floorLineTop, screenWidth, 1.0)
+		floorLineTop = floorLineTop + floorLineSpacing
+		floorLineSpacing = floorLineSpacing * 1.35
 	}
-	colorSet(0.2, 0.6, 1.0, 0.25)
-	rectFill(render, 0.0, horizon, w, 1.0)
+	renderColorSetFon(0.2, 0.6, 1.0, 0.25)
+	renderRectangleFillFon(renderState, 0.0, horizonTop, screenWidth, 1.0)
 	// The dotted grid of the upper sky.
-	colorSet(0.2, 0.5, 0.9, 0.12)
-	for gy := 60; i32.f32(gy) < horizon - 20.0; gy = gy + 40 {
-		for gx := 140; gx < screen.screenWidth; gx = gx + 40 {
-			rectFillI(render, gx, gy, 2, 2)
+	renderColorSetFon(0.2, 0.5, 0.9, 0.12)
+	for dotTop := 60; i32.f32(dotTop) < horizonTop - 20.0; dotTop = dotTop + 40 {
+		for dotLeft := 140; dotLeft < screenState.screenWidth; dotLeft = dotLeft + 40 {
+			renderRectangleWholePixelsFillFon(renderState, dotLeft, dotTop, 2, 2)
 		}
 	}
-	textGlowDraw(render, "DEEPLINE", w - 400.0, horizon - 100.0, 8.0, 0.1, 0.35, 0.6)
-	colorSet(0.2, 0.5, 0.75, 0.7)
-	textDraw(render, "a desktop written in CX, running on WebAssembly", w - 400.0, horizon - 30.0, 1.0)
+	renderTextGlowDrawFon(renderState, "DEEPLINE", screenWidth - 400.0, horizonTop - 100.0, 8.0, 0.1, 0.35, 0.6)
+	renderColorSetFon(0.2, 0.5, 0.75, 0.7)
+	renderTextDrawFon(renderState, "a desktop written in CX, running on WebAssembly", screenWidth - 400.0, horizonTop - 30.0, 1.0)
 	// The icons down the left side.
-	for i := 0; i < 6; i++ {
-		var iy f32 = i32.f32(TopBarHeight + 16 + i * 76)
-		colorSet(0.03, 0.12, 0.2, 0.7)
-		rectFill(render, 18.0, iy, 92.0, 66.0)
-		colorSet(0.15, 0.5, 0.75, 0.6)
-		rectOutline(render, 18.0, iy, 92.0, 66.0, 1.0)
-		colorSet(0.4, 0.9, 1.0, 1.0)
-		iconDraw(render, i, 48.0, iy + 6.0, 2.0)
-		colorSet(0.6, 0.9, 1.0, 1.0)
-		var label str = desktopIconLabel(i)
-		textDraw(render, label, 64.0 - i32.f32(textWidth(label, 1)) / 2.0, iy + 48.0, 1.0)
+	for iconIndex := 0; iconIndex < 6; iconIndex++ {
+		var iconTop f32 = i32.f32(DesktopTopBarHeight + 16 + iconIndex * 76)
+		renderColorSetFon(0.03, 0.12, 0.2, 0.7)
+		renderRectangleFillFon(renderState, 18.0, iconTop, 92.0, 66.0)
+		renderColorSetFon(0.15, 0.5, 0.75, 0.6)
+		renderRectangleOutlineDrawFon(renderState, 18.0, iconTop, 92.0, 66.0, 1.0)
+		renderColorSetFon(0.4, 0.9, 1.0, 1.0)
+		renderIconDrawFon(renderState, iconIndex, 48.0, iconTop + 6.0, 2.0)
+		renderColorSetFon(0.6, 0.9, 1.0, 1.0)
+		var labelText str = desktopIconLabelTextFof(iconIndex)
+		renderTextDrawFon(renderState, labelText, 64.0 - i32.f32(renderTextWidthFof(labelText, 1)) / 2.0, iconTop + 48.0, 1.0)
 	}
 	// The top bar.
-	rectGradient(render, 0.0, 0.0, w, 28.0, 0.03, 0.12, 0.22, 0.97, 0.01, 0.05, 0.1, 0.97)
-	colorSet(0.2, 0.7, 1.0, 0.8)
-	rectFill(render, 0.0, 27.0, w, 1.0)
-	colorSet(0.4, 0.9, 1.0, 1.0)
-	iconDraw(render, IconNode, 8.0, 6.0, 1.0)
-	textGlowDraw(render, "DEEPLINE", 30.0, 6.0, 2.0, 0.4, 0.9, 1.0)
-	colorSet(0.3, 0.6, 0.8, 1.0)
-	textDraw(render, "node cx-01   link secure   ` opens the deck", 150.0, 10.0, 1.0)
-	surfaceEnd()
-	desktop.desktopDirty = false
+	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, 28.0, 0.03, 0.12, 0.22, 0.97, 0.01, 0.05, 0.1, 0.97)
+	renderColorSetFon(0.2, 0.7, 1.0, 0.8)
+	renderRectangleFillFon(renderState, 0.0, 27.0, screenWidth, 1.0)
+	renderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	renderIconDrawFon(renderState, RenderIconIndexRelay, 8.0, 6.0, 1.0)
+	renderTextGlowDrawFon(renderState, "DEEPLINE", 30.0, 6.0, 2.0, 0.4, 0.9, 1.0)
+	renderColorSetFon(0.3, 0.6, 0.8, 1.0)
+	renderTextDrawFon(renderState, "node cx-01   link secure   ` opens the deck", 150.0, 10.0, 1.0)
+	renderSurfaceTargetEndFon()
+	desktopState.desktopBackgroundRedrawNeeded = false
 }
 
-// desktopRedrawFon makes the next frame draw the wallpaper layer again.
-func desktopRedrawFon(desktop *DesktopState) {
-	desktop.desktopDirty = true
+// desktopBackgroundRedrawRequestFon makes the next frame draw the background
+// again.
+func desktopBackgroundRedrawRequestFon(desktopState *DesktopState) {
+	desktopState.desktopBackgroundRedrawNeeded = true
 }
 
-func desktopIconLabel(i i32) (label str) {
-	global launcherItems
-	var item str = launcherItems[i]
-	label = string.TrimSurroundingWhitespace(string.SubstringByByteRange(item, 0, 9))
+func desktopIconLabelTextFof(iconIndex i32) (labelText str) {
+	global desktopLaunchMenuEntryTexts
+	var launchMenuEntryText str = desktopLaunchMenuEntryTexts[iconIndex]
+	labelText = string.TrimSurroundingWhitespace(string.SubstringByByteRange(launchMenuEntryText, 0, 9))
 }
 
-// desktopIconAt returns the app of the desktop icon under x, y, or -1.
-func desktopIconAt(x i32, y i32) (app i32) {
-	app = -1
-	if x < 18 || x >= 110 || y < TopBarHeight + 16 {
+// desktopIconAtPointAppIndexFof returns the app of the desktop icon at a point
+// of the screen, or -1.
+func desktopIconAtPointAppIndexFof(screenX i32, screenY i32) (appIndex i32) {
+	appIndex = -1
+	if screenX < 18 || screenX >= 110 || screenY < DesktopTopBarHeight + 16 {
 		return
 	}
-	var i i32 = (y - TopBarHeight - 16) / 76
-	if i < 6 && (y - TopBarHeight - 16) % 76 < 66 {
-		app = i
+	var iconIndex i32 = (screenY - DesktopTopBarHeight - 16) / 76
+	if iconIndex < 6 && (screenY - DesktopTopBarHeight - 16) % 76 < 66 {
+		appIndex = iconIndex
 	}
 }
 
-// taskbarRender draws the deck button and a tab for each open window.
-func taskbarRender(render *RenderState, desktop *DesktopState, window *WindowState, screen *ScreenState) {
-	var w f32 = i32.f32(screen.screenWidth)
-	var focused i32 = windowFocused(window, DeskMain)
-	surfaceBegin(render, desktop.taskbarSurface)
-	rectGradient(render, 0.0, 0.0, w, 32.0, 0.02, 0.09, 0.17, 0.97, 0.01, 0.03, 0.07, 0.97)
-	colorSet(0.2, 0.7, 1.0, 0.8)
-	rectFill(render, 0.0, 0.0, w, 1.0)
-	colorSet(0.05, 0.3, 0.5, 1.0)
-	rectFill(render, 6.0, 5.0, 84.0, 22.0)
-	colorSet(0.4, 0.9, 1.0, 1.0)
-	rectOutline(render, 6.0, 5.0, 84.0, 22.0, 1.0)
-	textDraw(render, "DECK", 24.0, 8.0, 2.0)
-	var x f32 = 100.0
-	for i := 0; i < AppJotter; i++ {
-		if window.windows[i].open && window.windows[i].desk == DeskMain {
-			if i == focused {
-				colorSet(0.06, 0.28, 0.45, 1.0)
+// desktopTaskBarSurfaceRedrawFon draws the DECK button and a tab for each open
+// window.
+func desktopTaskBarSurfaceRedrawFon(renderState *RenderState, desktopState *DesktopState, windowState *WindowState, screenState *ScreenState) {
+	var screenWidth f32 = i32.f32(screenState.screenWidth)
+	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
+	renderSurfaceTargetBeginFon(renderState, desktopState.desktopTaskBarSurface)
+	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, 32.0, 0.02, 0.09, 0.17, 0.97, 0.01, 0.03, 0.07, 0.97)
+	renderColorSetFon(0.2, 0.7, 1.0, 0.8)
+	renderRectangleFillFon(renderState, 0.0, 0.0, screenWidth, 1.0)
+	renderColorSetFon(0.05, 0.3, 0.5, 1.0)
+	renderRectangleFillFon(renderState, 6.0, 5.0, 84.0, 22.0)
+	renderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	renderRectangleOutlineDrawFon(renderState, 6.0, 5.0, 84.0, 22.0, 1.0)
+	renderTextDrawFon(renderState, "DECK", 24.0, 8.0, 2.0)
+	var tabLeft f32 = 100.0
+	for tabAppIndex := 0; tabAppIndex < AppIndexJotter; tabAppIndex++ {
+		if windowState.windows[tabAppIndex].windowOpen && windowState.windows[tabAppIndex].windowDeskCode == DeskCodeDeepline {
+			if tabAppIndex == focusedAppIndex {
+				renderColorSetFon(0.06, 0.28, 0.45, 1.0)
 			} else {
-				colorSet(0.03, 0.12, 0.2, 1.0)
+				renderColorSetFon(0.03, 0.12, 0.2, 1.0)
 			}
-			rectFill(render, x, 5.0, 136.0, 22.0)
-			colorSet(0.2, 0.6, 0.85, 1.0)
-			rectOutline(render, x, 5.0, 136.0, 22.0, 1.0)
-			colorSet(0.6, 0.92, 1.0, 1.0)
-			textDraw(render, textFit(string.SubstringByByteRange(window.windows[i].title, 0, string.ByteIndexOfFirstSubstring(window.windows[i].title, " ")), 10), x + 8.0, 8.0, 2.0)
-			x = x + 142.0
+			renderRectangleFillFon(renderState, tabLeft, 5.0, 136.0, 22.0)
+			renderColorSetFon(0.2, 0.6, 0.85, 1.0)
+			renderRectangleOutlineDrawFon(renderState, tabLeft, 5.0, 136.0, 22.0, 1.0)
+			renderColorSetFon(0.6, 0.92, 1.0, 1.0)
+			renderTextDrawFon(renderState, renderTextCutToColumnsFof(string.SubstringByByteRange(windowState.windows[tabAppIndex].windowTitleText, 0, string.ByteIndexOfFirstSubstring(windowState.windows[tabAppIndex].windowTitleText, " ")), 10), tabLeft + 8.0, 8.0, 2.0)
+			tabLeft = tabLeft + 142.0
 		}
 	}
-	surfaceEnd()
-	desktop.taskbarChangeCount = window.windowChangeCount
+	renderSurfaceTargetEndFon()
+	desktopState.desktopTaskBarWindowStackChangeCount = windowState.windowStackChangeCount
 }
 
-// taskbarAt returns the app of the tab under x, -2 for the deck button and
-// -1 for none.
-func taskbarAt(window *WindowState, x i32) (app i32) {
-	app = -1
-	if x >= 6 && x < 90 {
-		app = -2
+// desktopTaskBarAtPointAppIndexFof returns the app of the tab under screenX, -2
+// for the DECK button, which opens the launch menu, and -1 for none.
+func desktopTaskBarAtPointAppIndexFof(windowState *WindowState, screenX i32) (appIndex i32) {
+	appIndex = -1
+	if screenX >= 6 && screenX < 90 {
+		appIndex = -2
 		return
 	}
-	var left i32 = 100
-	for i := 0; i < AppJotter; i++ {
-		if window.windows[i].open && window.windows[i].desk == DeskMain {
-			if x >= left && x < left + 136 {
-				app = i
+	var tabLeft i32 = 100
+	for tabAppIndex := 0; tabAppIndex < AppIndexJotter; tabAppIndex++ {
+		if windowState.windows[tabAppIndex].windowOpen && windowState.windows[tabAppIndex].windowDeskCode == DeskCodeDeepline {
+			if screenX >= tabLeft && screenX < tabLeft + 136 {
+				appIndex = tabAppIndex
 				return
 			}
-			left = left + 142
+			tabLeft = tabLeft + 142
 		}
 	}
 }
 
-func launcherRender(render *RenderState, desktop *DesktopState) {
-	global launcherItems
-	var h f32 = i32.f32(desktop.launcherSurface.h)
-	surfaceBegin(render, desktop.launcherSurface)
-	colorSet(0.02, 0.07, 0.14, 0.97)
-	rectFill(render, 0.0, 0.0, 240.0, h)
-	colorSet(0.3, 0.85, 1.0, 1.0)
-	rectOutline(render, 0.0, 0.0, 240.0, h, 1.0)
-	colorSet(0.2, 0.55, 0.8, 1.0)
-	textDraw(render, "DECK // launch", 10.0, 8.0, 1.0)
-	for i := 0; i < len(launcherItems); i++ {
-		var y f32 = 24.0 + i32.f32(i * LauncherItemHeight)
-		if i == desktop.launcherHover {
-			rectGradientSide(render, 2.0, y, 236.0, 24.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.1, 0.2, 1.0)
+func desktopLaunchMenuSurfaceRedrawFon(renderState *RenderState, desktopState *DesktopState) {
+	global desktopLaunchMenuEntryTexts
+	var launchMenuHeight f32 = i32.f32(desktopState.desktopLaunchMenuSurface.surfaceHeight)
+	renderSurfaceTargetBeginFon(renderState, desktopState.desktopLaunchMenuSurface)
+	renderColorSetFon(0.02, 0.07, 0.14, 0.97)
+	renderRectangleFillFon(renderState, 0.0, 0.0, 240.0, launchMenuHeight)
+	renderColorSetFon(0.3, 0.85, 1.0, 1.0)
+	renderRectangleOutlineDrawFon(renderState, 0.0, 0.0, 240.0, launchMenuHeight, 1.0)
+	renderColorSetFon(0.2, 0.55, 0.8, 1.0)
+	renderTextDrawFon(renderState, "DECK // launch", 10.0, 8.0, 1.0)
+	for entryIndex := 0; entryIndex < len(desktopLaunchMenuEntryTexts); entryIndex++ {
+		var entryTop f32 = 24.0 + i32.f32(entryIndex * DesktopLaunchMenuEntryHeight)
+		if entryIndex == desktopState.desktopLaunchMenuHoverEntryIndex {
+			renderRectangleHorizontalGradientFillFon(renderState, 2.0, entryTop, 236.0, 24.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.1, 0.2, 1.0)
 		}
-		colorSet(0.6, 0.92, 1.0, 1.0)
-		textDraw(render, launcherItems[i], 12.0, y + 4.0, 2.0)
+		renderColorSetFon(0.6, 0.92, 1.0, 1.0)
+		renderTextDrawFon(renderState, desktopLaunchMenuEntryTexts[entryIndex], 12.0, entryTop + 4.0, 2.0)
 	}
-	surfaceEnd()
-	desktop.launcherDirty = false
+	renderSurfaceTargetEndFon()
+	desktopState.desktopLaunchMenuRedrawNeeded = false
 }
 
-func launcherTop(desktop *DesktopState, screen *ScreenState) (y i32) {
-	y = screen.screenHeight - TaskBarHeight - desktop.launcherSurface.h - 4
+func desktopLaunchMenuTopFof(desktopState *DesktopState, screenState *ScreenState) (launchMenuTop i32) {
+	launchMenuTop = screenState.screenHeight - DesktopTaskBarHeight - desktopState.desktopLaunchMenuSurface.surfaceHeight - 4
 }
 
-// launcherItemAt returns the item under x, y of the screen, or -1.
-func launcherItemAt(desktop *DesktopState, screen *ScreenState, x i32, y i32) (item i32) {
-	global launcherItems
-	item = -1
-	var top i32 = launcherTop(desktop, screen) + 24
-	if x < 6 || x >= 6 + LauncherWidth || y < top {
+// desktopLaunchMenuAtPointEntryIndexFof returns the menu entry at a point of
+// the screen, or -1.
+func desktopLaunchMenuAtPointEntryIndexFof(desktopState *DesktopState, screenState *ScreenState, screenX i32, screenY i32) (entryIndex i32) {
+	global desktopLaunchMenuEntryTexts
+	entryIndex = -1
+	var firstEntryTop i32 = desktopLaunchMenuTopFof(desktopState, screenState) + 24
+	if screenX < 6 || screenX >= 6 + DesktopLaunchMenuWidth || screenY < firstEntryTop {
 		return
 	}
-	var i i32 = (y - top) / LauncherItemHeight
-	if i < len(launcherItems) {
-		item = i
+	var candidateEntryIndex i32 = (screenY - firstEntryTop) / DesktopLaunchMenuEntryHeight
+	if candidateEntryIndex < len(desktopLaunchMenuEntryTexts) {
+		entryIndex = candidateEntryIndex
 	}
 }
 
-func launcherToggle(desktop *DesktopState) {
-	desktop.launcherOpen = !desktop.launcherOpen
-	desktop.launcherDirty = true
-	desktop.launcherHover = -1
-	if desktop.launcherOpen {
-		logLine("deck open")
+func desktopLaunchMenuToggleFon(desktopState *DesktopState) {
+	desktopState.desktopLaunchMenuOpen = !desktopState.desktopLaunchMenuOpen
+	desktopState.desktopLaunchMenuRedrawNeeded = true
+	desktopState.desktopLaunchMenuHoverEntryIndex = -1
+	if desktopState.desktopLaunchMenuOpen {
+		pageLogLinePrintFon("deck open")
 	}
 }
 
-func launcherChoose(state *CxosState, item i32) {
-	global launcherApps
-	var desktop *DesktopState = &state.desktop
-	desktop.launcherOpen = false
-	if launcherApps[item] < 0 {
-		rebootStart(state)
+func desktopLaunchMenuEntryChooseFon(cxosState *CxosState, entryIndex i32) {
+	global desktopLaunchMenuEntryAppIndexes
+	var desktopState *DesktopState = &cxosState.desktopState
+	desktopState.desktopLaunchMenuOpen = false
+	if desktopLaunchMenuEntryAppIndexes[entryIndex] < 0 {
+		bootScreenRestartFon(cxosState)
 		return
 	}
-	windowOpen(state, launcherApps[item])
+	windowOpenFon(cxosState, desktopLaunchMenuEntryAppIndexes[entryIndex])
 }
 
-// desktopFrame renders what changed and composes the screen.
-func desktopFrame(state *CxosState) {
-	var render *RenderState = &state.render
-	var screen *ScreenState = &state.screen
-	var frame *FrameState = &state.frame
-	var window *WindowState = &state.window
-	var desktop *DesktopState = &state.desktop
-	var pulse *PulseState = &state.pulse
-	for i := 0; i < len(window.zOrder); i++ {
-		var a i32 = window.zOrder[i]
-		if window.windows[a].desk == DeskBevel && window.windows[a].open && window.windows[a].dirty {
-			windowRender(state, a)
+// desktopFrameDrawFon redraws the surfaces that changed and composes the screen.
+func desktopFrameDrawFon(cxosState *CxosState) {
+	var renderState *RenderState = &cxosState.renderState
+	var screenState *ScreenState = &cxosState.screenState
+	var frameStatisticsState *FrameStatisticsState = &cxosState.frameStatisticsState
+	var windowState *WindowState = &cxosState.windowState
+	var desktopState *DesktopState = &cxosState.desktopState
+	var pulseState *PulseState = &cxosState.pulseState
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowDeskCode == DeskCodeBevelDesk && windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowRedrawNeeded {
+			windowSurfaceRedrawFon(cxosState, stackAppIndex)
 		}
 	}
-	for i := 0; i < len(window.zOrder); i++ {
-		var b i32 = window.zOrder[i]
-		if window.windows[b].desk == DeskMain && window.windows[b].open && window.windows[b].dirty {
-			windowRender(state, b)
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowDeskCode == DeskCodeDeepline && windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowRedrawNeeded {
+			windowSurfaceRedrawFon(cxosState, stackAppIndex)
 		}
 	}
-	if desktop.desktopDirty {
-		desktopRender(render, desktop, screen)
+	if desktopState.desktopBackgroundRedrawNeeded {
+		desktopBackgroundSurfaceRedrawFon(renderState, desktopState, screenState)
 	}
-	if desktop.taskbarChangeCount != window.windowChangeCount {
-		taskbarRender(render, desktop, window, screen)
+	if desktopState.desktopTaskBarWindowStackChangeCount != windowState.windowStackChangeCount {
+		desktopTaskBarSurfaceRedrawFon(renderState, desktopState, windowState, screenState)
 	}
-	if desktop.launcherOpen && desktop.launcherDirty {
-		launcherRender(render, desktop)
+	if desktopState.desktopLaunchMenuOpen && desktopState.desktopLaunchMenuRedrawNeeded {
+		desktopLaunchMenuSurfaceRedrawFon(renderState, desktopState)
 	}
-	screenBegin(render, screen.screenWidth, screen.screenHeight)
-	surfaceDraw(render, desktop.desktopSurface, 0, 0, 1.0)
-	clockDraw(render, desktop, screen)
-	var focused i32 = windowFocused(window, DeskMain)
-	for i := 0; i < len(window.zOrder); i++ {
-		var c i32 = window.zOrder[i]
-		if window.windows[c].open && window.windows[c].desk == DeskMain {
-			var win Window = window.windows[c]
-			var x f32 = i32.f32(win.x)
-			var y f32 = i32.f32(win.y)
-			var w f32 = i32.f32(win.w)
-			var h f32 = i32.f32(win.h)
-			colorSet(0.0, 0.0, 0.0, 0.35)
-			rectFill(render, x + 8.0, y + 10.0, w, h)
-			if c == focused {
-				colorSet(0.2, 0.7, 1.0, 0.10)
-				rectOutline(render, x - 6.0, y - 6.0, w + 12.0, h + 12.0, 3.0)
-				colorSet(0.2, 0.75, 1.0, 0.22)
-				rectOutline(render, x - 3.0, y - 3.0, w + 6.0, h + 6.0, 2.0)
+	renderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	renderSurfaceDrawFon(renderState, desktopState.desktopBackgroundSurface, 0, 0, 1.0)
+	desktopClockDrawFon(renderState, desktopState, screenState)
+	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == DeskCodeDeepline {
+			var appWindow Window = windowState.windows[stackAppIndex]
+			var windowLeft f32 = i32.f32(appWindow.windowPositionX)
+			var windowTop f32 = i32.f32(appWindow.windowPositionY)
+			var windowWidth f32 = i32.f32(appWindow.windowWidth)
+			var windowHeight f32 = i32.f32(appWindow.windowHeight)
+			renderColorSetFon(0.0, 0.0, 0.0, 0.35)
+			renderRectangleFillFon(renderState, windowLeft + 8.0, windowTop + 10.0, windowWidth, windowHeight)
+			if stackAppIndex == focusedAppIndex {
+				renderColorSetFon(0.2, 0.7, 1.0, 0.10)
+				renderRectangleOutlineDrawFon(renderState, windowLeft - 6.0, windowTop - 6.0, windowWidth + 12.0, windowHeight + 12.0, 3.0)
+				renderColorSetFon(0.2, 0.75, 1.0, 0.22)
+				renderRectangleOutlineDrawFon(renderState, windowLeft - 3.0, windowTop - 3.0, windowWidth + 6.0, windowHeight + 6.0, 2.0)
 			}
-			surfaceDraw(render, win.surface, win.x, win.y, 1.0)
-			if c == focused {
-				colorSet(0.35, 0.9, 1.0, 0.9)
-				rectOutline(render, x, y, w, h, 1.0)
+			renderSurfaceDrawFon(renderState, appWindow.windowSurface, appWindow.windowPositionX, appWindow.windowPositionY, 1.0)
+			if stackAppIndex == focusedAppIndex {
+				renderColorSetFon(0.35, 0.9, 1.0, 0.9)
+				renderRectangleOutlineDrawFon(renderState, windowLeft, windowTop, windowWidth, windowHeight, 1.0)
 			}
-			appOverlay(state, c, win)
+			appAnimationDrawFon(cxosState, stackAppIndex, appWindow)
 		}
 	}
-	surfaceDraw(render, desktop.taskbarSurface, 0, screen.screenHeight - TaskBarHeight, 1.0)
-	pulseTaskbarDraw(render, pulse, frame, screen)
-	if desktop.launcherOpen {
-		surfaceDraw(render, desktop.launcherSurface, 6, launcherTop(desktop, screen), 1.0)
+	renderSurfaceDrawFon(renderState, desktopState.desktopTaskBarSurface, 0, screenState.screenHeight - DesktopTaskBarHeight, 1.0)
+	pulseTaskBarFrameRateDrawFon(renderState, pulseState, frameStatisticsState, screenState)
+	if desktopState.desktopLaunchMenuOpen {
+		renderSurfaceDrawFon(renderState, desktopState.desktopLaunchMenuSurface, 6, desktopLaunchMenuTopFof(desktopState, screenState), 1.0)
 	}
-	scanlinesDraw(render, screen.screenWidth, screen.screenHeight)
-	screenEnd()
+	renderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	renderScreenTargetEndFon()
 }
 
-// desktopPress handles a press of the left button at x, y of the screen.
-func desktopPress(state *CxosState, x i32, y i32) {
-	var screen *ScreenState = &state.screen
-	var window *WindowState = &state.window
-	var desktop *DesktopState = &state.desktop
-	if desktop.launcherOpen {
-		var item i32 = launcherItemAt(desktop, screen, x, y)
-		if item >= 0 {
-			launcherChoose(state, item)
+// desktopMousePressFon handles a press of the left button at a point of the
+// screen.
+func desktopMousePressFon(cxosState *CxosState, screenX i32, screenY i32) {
+	var screenState *ScreenState = &cxosState.screenState
+	var windowState *WindowState = &cxosState.windowState
+	var desktopState *DesktopState = &cxosState.desktopState
+	if desktopState.desktopLaunchMenuOpen {
+		var entryIndex i32 = desktopLaunchMenuAtPointEntryIndexFof(desktopState, screenState, screenX, screenY)
+		if entryIndex >= 0 {
+			desktopLaunchMenuEntryChooseFon(cxosState, entryIndex)
 			return
 		}
-		desktop.launcherOpen = false
-		if y >= screen.screenHeight - TaskBarHeight && taskbarAt(window, x) == -2 {
+		desktopState.desktopLaunchMenuOpen = false
+		if screenY >= screenState.screenHeight - DesktopTaskBarHeight && desktopTaskBarAtPointAppIndexFof(windowState, screenX) == -2 {
 			return
 		}
 	}
-	if y >= screen.screenHeight - TaskBarHeight {
-		var tab i32 = taskbarAt(window, x)
-		if tab == -2 {
-			launcherToggle(desktop)
-		} else if tab >= 0 {
-			windowRaise(window, tab)
-			logLine(sprintf("focus %s", window.windows[tab].name))
+	if screenY >= screenState.screenHeight - DesktopTaskBarHeight {
+		var tabAppIndex i32 = desktopTaskBarAtPointAppIndexFof(windowState, screenX)
+		if tabAppIndex == -2 {
+			desktopLaunchMenuToggleFon(desktopState)
+		} else if tabAppIndex >= 0 {
+			windowRaiseFon(windowState, tabAppIndex)
+			pageLogLinePrintFon(sprintf("focus %s", windowState.windows[tabAppIndex].windowAppName))
 		}
 		return
 	}
-	var app i32 = windowAt(window, DeskMain, x, y)
-	if app >= 0 {
-		var win Window = window.windows[app]
-		windowRaise(window, app)
-		var lx i32 = x - win.x
-		var ly i32 = y - win.y
-		if ly < TitleHeight {
-			if lx >= win.w - 24 {
-				windowClose(window, app)
+	var appIndex i32 = windowAtPointAppIndexFof(windowState, DeskCodeDeepline, screenX, screenY)
+	if appIndex >= 0 {
+		var appWindow Window = windowState.windows[appIndex]
+		windowRaiseFon(windowState, appIndex)
+		var windowX i32 = screenX - appWindow.windowPositionX
+		var windowY i32 = screenY - appWindow.windowPositionY
+		if windowY < WindowTitleBarHeight {
+			if windowX >= appWindow.windowWidth - 24 {
+				windowCloseFon(windowState, appIndex)
 				return
 			}
-			windowDragStartFon(window, app, lx, ly)
+			windowDragStartFon(windowState, appIndex, windowX, windowY)
 			return
 		}
-		appPress(state, app, win, lx, ly - TitleHeight)
+		appMousePressFon(cxosState, appIndex, appWindow, windowX, windowY - WindowTitleBarHeight)
 		return
 	}
-	var icon i32 = desktopIconAt(x, y)
-	if icon >= 0 {
-		windowOpen(state, icon)
+	var iconAppIndex i32 = desktopIconAtPointAppIndexFof(screenX, screenY)
+	if iconAppIndex >= 0 {
+		windowOpenFon(cxosState, iconAppIndex)
 	}
 }
 
-func desktopRelease(state *CxosState) {
-	var window *WindowState = &state.window
-	if window.dragWindow >= 0 {
-		var win Window = window.windows[window.dragWindow]
-		logLine(sprintf("move %s %d %d", win.name, win.x, win.y))
-		window.dragWindow = -1
+func desktopMouseReleaseFon(cxosState *CxosState) {
+	var windowState *WindowState = &cxosState.windowState
+	if windowState.windowDragAppIndex >= 0 {
+		var appWindow Window = windowState.windows[windowState.windowDragAppIndex]
+		pageLogLinePrintFon(sprintf("move %s %d %d", appWindow.windowAppName, appWindow.windowPositionX, appWindow.windowPositionY))
+		windowState.windowDragAppIndex = -1
 	}
-	appRelease(state)
+	appMouseReleaseFon(cxosState)
 }
 
-func desktopMove(state *CxosState, x i32, y i32) {
-	var screen *ScreenState = &state.screen
-	var window *WindowState = &state.window
-	var desktop *DesktopState = &state.desktop
-	if window.dragWindow >= 0 {
-		if window.windows[window.dragWindow].desk == DeskMain {
-			windowMoveTo(window, screen, window.dragWindow, x - window.dragOffsetX, y - window.dragOffsetY)
+func desktopMouseMoveFon(cxosState *CxosState, screenX i32, screenY i32) {
+	var screenState *ScreenState = &cxosState.screenState
+	var windowState *WindowState = &cxosState.windowState
+	var desktopState *DesktopState = &cxosState.desktopState
+	if windowState.windowDragAppIndex >= 0 {
+		if windowState.windows[windowState.windowDragAppIndex].windowDeskCode == DeskCodeDeepline {
+			windowMoveFon(windowState, screenState, windowState.windowDragAppIndex, screenX - windowState.windowDragOffsetX, screenY - windowState.windowDragOffsetY)
 		} else {
-			var bevelWindow Window = window.windows[AppBevel]
-			windowMoveTo(window, screen, window.dragWindow, x - bevelWindow.x - window.dragOffsetX, y - bevelWindow.y - TitleHeight - window.dragOffsetY)
+			var bevelDeskWindow Window = windowState.windows[AppIndexBevelDesk]
+			windowMoveFon(windowState, screenState, windowState.windowDragAppIndex, screenX - bevelDeskWindow.windowPositionX - windowState.windowDragOffsetX, screenY - bevelDeskWindow.windowPositionY - WindowTitleBarHeight - windowState.windowDragOffsetY)
 		}
 		return
 	}
-	if desktop.launcherOpen {
-		var item i32 = launcherItemAt(desktop, screen, x, y)
-		if item != desktop.launcherHover {
-			desktop.launcherHover = item
-			desktop.launcherDirty = true
+	if desktopState.desktopLaunchMenuOpen {
+		var entryIndex i32 = desktopLaunchMenuAtPointEntryIndexFof(desktopState, screenState, screenX, screenY)
+		if entryIndex != desktopState.desktopLaunchMenuHoverEntryIndex {
+			desktopState.desktopLaunchMenuHoverEntryIndex = entryIndex
+			desktopState.desktopLaunchMenuRedrawNeeded = true
 		}
 	}
-	appDrag(state, x, y)
+	appMouseMoveFon(cxosState, screenX, screenY)
 }
 
-// desktopKey handles a key press: the deck, focus and window keys, then
-// the focused app.
-func desktopKey(state *CxosState, key i32, mods i32) {
-	global launcherItems
-	var screen *ScreenState = &state.screen
-	var window *WindowState = &state.window
-	var desktop *DesktopState = &state.desktop
-	if key == 96 {
-		launcherToggle(desktop)
+// desktopKeyPressFon handles a key press: the launch menu, focus and window
+// keys, then the focused app.
+func desktopKeyPressFon(cxosState *CxosState, keyCode i32, modifierKeyBits i32) {
+	global desktopLaunchMenuEntryTexts
+	var screenState *ScreenState = &cxosState.screenState
+	var windowState *WindowState = &cxosState.windowState
+	var desktopState *DesktopState = &cxosState.desktopState
+	if keyCode == 96 {
+		desktopLaunchMenuToggleFon(desktopState)
 		return
 	}
-	if desktop.launcherOpen {
-		if key == 265 {
-			desktop.launcherHover = (desktop.launcherHover + len(launcherItems) - 1) % len(launcherItems)
-			desktop.launcherDirty = true
-		} else if key == 264 {
-			desktop.launcherHover = (desktop.launcherHover + 1) % len(launcherItems)
-			desktop.launcherDirty = true
-		} else if key == 257 && desktop.launcherHover >= 0 {
-			launcherChoose(state, desktop.launcherHover)
-		} else if key == 256 {
-			desktop.launcherOpen = false
+	if desktopState.desktopLaunchMenuOpen {
+		if keyCode == 265 {
+			desktopState.desktopLaunchMenuHoverEntryIndex = (desktopState.desktopLaunchMenuHoverEntryIndex + len(desktopLaunchMenuEntryTexts) - 1) % len(desktopLaunchMenuEntryTexts)
+			desktopState.desktopLaunchMenuRedrawNeeded = true
+		} else if keyCode == 264 {
+			desktopState.desktopLaunchMenuHoverEntryIndex = (desktopState.desktopLaunchMenuHoverEntryIndex + 1) % len(desktopLaunchMenuEntryTexts)
+			desktopState.desktopLaunchMenuRedrawNeeded = true
+		} else if keyCode == 257 && desktopState.desktopLaunchMenuHoverEntryIndex >= 0 {
+			desktopLaunchMenuEntryChooseFon(cxosState, desktopState.desktopLaunchMenuHoverEntryIndex)
+		} else if keyCode == 256 {
+			desktopState.desktopLaunchMenuOpen = false
 		}
 		return
 	}
-	var focused i32 = windowFocused(window, DeskMain)
-	if key == 258 {
-		windowFocusCycle(window)
+	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
+	if keyCode == 258 {
+		windowFocusCycleFon(windowState)
 		return
 	}
-	if focused < 0 {
+	if focusedAppIndex < 0 {
 		return
 	}
-	if key == 256 {
-		windowClose(window, focused)
+	if keyCode == 256 {
+		windowCloseFon(windowState, focusedAppIndex)
 		return
 	}
-	if mods & 2 == 2 && key >= 262 && key <= 265 {
-		var win Window = window.windows[focused]
-		var dx i32
-		var dy i32
-		if key == 262 {
-			dx = 16
-		} else if key == 263 {
-			dx = -16
-		} else if key == 264 {
-			dy = 16
+	if modifierKeyBits & 2 == 2 && keyCode >= 262 && keyCode <= 265 {
+		var appWindow Window = windowState.windows[focusedAppIndex]
+		var moveX i32
+		var moveY i32
+		if keyCode == 262 {
+			moveX = 16
+		} else if keyCode == 263 {
+			moveX = -16
+		} else if keyCode == 264 {
+			moveY = 16
 		} else {
-			dy = -16
+			moveY = -16
 		}
-		windowMoveTo(window, screen, focused, win.x + dx, win.y + dy)
-		logLine(sprintf("move %s %d %d", win.name, window.windows[focused].x, window.windows[focused].y))
+		windowMoveFon(windowState, screenState, focusedAppIndex, appWindow.windowPositionX + moveX, appWindow.windowPositionY + moveY)
+		pageLogLinePrintFon(sprintf("move %s %d %d", appWindow.windowAppName, windowState.windows[focusedAppIndex].windowPositionX, windowState.windows[focusedAppIndex].windowPositionY))
 		return
 	}
-	appKey(state, focused, key, mods)
+	appKeyPressFon(cxosState, focusedAppIndex, keyCode, modifierKeyBits)
 }

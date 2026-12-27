@@ -5,690 +5,692 @@ import "sys/os"
 import "sys/string"
 
 // CX has no function values, so the window manager reaches each app
-// through these switches on the app number.
+// through these choices on the app index.
 
-func appOpened(state *CxosState, app i32) {
-	if app == AppVault {
-		vaultOpen(&state.vault, &state.window, state.vault.vaultPath)
-	} else if app == AppBevel {
-		bevelOpened(&state.render, &state.bevel, &state.window)
+func appOpenPrepareFon(cxosState *CxosState, appIndex i32) {
+	if appIndex == AppIndexVault {
+		vaultFolderOpenFon(&cxosState.vaultState, &cxosState.windowState, cxosState.vaultState.vaultFolderPathText)
+	} else if appIndex == AppIndexBevelDesk {
+		bevelDeskOpenPrepareFon(&cxosState.renderState, &cxosState.bevelDeskState, &cxosState.windowState)
 	}
 }
 
-// appsTick runs once a frame and marks the windows that animate dirty.
-func appsTick(state *CxosState) {
-	pulseTickFon(&state.pulse, &state.window, state.tickTime)
-	traceTick(&state.trace, &state.window, state.tickTime)
-	bevelTick(&state.bevel, &state.window)
+// appSystemsUpdateFon runs once a frame and requests a redraw of the windows
+// that changed.
+func appSystemsUpdateFon(cxosState *CxosState) {
+	pulseSystemUpdateFon(&cxosState.pulseState, &cxosState.windowState, cxosState.tickTimeSeconds)
+	traceSystemUpdateFon(&cxosState.traceState, &cxosState.windowState, cxosState.tickTimeSeconds)
+	bevelDeskSystemUpdateFon(&cxosState.bevelDeskState, &cxosState.windowState)
 }
 
-// appRender draws the content of an app below the title of its window.
-func appRender(state *CxosState, app i32, win Window) {
-	if app == AppTerm {
-		termRender(&state.render, &state.term, win)
-	} else if app == AppVault {
-		vaultRender(&state.render, &state.vault, win)
-	} else if app == AppPulse {
-		pulseRender(&state.render, &state.frame, &state.window, state.tickTime, win)
-	} else if app == AppTrace {
-		traceRender(&state.render, &state.trace, win)
-	} else if app == AppBevel {
-		bevelRender(&state.render, &state.bevel, &state.window, win)
-	} else if app == AppAbout {
-		aboutRender(&state.render, win)
-	} else if app == AppJotter {
-		jotterRender(&state.render, &state.jotter, win)
-	} else if app == AppSketch {
-		sketchRender(&state.render, &state.sketch, win)
-	} else if app == AppMachine {
-		machineRender(&state.render, win)
+// appContentDrawFon draws the content of an app below the title bar of its
+// window.
+func appContentDrawFon(cxosState *CxosState, appIndex i32, appWindow Window) {
+	if appIndex == AppIndexTerm {
+		termContentDrawFon(&cxosState.renderState, &cxosState.termState, appWindow)
+	} else if appIndex == AppIndexVault {
+		vaultContentDrawFon(&cxosState.renderState, &cxosState.vaultState, appWindow)
+	} else if appIndex == AppIndexPulse {
+		pulseContentDrawFon(&cxosState.renderState, &cxosState.frameStatisticsState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow)
+	} else if appIndex == AppIndexTrace {
+		traceContentDrawFon(&cxosState.renderState, &cxosState.traceState, appWindow)
+	} else if appIndex == AppIndexBevelDesk {
+		bevelDeskContentDrawFon(&cxosState.renderState, &cxosState.bevelDeskState, &cxosState.windowState, appWindow)
+	} else if appIndex == AppIndexAbout {
+		aboutContentDrawFon(&cxosState.renderState, appWindow)
+	} else if appIndex == AppIndexJotter {
+		jotterContentDrawFon(&cxosState.renderState, &cxosState.jotterState, appWindow)
+	} else if appIndex == AppIndexSketch {
+		sketchContentDrawFon(&cxosState.renderState, &cxosState.sketchState, appWindow)
+	} else if appIndex == AppIndexThisMachine {
+		thisMachineContentDrawFon(&cxosState.renderState, appWindow)
 	}
 }
 
-// appOverlay draws what moves every frame over the surface of a window.
-func appOverlay(state *CxosState, app i32, win Window) {
-	if app == AppTerm {
-		termOverlay(&state.render, &state.term, &state.window, state.tickTime, win)
-	} else if app == AppTrace {
-		traceOverlay(&state.render, &state.trace, state.tickTime, win)
+// appAnimationDrawFon draws what moves every frame over the surface of a window.
+func appAnimationDrawFon(cxosState *CxosState, appIndex i32, appWindow Window) {
+	if appIndex == AppIndexTerm {
+		termCursorDrawFon(&cxosState.renderState, &cxosState.termState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow)
+	} else if appIndex == AppIndexTrace {
+		traceLinkAnimationDrawFon(&cxosState.renderState, &cxosState.traceState, cxosState.tickTimeSeconds, appWindow)
 	}
 }
 
-// appPress gets a press at x, y of the content of a window.
-func appPress(state *CxosState, app i32, win Window, x i32, y i32) {
-	if app == AppVault {
-		vaultPress(&state.vault, &state.window, win, x, y)
-	} else if app == AppTrace {
-		tracePress(&state.trace, &state.window, state.tickTime, win, x, y)
-	} else if app == AppBevel {
-		bevelPress(state, win, x, y)
-	} else if app == AppAbout {
-		aboutPress(state, x, y)
+// appMousePressFon gets a press at a point of the content of a window.
+func appMousePressFon(cxosState *CxosState, appIndex i32, appWindow Window, contentX i32, contentY i32) {
+	if appIndex == AppIndexVault {
+		vaultMousePressFon(&cxosState.vaultState, &cxosState.windowState, appWindow, contentX, contentY)
+	} else if appIndex == AppIndexTrace {
+		traceMousePressFon(&cxosState.traceState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow, contentX, contentY)
+	} else if appIndex == AppIndexBevelDesk {
+		bevelDeskMousePressFon(cxosState, appWindow, contentX, contentY)
+	} else if appIndex == AppIndexAbout {
+		aboutMousePressFon(cxosState, contentX, contentY)
 	}
 }
 
-func appRelease(state *CxosState) {
-	sketchRelease(&state.sketch)
+func appMouseReleaseFon(cxosState *CxosState) {
+	sketchMouseReleaseFon(&cxosState.sketchState)
 }
 
-func appDrag(state *CxosState, x i32, y i32) {
-	sketchDrag(&state.sketch, &state.window, x, y)
+func appMouseMoveFon(cxosState *CxosState, screenX i32, screenY i32) {
+	sketchMouseMoveFon(&cxosState.sketchState, &cxosState.windowState, screenX, screenY)
 }
 
-func appKey(state *CxosState, app i32, key i32, mods i32) {
-	if app == AppTerm {
-		termKey(state, key, mods)
-	} else if app == AppVault {
-		vaultKey(&state.vault, &state.window, key)
-	} else if app == AppTrace {
-		traceKey(&state.trace, &state.window, state.tickTime, key)
-	} else if app == AppBevel {
-		bevelKey(&state.jotter, &state.window, key, mods)
+func appKeyPressFon(cxosState *CxosState, appIndex i32, keyCode i32, modifierKeyBits i32) {
+	if appIndex == AppIndexTerm {
+		termKeyPressFon(cxosState, keyCode, modifierKeyBits)
+	} else if appIndex == AppIndexVault {
+		vaultKeyPressFon(&cxosState.vaultState, &cxosState.windowState, keyCode)
+	} else if appIndex == AppIndexTrace {
+		traceKeyPressFon(&cxosState.traceState, &cxosState.windowState, cxosState.tickTimeSeconds, keyCode)
+	} else if appIndex == AppIndexBevelDesk {
+		bevelDeskKeyPressFon(&cxosState.jotterState, &cxosState.windowState, keyCode, modifierKeyBits)
 	}
 }
 
-// appByName returns the app a name or a prefix of it names, or -1.
-func appByName(window *WindowState, name str) (app i32) {
-	app = -1
-	if string.ByteLength(name) == 0 {
+// appIndexByNameFof returns the app whose name starts with appName, or -1.
+func appIndexByNameFof(windowState *WindowState, appName str) (appIndex i32) {
+	appIndex = -1
+	if string.ByteLength(appName) == 0 {
 		return
 	}
-	for i := 0; i < AppJotter; i++ {
-		if string.ByteIndexOfFirstSubstring(window.windows[i].name, name) == 0 {
-			app = i
+	for candidateAppIndex := 0; candidateAppIndex < AppIndexJotter; candidateAppIndex++ {
+		if string.ByteIndexOfFirstSubstring(windowState.windows[candidateAppIndex].windowAppName, appName) == 0 {
+			appIndex = candidateAppIndex
 			return
 		}
 	}
 }
 
-// linesSplit splits text at its new lines.
-func linesSplit(text str) (lines []str) {
-	var rest str = text
-	var at i32 = string.ByteIndexOfFirstSubstring(rest, "\n")
-	for at >= 0 {
-		lines = append(lines, string.SubstringByByteRange(rest, 0, at))
-		rest = string.SubstringByByteRange(rest, at + 1, string.ByteLength(rest))
-		at = string.ByteIndexOfFirstSubstring(rest, "\n")
+// textLinesFof splits text at its new lines.
+func textLinesFof(text str) (lineTexts []str) {
+	var remainingText str = text
+	var lineEndIndex i32 = string.ByteIndexOfFirstSubstring(remainingText, "\n")
+	for lineEndIndex >= 0 {
+		lineTexts = append(lineTexts, string.SubstringByByteRange(remainingText, 0, lineEndIndex))
+		remainingText = string.SubstringByByteRange(remainingText, lineEndIndex + 1, string.ByteLength(remainingText))
+		lineEndIndex = string.ByteIndexOfFirstSubstring(remainingText, "\n")
 	}
-	if string.ByteLength(rest) > 0 {
-		lines = append(lines, rest)
+	if string.ByteLength(remainingText) > 0 {
+		lineTexts = append(lineTexts, remainingText)
 	}
 }
 
-func textEndsWith(s str, suffix str) (ends bool) {
-	var n i32 = string.ByteLength(s)
-	var m i32 = string.ByteLength(suffix)
-	ends = n >= m && string.EqualityByByteValue(string.SubstringByByteRange(s, n - m, n), suffix)
+func textEndsWithFof(text str, suffix str) (suffixFound bool) {
+	var textLength i32 = string.ByteLength(text)
+	var suffixLength i32 = string.ByteLength(suffix)
+	suffixFound = textLength >= suffixLength && string.EqualityByByteValue(string.SubstringByByteRange(text, textLength - suffixLength, textLength), suffix)
 }
 
-// pathJoin resolves name against the folder dir. "" is the home folder,
+// filePathJoinedFof resolves entryName against a folder. "" is the home folder,
 // the root of what the program sees.
-func pathJoin(dir str, name str) (path str) {
-	if string.ByteLength(name) == 0 || string.EqualityByByteValue(name, ".") {
-		path = dir
-	} else if string.EqualityByByteValue(name, "~") || string.EqualityByByteValue(name, "/") {
-		path = ""
-	} else if string.EqualityByByteValue(name, "..") {
-		var at i32 = string.ByteIndexOfLastSubstring(dir, "/")
-		if at < 0 {
-			path = ""
+func filePathJoinedFof(folderPathText str, entryName str) (joinedPathText str) {
+	if string.ByteLength(entryName) == 0 || string.EqualityByByteValue(entryName, ".") {
+		joinedPathText = folderPathText
+	} else if string.EqualityByByteValue(entryName, "~") || string.EqualityByByteValue(entryName, "/") {
+		joinedPathText = ""
+	} else if string.EqualityByByteValue(entryName, "..") {
+		var lastSlashIndex i32 = string.ByteIndexOfLastSubstring(folderPathText, "/")
+		if lastSlashIndex < 0 {
+			joinedPathText = ""
 		} else {
-			path = string.SubstringByByteRange(dir, 0, at)
+			joinedPathText = string.SubstringByByteRange(folderPathText, 0, lastSlashIndex)
 		}
-	} else if string.ByteLength(dir) == 0 {
-		path = name
+	} else if string.ByteLength(folderPathText) == 0 {
+		joinedPathText = entryName
 	} else {
-		path = sprintf("%s/%s", dir, name)
+		joinedPathText = sprintf("%s/%s", folderPathText, entryName)
 	}
-	if textEndsWith(path, "/") {
-		path = string.SubstringByByteRange(path, 0, string.ByteLength(path) - 1)
+	if textEndsWithFof(joinedPathText, "/") {
+		joinedPathText = string.SubstringByByteRange(joinedPathText, 0, string.ByteLength(joinedPathText) - 1)
 	}
 }
 
-func pathForSystem(path str) (p str) {
-	p = path
-	if string.ByteLength(path) == 0 {
-		p = "."
+func filePathForOperatingSystemFof(homePathText str) (operatingSystemPathText str) {
+	operatingSystemPathText = homePathText
+	if string.ByteLength(homePathText) == 0 {
+		operatingSystemPathText = "."
 	}
 }
 
 // TERM, the console.
 
 type TermState struct {
-	termLines []str
-	termKinds []i32
-	termInput str
-	termCwd str
+	termOutputLineTexts []str
+	termOutputLineStyleCodes []i32
+	termInputText str
+	termCurrentFolderPathText str
 }
 
-const TermText = 0
-const TermEcho = 1
-const TermError = 2
-const TermAccent = 3
+const TermLineStyleCodeText = 0
+const TermLineStyleCodeEcho = 1
+const TermLineStyleCodeError = 2
+const TermLineStyleCodeAccent = 3
 
-func termInitFon(term *TermState, window *WindowState) {
-	termPrint(term, window, "DEEPLINE term. type help for the commands.", TermAccent)
-	termPrint(term, window, "", TermText)
+func termSystemInitFon(termState *TermState, windowState *WindowState) {
+	termOutputPrintFon(termState, windowState, "DEEPLINE term. type help for the commands.", TermLineStyleCodeAccent)
+	termOutputPrintFon(termState, windowState, "", TermLineStyleCodeText)
 }
 
-func termPrint(term *TermState, window *WindowState, s str, kind i32) {
-	var columns i32 = (window.windows[AppTerm].w - 16) / 12
-	var rest str = s
-	for string.ByteLength(rest) > columns {
-		term.termLines = append(term.termLines, string.SubstringByByteRange(rest, 0, columns))
-		term.termKinds = append(term.termKinds, kind)
-		rest = string.SubstringByByteRange(rest, columns, string.ByteLength(rest))
+func termOutputPrintFon(termState *TermState, windowState *WindowState, text str, lineStyleCode i32) {
+	var columnCount i32 = (windowState.windows[AppIndexTerm].windowWidth - 16) / 12
+	var remainingText str = text
+	for string.ByteLength(remainingText) > columnCount {
+		termState.termOutputLineTexts = append(termState.termOutputLineTexts, string.SubstringByByteRange(remainingText, 0, columnCount))
+		termState.termOutputLineStyleCodes = append(termState.termOutputLineStyleCodes, lineStyleCode)
+		remainingText = string.SubstringByByteRange(remainingText, columnCount, string.ByteLength(remainingText))
 	}
-	term.termLines = append(term.termLines, rest)
-	term.termKinds = append(term.termKinds, kind)
-	if len(term.termLines) > 300 {
-		var keepLines []str
-		var keepKinds []i32
-		for i := len(term.termLines) - 200; i < len(term.termLines); i++ {
-			keepLines = append(keepLines, term.termLines[i])
-			keepKinds = append(keepKinds, term.termKinds[i])
+	termState.termOutputLineTexts = append(termState.termOutputLineTexts, remainingText)
+	termState.termOutputLineStyleCodes = append(termState.termOutputLineStyleCodes, lineStyleCode)
+	if len(termState.termOutputLineTexts) > 300 {
+		var keptLineTexts []str
+		var keptLineStyleCodes []i32
+		for lineIndex := len(termState.termOutputLineTexts) - 200; lineIndex < len(termState.termOutputLineTexts); lineIndex++ {
+			keptLineTexts = append(keptLineTexts, termState.termOutputLineTexts[lineIndex])
+			keptLineStyleCodes = append(keptLineStyleCodes, termState.termOutputLineStyleCodes[lineIndex])
 		}
-		term.termLines = keepLines
-		term.termKinds = keepKinds
+		termState.termOutputLineTexts = keptLineTexts
+		termState.termOutputLineStyleCodes = keptLineStyleCodes
 	}
-	windowDirty(window, AppTerm)
+	windowRedrawRequestFon(windowState, AppIndexTerm)
 }
 
-func termPrompt(term *TermState) (s str) {
-	if string.ByteLength(term.termCwd) == 0 {
-		s = "cx@deepline:~$ "
+func termPromptTextFof(termState *TermState) (promptText str) {
+	if string.ByteLength(termState.termCurrentFolderPathText) == 0 {
+		promptText = "cx@deepline:~$ "
 	} else {
-		s = sprintf("cx@deepline:~/%s$ ", term.termCwd)
+		promptText = sprintf("cx@deepline:~/%s$ ", termState.termCurrentFolderPathText)
 	}
 }
 
-func termRows(win Window) (rows i32) {
-	rows = (win.h - TitleHeight - 12) / 16
+func termRowCountFof(appWindow Window) (rowCount i32) {
+	rowCount = (appWindow.windowHeight - WindowTitleBarHeight - 12) / 16
 }
 
-// termInputShown is the prompt and the input as the last row shows them,
+// termInputRowTextFof is the prompt and the input as the last row shows them,
 // cut from the left to fit.
-func termInputShown(term *TermState, win Window) (s str) {
-	var columns i32 = (win.w - 16) / 12 - 1
-	s = sprintf("%s%s", termPrompt(term), term.termInput)
-	var n i32 = string.ByteLength(s)
-	if n > columns {
-		s = string.SubstringByByteRange(s, n - columns, n)
+func termInputRowTextFof(termState *TermState, appWindow Window) (inputRowText str) {
+	var columnCount i32 = (appWindow.windowWidth - 16) / 12 - 1
+	inputRowText = sprintf("%s%s", termPromptTextFof(termState), termState.termInputText)
+	var inputRowLength i32 = string.ByteLength(inputRowText)
+	if inputRowLength > columnCount {
+		inputRowText = string.SubstringByByteRange(inputRowText, inputRowLength - columnCount, inputRowLength)
 	}
 }
 
-func termRender(render *RenderState, term *TermState, win Window) {
-	var rows i32 = termRows(win)
-	var first i32 = len(term.termLines) - (rows - 1)
-	if first < 0 {
-		first = 0
+func termContentDrawFon(renderState *RenderState, termState *TermState, appWindow Window) {
+	var rowCount i32 = termRowCountFof(appWindow)
+	var firstLineIndex i32 = len(termState.termOutputLineTexts) - (rowCount - 1)
+	if firstLineIndex < 0 {
+		firstLineIndex = 0
 	}
-	var y f32 = 30.0
-	for i := first; i < len(term.termLines); i++ {
-		var kind i32 = term.termKinds[i]
-		if kind == TermEcho {
-			colorSet(0.45, 0.75, 1.0, 1.0)
-		} else if kind == TermError {
-			colorSet(1.0, 0.4, 0.5, 1.0)
-		} else if kind == TermAccent {
-			colorSet(0.4, 1.0, 0.8, 1.0)
+	var lineTop f32 = 30.0
+	for lineIndex := firstLineIndex; lineIndex < len(termState.termOutputLineTexts); lineIndex++ {
+		var lineStyleCode i32 = termState.termOutputLineStyleCodes[lineIndex]
+		if lineStyleCode == TermLineStyleCodeEcho {
+			renderColorSetFon(0.45, 0.75, 1.0, 1.0)
+		} else if lineStyleCode == TermLineStyleCodeError {
+			renderColorSetFon(1.0, 0.4, 0.5, 1.0)
+		} else if lineStyleCode == TermLineStyleCodeAccent {
+			renderColorSetFon(0.4, 1.0, 0.8, 1.0)
 		} else {
-			colorSet(0.65, 0.9, 1.0, 1.0)
+			renderColorSetFon(0.65, 0.9, 1.0, 1.0)
 		}
-		textDraw(render, term.termLines[i], 8.0, y, 2.0)
-		y = y + 16.0
+		renderTextDrawFon(renderState, termState.termOutputLineTexts[lineIndex], 8.0, lineTop, 2.0)
+		lineTop = lineTop + 16.0
 	}
-	colorSet(0.45, 0.75, 1.0, 1.0)
-	textDraw(render, termInputShown(term, win), 8.0, y, 2.0)
+	renderColorSetFon(0.45, 0.75, 1.0, 1.0)
+	renderTextDrawFon(renderState, termInputRowTextFof(termState, appWindow), 8.0, lineTop, 2.0)
 }
 
-// termOverlay draws the blinking cursor.
-func termOverlay(render *RenderState, term *TermState, window *WindowState, tickTime f64, win Window) {
-	if windowFocused(window, DeskMain) != AppTerm || f64.i32(tickTime * 2.0D) % 2 == 1 {
+// termCursorDrawFon draws the blinking cursor.
+func termCursorDrawFon(renderState *RenderState, termState *TermState, windowState *WindowState, tickTimeSeconds f64, appWindow Window) {
+	if windowFocusedAppIndexFof(windowState, DeskCodeDeepline) != AppIndexTerm || f64.i32(tickTimeSeconds * 2.0D) % 2 == 1 {
 		return
 	}
-	var rows i32 = termRows(win)
-	var row i32 = len(term.termLines)
-	if row > rows - 1 {
-		row = rows - 1
+	var rowCount i32 = termRowCountFof(appWindow)
+	var cursorRowIndex i32 = len(termState.termOutputLineTexts)
+	if cursorRowIndex > rowCount - 1 {
+		cursorRowIndex = rowCount - 1
 	}
-	var x i32 = win.x + 8 + string.ByteLength(termInputShown(term, win)) * 12
-	colorSet(0.4, 0.9, 1.0, 0.85)
-	rectFillI(render, x, win.y + 30 + row * 16, 10, 15)
+	var cursorLeft i32 = appWindow.windowPositionX + 8 + string.ByteLength(termInputRowTextFof(termState, appWindow)) * 12
+	renderColorSetFon(0.4, 0.9, 1.0, 0.85)
+	renderRectangleWholePixelsFillFon(renderState, cursorLeft, appWindow.windowPositionY + 30 + cursorRowIndex * 16, 10, 15)
 }
 
-func termKey(state *CxosState, key i32, mods i32) {
-	var window *WindowState = &state.window
-	var term *TermState = &state.term
-	var n i32 = string.ByteLength(term.termInput)
-	if key == 257 {
-		var line str = term.termInput
-		termPrint(term, window, sprintf("%s%s", termPrompt(term), line), TermEcho)
-		term.termInput = ""
-		termRun(state, string.TrimSurroundingWhitespace(line))
-		windowDirty(window, AppTerm)
+func termKeyPressFon(cxosState *CxosState, keyCode i32, modifierKeyBits i32) {
+	var windowState *WindowState = &cxosState.windowState
+	var termState *TermState = &cxosState.termState
+	var inputLength i32 = string.ByteLength(termState.termInputText)
+	if keyCode == 257 {
+		var commandLineText str = termState.termInputText
+		termOutputPrintFon(termState, windowState, sprintf("%s%s", termPromptTextFof(termState), commandLineText), TermLineStyleCodeEcho)
+		termState.termInputText = ""
+		termCommandLineRunFon(cxosState, string.TrimSurroundingWhitespace(commandLineText))
+		windowRedrawRequestFon(windowState, AppIndexTerm)
 		return
 	}
-	if key == 259 {
-		if n > 0 {
-			term.termInput = string.SubstringByByteRange(term.termInput, 0, n - 1)
-			windowDirty(window, AppTerm)
-		}
-		return
-	}
-	if mods & 2 == 2 {
-		if key == 76 {
-			termClear(term, window)
-		} else if key == 85 {
-			term.termInput = ""
-			windowDirty(window, AppTerm)
+	if keyCode == 259 {
+		if inputLength > 0 {
+			termState.termInputText = string.SubstringByByteRange(termState.termInputText, 0, inputLength - 1)
+			windowRedrawRequestFon(windowState, AppIndexTerm)
 		}
 		return
 	}
-	var c i32 = cxostext.KeyCharacterFof(key, mods)
-	if c > 0 && n < 120 {
-		term.termInput = sprintf("%s%s", term.termInput, cxostext.CharacterStringFof(c))
-		windowDirty(window, AppTerm)
-	}
-}
-
-func termClear(term *TermState, window *WindowState) {
-	var noLines []str
-	var noKinds []i32
-	term.termLines = noLines
-	term.termKinds = noKinds
-	windowDirty(window, AppTerm)
-}
-
-// termRun runs a command line.
-func termRun(state *CxosState, line str) {
-	global traceNodeNames, traceNodeAddresses
-	var frame *FrameState = &state.frame
-	var window *WindowState = &state.window
-	var term *TermState = &state.term
-	if string.ByteLength(line) == 0 {
+	if modifierKeyBits & 2 == 2 {
+		if keyCode == 76 {
+			termOutputClearFon(termState, windowState)
+		} else if keyCode == 85 {
+			termState.termInputText = ""
+			windowRedrawRequestFon(windowState, AppIndexTerm)
+		}
 		return
 	}
-	logLine(sprintf("term> %s", line))
-	var command str = line
-	var argument str = ""
-	var at i32 = string.ByteIndexOfFirstSubstring(line, " ")
-	if at > 0 {
-		command = string.SubstringByByteRange(line, 0, at)
-		argument = string.TrimSurroundingWhitespace(string.SubstringByByteRange(line, at + 1, string.ByteLength(line)))
+	var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
+	if characterCode > 0 && inputLength < 120 {
+		termState.termInputText = sprintf("%s%s", termState.termInputText, cxostext.CharacterStringFof(characterCode))
+		windowRedrawRequestFon(windowState, AppIndexTerm)
 	}
-	if string.EqualityByByteValue(command, "help") {
-		termPrint(term, window, "ls [dir]       list a folder", TermText)
-		termPrint(term, window, "cd DIR         change folder, cd .. goes up", TermText)
-		termPrint(term, window, "cat FILE       print a file", TermText)
-		termPrint(term, window, "write FILE TXT write a line to a file", TermText)
-		termPrint(term, window, "mkdir DIR / rm FILE", TermText)
-		termPrint(term, window, "open APP       term vault pulse trace bevel about", TermText)
-		termPrint(term, window, "ps / scan / date / uptime / whoami / uname", TermText)
-		termPrint(term, window, "echo TEXT / clear / exit / reboot", TermText)
-		termPrint(term, window, "keys: ` deck, tab, esc, ctrl+arrows", TermAccent)
-	} else if string.EqualityByByteValue(command, "clear") {
-		termClear(term, window)
-	} else if string.EqualityByByteValue(command, "echo") {
-		termPrint(term, window, argument, TermText)
-	} else if string.EqualityByByteValue(command, "pwd") {
-		termPrint(term, window, sprintf("~/%s", term.termCwd), TermText)
-	} else if string.EqualityByByteValue(command, "whoami") {
-		termPrint(term, window, "cx", TermText)
-	} else if string.EqualityByByteValue(command, "uname") {
-		termPrint(term, window, "DEEPLINE 1.0 cx wasm32 webgl2", TermText)
-	} else if string.EqualityByByteValue(command, "date") {
-		termPrint(term, window, clockText(), TermText)
-	} else if string.EqualityByByteValue(command, "uptime") {
-		termPrint(term, window, sprintf("up %s, %d fps", uptimeText(state.tickTime), frame.frameRate), TermText)
-	} else if string.EqualityByByteValue(command, "ls") {
-		termList(term, window, pathJoin(term.termCwd, argument))
-	} else if string.EqualityByByteValue(command, "cd") {
-		var target str = pathJoin(term.termCwd, argument)
-		var names str
-		var listed bool
-		names, listed = os.DirectoryList(pathForSystem(target))
-		if listed {
-			term.termCwd = target
+}
+
+func termOutputClearFon(termState *TermState, windowState *WindowState) {
+	var emptyLineTexts []str
+	var emptyLineStyleCodes []i32
+	termState.termOutputLineTexts = emptyLineTexts
+	termState.termOutputLineStyleCodes = emptyLineStyleCodes
+	windowRedrawRequestFon(windowState, AppIndexTerm)
+}
+
+// termCommandLineRunFon runs a command line.
+func termCommandLineRunFon(cxosState *CxosState, commandLineText str) {
+	global traceRelayNames, traceRelayAddressTexts
+	var frameStatisticsState *FrameStatisticsState = &cxosState.frameStatisticsState
+	var windowState *WindowState = &cxosState.windowState
+	var termState *TermState = &cxosState.termState
+	if string.ByteLength(commandLineText) == 0 {
+		return
+	}
+	pageLogLinePrintFon(sprintf("term> %s", commandLineText))
+	var commandName str = commandLineText
+	var argumentText str = ""
+	var firstSpaceIndex i32 = string.ByteIndexOfFirstSubstring(commandLineText, " ")
+	if firstSpaceIndex > 0 {
+		commandName = string.SubstringByByteRange(commandLineText, 0, firstSpaceIndex)
+		argumentText = string.TrimSurroundingWhitespace(string.SubstringByByteRange(commandLineText, firstSpaceIndex + 1, string.ByteLength(commandLineText)))
+	}
+	if string.EqualityByByteValue(commandName, "help") {
+		termOutputPrintFon(termState, windowState, "ls [dir]       list a folder", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "cd DIR         change folder, cd .. goes up", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "cat FILE       print a file", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "write FILE TXT write a line to a file", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "mkdir DIR / rm FILE", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "open APP       term vault pulse trace bevel about", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "ps / scan / date / uptime / whoami / uname", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "echo TEXT / clear / exit / reboot", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "keys: ` deck, tab, esc, ctrl+arrows", TermLineStyleCodeAccent)
+	} else if string.EqualityByByteValue(commandName, "clear") {
+		termOutputClearFon(termState, windowState)
+	} else if string.EqualityByByteValue(commandName, "echo") {
+		termOutputPrintFon(termState, windowState, argumentText, TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "pwd") {
+		termOutputPrintFon(termState, windowState, sprintf("~/%s", termState.termCurrentFolderPathText), TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "whoami") {
+		termOutputPrintFon(termState, windowState, "cx", TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "uname") {
+		termOutputPrintFon(termState, windowState, "DEEPLINE 1.0 cx wasm32 webgl2", TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "date") {
+		termOutputPrintFon(termState, windowState, clockTimeOfDayTextFof(), TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "uptime") {
+		termOutputPrintFon(termState, windowState, sprintf("up %s, %d fps", clockUptimeTextFof(cxosState.tickTimeSeconds), frameStatisticsState.frameRatePerSecond), TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "ls") {
+		termFolderPrintFon(termState, windowState, filePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
+	} else if string.EqualityByByteValue(commandName, "cd") {
+		var targetFolderPathText str = filePathJoinedFof(termState.termCurrentFolderPathText, argumentText)
+		var entryNamesText str
+		var folderListed bool
+		entryNamesText, folderListed = os.DirectoryList(filePathForOperatingSystemFof(targetFolderPathText))
+		if folderListed {
+			termState.termCurrentFolderPathText = targetFolderPathText
 		} else {
-			termPrint(term, window, sprintf("cd: %s: no such folder", argument), TermError)
+			termOutputPrintFon(termState, windowState, sprintf("cd: %s: no such folder", argumentText), TermLineStyleCodeError)
 		}
-	} else if string.EqualityByByteValue(command, "cat") {
-		var text str
-		var read bool
-		text, read = os.ReadAllText(pathJoin(term.termCwd, argument))
-		if read {
-			var lines []str = linesSplit(text)
-			for i := 0; i < len(lines); i++ {
-				termPrint(term, window, lines[i], TermText)
+	} else if string.EqualityByByteValue(commandName, "cat") {
+		var fileText str
+		var fileRead bool
+		fileText, fileRead = os.ReadAllText(filePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
+		if fileRead {
+			var lineTexts []str = textLinesFof(fileText)
+			for lineIndex := 0; lineIndex < len(lineTexts); lineIndex++ {
+				termOutputPrintFon(termState, windowState, lineTexts[lineIndex], TermLineStyleCodeText)
 			}
 		} else {
-			termPrint(term, window, sprintf("cat: %s: cannot read", argument), TermError)
+			termOutputPrintFon(termState, windowState, sprintf("cat: %s: cannot read", argumentText), TermLineStyleCodeError)
 		}
-	} else if string.EqualityByByteValue(command, "write") {
-		termWrite(term, window, argument)
-	} else if string.EqualityByByteValue(command, "mkdir") {
-		if os.DirectoryCreate(pathJoin(term.termCwd, argument)) {
-			termPrint(term, window, sprintf("made %s", argument), TermText)
+	} else if string.EqualityByByteValue(commandName, "write") {
+		termFileWriteFon(termState, windowState, argumentText)
+	} else if string.EqualityByByteValue(commandName, "mkdir") {
+		if os.DirectoryCreate(filePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
+			termOutputPrintFon(termState, windowState, sprintf("made %s", argumentText), TermLineStyleCodeText)
 		} else {
-			termPrint(term, window, sprintf("mkdir: %s: failed", argument), TermError)
+			termOutputPrintFon(termState, windowState, sprintf("mkdir: %s: failed", argumentText), TermLineStyleCodeError)
 		}
-	} else if string.EqualityByByteValue(command, "rm") {
-		if string.ByteLength(argument) > 0 && os.Remove(pathJoin(term.termCwd, argument)) {
-			termPrint(term, window, sprintf("removed %s", argument), TermText)
+	} else if string.EqualityByByteValue(commandName, "rm") {
+		if string.ByteLength(argumentText) > 0 && os.Remove(filePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
+			termOutputPrintFon(termState, windowState, sprintf("removed %s", argumentText), TermLineStyleCodeText)
 		} else {
-			termPrint(term, window, sprintf("rm: %s: failed", argument), TermError)
+			termOutputPrintFon(termState, windowState, sprintf("rm: %s: failed", argumentText), TermLineStyleCodeError)
 		}
-	} else if string.EqualityByByteValue(command, "open") {
-		var app i32 = appByName(window, argument)
-		if app >= 0 {
-			windowOpen(state, app)
+	} else if string.EqualityByByteValue(commandName, "open") {
+		var appIndex i32 = appIndexByNameFof(windowState, argumentText)
+		if appIndex >= 0 {
+			windowOpenFon(cxosState, appIndex)
 		} else {
-			termPrint(term, window, sprintf("open: no app %s", argument), TermError)
+			termOutputPrintFon(termState, windowState, sprintf("open: no app %s", argumentText), TermLineStyleCodeError)
 		}
-	} else if string.EqualityByByteValue(command, "ps") {
-		termPrint(term, window, "PID  APP     STATE", TermAccent)
-		for i := 0; i < AppCount; i++ {
-			var runState str = "idle"
-			if window.windows[i].open {
-				runState = "open"
+	} else if string.EqualityByByteValue(commandName, "ps") {
+		termOutputPrintFon(termState, windowState, "PID  APP     STATE", TermLineStyleCodeAccent)
+		for listedAppIndex := 0; listedAppIndex < AppCount; listedAppIndex++ {
+			var windowStateText str = "idle"
+			if windowState.windows[listedAppIndex].windowOpen {
+				windowStateText = "open"
 			}
-			termPrint(term, window, sprintf("%d  %s  %s", 100 + i * 7, textFit(sprintf("%s        ", window.windows[i].name), 7), runState), TermText)
+			termOutputPrintFon(termState, windowState, sprintf("%d  %s  %s", 100 + listedAppIndex * 7, renderTextCutToColumnsFof(sprintf("%s        ", windowState.windows[listedAppIndex].windowAppName), 7), windowStateText), TermLineStyleCodeText)
 		}
-	} else if string.EqualityByByteValue(command, "scan") {
-		termPrint(term, window, "scanning the relay mesh...", TermAccent)
-		for i := 0; i < len(traceNodeNames); i++ {
-			termPrint(term, window, sprintf("  %s %s  port 7 open", textFit(sprintf("%s          ", traceNodeNames[i]), 9), traceNodeAddresses[i]), TermText)
+	} else if string.EqualityByByteValue(commandName, "scan") {
+		termOutputPrintFon(termState, windowState, "scanning the relay mesh...", TermLineStyleCodeAccent)
+		for relayIndex := 0; relayIndex < len(traceRelayNames); relayIndex++ {
+			termOutputPrintFon(termState, windowState, sprintf("  %s %s  port 7 open", renderTextCutToColumnsFof(sprintf("%s          ", traceRelayNames[relayIndex]), 9), traceRelayAddressTexts[relayIndex]), TermLineStyleCodeText)
 		}
-	} else if string.EqualityByByteValue(command, "exit") {
-		windowClose(window, AppTerm)
-	} else if string.EqualityByByteValue(command, "reboot") {
-		rebootStart(state)
+	} else if string.EqualityByByteValue(commandName, "exit") {
+		windowCloseFon(windowState, AppIndexTerm)
+	} else if string.EqualityByByteValue(commandName, "reboot") {
+		bootScreenRestartFon(cxosState)
 	} else {
-		termPrint(term, window, sprintf("%s: command not found, try help", command), TermError)
+		termOutputPrintFon(termState, windowState, sprintf("%s: command not found, try help", commandName), TermLineStyleCodeError)
 	}
 }
 
-func termList(term *TermState, window *WindowState, path str) {
-	var names str
-	var listed bool
-	names, listed = os.DirectoryList(pathForSystem(path))
-	if !listed {
-		termPrint(term, window, sprintf("ls: %s: no such folder", path), TermError)
+func termFolderPrintFon(termState *TermState, windowState *WindowState, folderPathText str) {
+	var entryNamesText str
+	var folderListed bool
+	entryNamesText, folderListed = os.DirectoryList(filePathForOperatingSystemFof(folderPathText))
+	if !folderListed {
+		termOutputPrintFon(termState, windowState, sprintf("ls: %s: no such folder", folderPathText), TermLineStyleCodeError)
 		return
 	}
-	var entries []str = linesSplit(names)
-	if len(entries) == 0 {
-		termPrint(term, window, "(empty)", TermText)
+	var entryNames []str = textLinesFof(entryNamesText)
+	if len(entryNames) == 0 {
+		termOutputPrintFon(termState, windowState, "(empty)", TermLineStyleCodeText)
 	}
-	for i := 0; i < len(entries); i++ {
-		if textEndsWith(entries[i], "/") {
-			termPrint(term, window, entries[i], TermAccent)
+	for entryIndex := 0; entryIndex < len(entryNames); entryIndex++ {
+		if textEndsWithFof(entryNames[entryIndex], "/") {
+			termOutputPrintFon(termState, windowState, entryNames[entryIndex], TermLineStyleCodeAccent)
 		} else {
-			termPrint(term, window, entries[i], TermText)
+			termOutputPrintFon(termState, windowState, entryNames[entryIndex], TermLineStyleCodeText)
 		}
 	}
 }
 
-// termWrite writes the text after the file name as a line of the file.
-func termWrite(term *TermState, window *WindowState, argument str) {
-	var at i32 = string.ByteIndexOfFirstSubstring(argument, " ")
-	if at <= 0 {
-		termPrint(term, window, "write: write FILE TEXT", TermError)
+// termFileWriteFon writes the text after the file name as a line of the file.
+func termFileWriteFon(termState *TermState, windowState *WindowState, argumentText str) {
+	var firstSpaceIndex i32 = string.ByteIndexOfFirstSubstring(argumentText, " ")
+	if firstSpaceIndex <= 0 {
+		termOutputPrintFon(termState, windowState, "write: write FILE TEXT", TermLineStyleCodeError)
 		return
 	}
-	var name str = string.SubstringByByteRange(argument, 0, at)
-	var text str = sprintf("%s\n", string.SubstringByByteRange(argument, at + 1, string.ByteLength(argument)))
-	var handle i32 = os.Create(pathJoin(term.termCwd, name))
-	if handle < 0 {
-		termPrint(term, window, sprintf("write: %s: cannot create", name), TermError)
+	var fileName str = string.SubstringByByteRange(argumentText, 0, firstSpaceIndex)
+	var lineText str = sprintf("%s\n", string.SubstringByByteRange(argumentText, firstSpaceIndex + 1, string.ByteLength(argumentText)))
+	var fileHandleIdentifier i32 = os.Create(filePathJoinedFof(termState.termCurrentFolderPathText, fileName))
+	if fileHandleIdentifier < 0 {
+		termOutputPrintFon(termState, windowState, sprintf("write: %s: cannot create", fileName), TermLineStyleCodeError)
 		return
 	}
-	var written bool = os.WriteUI8Slice(handle, string.BytesOfString(text))
-	var closed bool = os.Close(handle)
-	if !written || !closed {
-		termPrint(term, window, sprintf("write: %s: failed", name), TermError)
+	var lineWritten bool = os.WriteUI8Slice(fileHandleIdentifier, string.BytesOfString(lineText))
+	var fileClosed bool = os.Close(fileHandleIdentifier)
+	if !lineWritten || !fileClosed {
+		termOutputPrintFon(termState, windowState, sprintf("write: %s: failed", fileName), TermLineStyleCodeError)
 		return
 	}
-	termPrint(term, window, sprintf("wrote %d bytes to %s", string.ByteLength(text), name), TermText)
+	termOutputPrintFon(termState, windowState, sprintf("wrote %d bytes to %s", string.ByteLength(lineText), fileName), TermLineStyleCodeText)
 }
 
 // VAULT, the file browser.
 
 type VaultState struct {
-	vaultPath str
-	vaultEntries []str
-	vaultSelected i32
-	vaultScroll i32
-	vaultPreview []str
+	vaultFolderPathText str
+	vaultEntryNames []str
+	vaultSelectedEntryIndex i32
+	vaultFirstShownEntryIndex i32
+	vaultPreviewLineTexts []str
 }
 
-const VaultRowTop = 54
-const VaultRows = 19
+const VaultFirstRowTop = 54
+const VaultShownRowCount = 19
 
-func vaultOpen(vault *VaultState, window *WindowState, path str) {
-	var names str
-	var listed bool
-	names, listed = os.DirectoryList(pathForSystem(path))
-	if !listed {
+func vaultFolderOpenFon(vaultState *VaultState, windowState *WindowState, folderPathText str) {
+	var entryNamesText str
+	var folderListed bool
+	entryNamesText, folderListed = os.DirectoryList(filePathForOperatingSystemFof(folderPathText))
+	if !folderListed {
 		return
 	}
-	var entries []str
-	if string.ByteLength(path) > 0 {
-		entries = append(entries, "../")
+	var entryNames []str
+	if string.ByteLength(folderPathText) > 0 {
+		entryNames = append(entryNames, "../")
 	}
-	var list []str = linesSplit(names)
-	for i := 0; i < len(list); i++ {
-		entries = append(entries, list[i])
+	var listedEntryNames []str = textLinesFof(entryNamesText)
+	for entryIndex := 0; entryIndex < len(listedEntryNames); entryIndex++ {
+		entryNames = append(entryNames, listedEntryNames[entryIndex])
 	}
-	vault.vaultPath = path
-	vault.vaultEntries = entries
-	vault.vaultSelected = 0
-	vault.vaultScroll = 0
-	vaultPreviewLoad(vault, window)
-	logLine(sprintf("vault ~/%s %d", path, len(entries)))
+	vaultState.vaultFolderPathText = folderPathText
+	vaultState.vaultEntryNames = entryNames
+	vaultState.vaultSelectedEntryIndex = 0
+	vaultState.vaultFirstShownEntryIndex = 0
+	vaultPreviewLoadFon(vaultState, windowState)
+	pageLogLinePrintFon(sprintf("vault folder ~/%s, %d entries", folderPathText, len(entryNames)))
 }
 
-func vaultPreviewLoad(vault *VaultState, window *WindowState) {
-	var preview []str
-	if vault.vaultSelected < len(vault.vaultEntries) {
-		var name str = vault.vaultEntries[vault.vaultSelected]
-		if textEndsWith(name, "/") {
-			var names str
-			var listed bool
-			names, listed = os.DirectoryList(pathForSystem(pathJoin(vault.vaultPath, name)))
-			preview = append(preview, sprintf("folder, %d entries", len(linesSplit(names))))
-			preview = append(preview, "click again or Enter opens it")
+func vaultPreviewLoadFon(vaultState *VaultState, windowState *WindowState) {
+	var previewLineTexts []str
+	if vaultState.vaultSelectedEntryIndex < len(vaultState.vaultEntryNames) {
+		var entryName str = vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex]
+		if textEndsWithFof(entryName, "/") {
+			var entryNamesText str
+			var folderListed bool
+			entryNamesText, folderListed = os.DirectoryList(filePathForOperatingSystemFof(filePathJoinedFof(vaultState.vaultFolderPathText, entryName)))
+			previewLineTexts = append(previewLineTexts, sprintf("folder, %d entries", len(textLinesFof(entryNamesText))))
+			previewLineTexts = append(previewLineTexts, "click again or Enter opens it")
 		} else {
-			var text str
-			var read bool
-			text, read = os.ReadAllText(pathJoin(vault.vaultPath, name))
-			if read {
-				preview = linesSplit(text)
+			var fileText str
+			var fileRead bool
+			fileText, fileRead = os.ReadAllText(filePathJoinedFof(vaultState.vaultFolderPathText, entryName))
+			if fileRead {
+				previewLineTexts = textLinesFof(fileText)
 			} else {
-				preview = append(preview, "(cannot read)")
+				previewLineTexts = append(previewLineTexts, "(cannot read)")
 			}
 		}
 	}
-	vault.vaultPreview = preview
-	windowDirty(window, AppVault)
+	vaultState.vaultPreviewLineTexts = previewLineTexts
+	windowRedrawRequestFon(windowState, AppIndexVault)
 }
 
-func vaultRender(render *RenderState, vault *VaultState, win Window) {
-	var w f32 = i32.f32(win.w)
-	var h f32 = i32.f32(win.h)
-	colorSet(0.3, 0.7, 0.95, 1.0)
-	textDraw(render, sprintf("~/%s", vault.vaultPath), 10.0, 31.0, 2.0)
-	colorSet(0.1, 0.35, 0.55, 1.0)
-	rectFill(render, 8.0, 50.0, w - 16.0, 1.0)
-	rectFill(render, 262.0, 54.0, 1.0, h - 62.0)
-	for row := 0; row < VaultRows; row++ {
-		var i i32 = vault.vaultScroll + row
-		if i >= len(vault.vaultEntries) {
+func vaultContentDrawFon(renderState *RenderState, vaultState *VaultState, appWindow Window) {
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	var windowHeight f32 = i32.f32(appWindow.windowHeight)
+	renderColorSetFon(0.3, 0.7, 0.95, 1.0)
+	renderTextDrawFon(renderState, sprintf("~/%s", vaultState.vaultFolderPathText), 10.0, 31.0, 2.0)
+	renderColorSetFon(0.1, 0.35, 0.55, 1.0)
+	renderRectangleFillFon(renderState, 8.0, 50.0, windowWidth - 16.0, 1.0)
+	renderRectangleFillFon(renderState, 262.0, 54.0, 1.0, windowHeight - 62.0)
+	for rowIndex := 0; rowIndex < VaultShownRowCount; rowIndex++ {
+		var entryIndex i32 = vaultState.vaultFirstShownEntryIndex + rowIndex
+		if entryIndex >= len(vaultState.vaultEntryNames) {
 			break
 		}
-		var y f32 = i32.f32(VaultRowTop + row * 18)
-		if i == vault.vaultSelected {
-			rectGradientSide(render, 8.0, y, 248.0, 18.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.12, 0.22, 1.0)
+		var rowTop f32 = i32.f32(VaultFirstRowTop + rowIndex * 18)
+		if entryIndex == vaultState.vaultSelectedEntryIndex {
+			renderRectangleHorizontalGradientFillFon(renderState, 8.0, rowTop, 248.0, 18.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.12, 0.22, 1.0)
 		}
-		var name str = vault.vaultEntries[i]
-		if textEndsWith(name, "/") {
-			colorSet(0.35, 1.0, 0.8, 1.0)
+		var entryName str = vaultState.vaultEntryNames[entryIndex]
+		if textEndsWithFof(entryName, "/") {
+			renderColorSetFon(0.35, 1.0, 0.8, 1.0)
 		} else {
-			colorSet(0.65, 0.9, 1.0, 1.0)
+			renderColorSetFon(0.65, 0.9, 1.0, 1.0)
 		}
-		textDraw(render, textFit(name, 20), 14.0, y + 1.0, 2.0)
+		renderTextDrawFon(renderState, renderTextCutToColumnsFof(entryName, 20), 14.0, rowTop + 1.0, 2.0)
 	}
-	var columns i32 = (win.w - 280) / 12
-	colorSet(0.55, 0.8, 0.95, 1.0)
-	for line := 0; line < len(vault.vaultPreview) && line < VaultRows; line++ {
-		textDraw(render, textFit(vault.vaultPreview[line], columns), 272.0, i32.f32(VaultRowTop + line * 18 + 1), 2.0)
+	var previewColumnCount i32 = (appWindow.windowWidth - 280) / 12
+	renderColorSetFon(0.55, 0.8, 0.95, 1.0)
+	for previewLineIndex := 0; previewLineIndex < len(vaultState.vaultPreviewLineTexts) && previewLineIndex < VaultShownRowCount; previewLineIndex++ {
+		renderTextDrawFon(renderState, renderTextCutToColumnsFof(vaultState.vaultPreviewLineTexts[previewLineIndex], previewColumnCount), 272.0, i32.f32(VaultFirstRowTop + previewLineIndex * 18 + 1), 2.0)
 	}
 }
 
-func vaultSelect(vault *VaultState, window *WindowState, i i32) {
-	if i < 0 || i >= len(vault.vaultEntries) {
+func vaultEntrySelectFon(vaultState *VaultState, windowState *WindowState, entryIndex i32) {
+	if entryIndex < 0 || entryIndex >= len(vaultState.vaultEntryNames) {
 		return
 	}
-	vault.vaultSelected = i
-	if vault.vaultSelected < vault.vaultScroll {
-		vault.vaultScroll = vault.vaultSelected
+	vaultState.vaultSelectedEntryIndex = entryIndex
+	if vaultState.vaultSelectedEntryIndex < vaultState.vaultFirstShownEntryIndex {
+		vaultState.vaultFirstShownEntryIndex = vaultState.vaultSelectedEntryIndex
 	}
-	if vault.vaultSelected >= vault.vaultScroll + VaultRows {
-		vault.vaultScroll = vault.vaultSelected - VaultRows + 1
+	if vaultState.vaultSelectedEntryIndex >= vaultState.vaultFirstShownEntryIndex + VaultShownRowCount {
+		vaultState.vaultFirstShownEntryIndex = vaultState.vaultSelectedEntryIndex - VaultShownRowCount + 1
 	}
-	vaultPreviewLoad(vault, window)
+	vaultPreviewLoadFon(vaultState, windowState)
 }
 
-func vaultEnter(vault *VaultState, window *WindowState) {
-	if vault.vaultSelected < len(vault.vaultEntries) && textEndsWith(vault.vaultEntries[vault.vaultSelected], "/") {
-		vaultOpen(vault, window, pathJoin(vault.vaultPath, vault.vaultEntries[vault.vaultSelected]))
+func vaultSelectedFolderOpenFon(vaultState *VaultState, windowState *WindowState) {
+	if vaultState.vaultSelectedEntryIndex < len(vaultState.vaultEntryNames) && textEndsWithFof(vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex], "/") {
+		vaultFolderOpenFon(vaultState, windowState, filePathJoinedFof(vaultState.vaultFolderPathText, vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex]))
 	}
 }
 
-func vaultPress(vault *VaultState, window *WindowState, win Window, x i32, y i32) {
-	var top i32 = VaultRowTop - TitleHeight
-	if x < 8 || x > 256 || y < top {
+func vaultMousePressFon(vaultState *VaultState, windowState *WindowState, appWindow Window, contentX i32, contentY i32) {
+	var firstRowTop i32 = VaultFirstRowTop - WindowTitleBarHeight
+	if contentX < 8 || contentX > 256 || contentY < firstRowTop {
 		return
 	}
-	var i i32 = vault.vaultScroll + (y - top) / 18
-	if i == vault.vaultSelected {
-		vaultEnter(vault, window)
+	var entryIndex i32 = vaultState.vaultFirstShownEntryIndex + (contentY - firstRowTop) / 18
+	if entryIndex == vaultState.vaultSelectedEntryIndex {
+		vaultSelectedFolderOpenFon(vaultState, windowState)
 	} else {
-		vaultSelect(vault, window, i)
+		vaultEntrySelectFon(vaultState, windowState, entryIndex)
 	}
 }
 
-func vaultKey(vault *VaultState, window *WindowState, key i32) {
-	if key == 265 {
-		vaultSelect(vault, window, vault.vaultSelected - 1)
-	} else if key == 264 {
-		vaultSelect(vault, window, vault.vaultSelected + 1)
-	} else if key == 257 {
-		vaultEnter(vault, window)
-	} else if key == 259 {
-		vaultOpen(vault, window, pathJoin(vault.vaultPath, ".."))
+func vaultKeyPressFon(vaultState *VaultState, windowState *WindowState, keyCode i32) {
+	if keyCode == 265 {
+		vaultEntrySelectFon(vaultState, windowState, vaultState.vaultSelectedEntryIndex - 1)
+	} else if keyCode == 264 {
+		vaultEntrySelectFon(vaultState, windowState, vaultState.vaultSelectedEntryIndex + 1)
+	} else if keyCode == 257 {
+		vaultSelectedFolderOpenFon(vaultState, windowState)
+	} else if keyCode == 259 {
+		vaultFolderOpenFon(vaultState, windowState, filePathJoinedFof(vaultState.vaultFolderPathText, ".."))
 	}
 }
 
 // PULSE, the system monitor.
 
 type PulseState struct {
-	pulseRenderTime f64
-	pulseTaskbarText str
-	pulseTaskbarRate i32
+	pulseLastRedrawSeconds f64
+	pulseTaskBarFrameRateText str
+	pulseTaskBarFrameRatePerSecond i32
 }
 
-func pulseInitFon(pulse *PulseState) {
-	pulse.pulseTaskbarRate = -1
+func pulseSystemInitFon(pulseState *PulseState) {
+	pulseState.pulseTaskBarFrameRatePerSecond = -1
 }
 
-func pulseTickFon(pulse *PulseState, window *WindowState, tickTime f64) {
-	if window.windows[AppPulse].open && tickTime - pulse.pulseRenderTime > 1.0D {
-		pulse.pulseRenderTime = tickTime
-		windowDirty(window, AppPulse)
+func pulseSystemUpdateFon(pulseState *PulseState, windowState *WindowState, tickTimeSeconds f64) {
+	if windowState.windows[AppIndexPulse].windowOpen && tickTimeSeconds - pulseState.pulseLastRedrawSeconds > 1.0D {
+		pulseState.pulseLastRedrawSeconds = tickTimeSeconds
+		windowRedrawRequestFon(windowState, AppIndexPulse)
 	}
 }
 
-func pulseRender(render *RenderState, frame *FrameState, window *WindowState, tickTime f64, win Window) {
-	var w f32 = i32.f32(win.w)
-	colorSet(0.4, 1.0, 0.8, 1.0)
-	textDraw(render, sprintf("%d FPS", frame.frameRate), 12.0, 34.0, 4.0)
-	var newest f32 = frame.frameWorkMs[(frame.frameWorkIndex + len(frame.frameWorkMs) - 1) % len(frame.frameWorkMs)]
-	colorSet(0.6, 0.9, 1.0, 1.0)
-	textDraw(render, sprintf("frame work %d.%d ms", f32.i32(newest), f32.i32(newest * 10.0) % 10), 170.0, 36.0, 2.0)
-	textDraw(render, sprintf("uptime %s", uptimeText(tickTime)), 170.0, 54.0, 2.0)
+func pulseContentDrawFon(renderState *RenderState, frameStatisticsState *FrameStatisticsState, windowState *WindowState, tickTimeSeconds f64, appWindow Window) {
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	renderTextDrawFon(renderState, sprintf("%d FPS", frameStatisticsState.frameRatePerSecond), 12.0, 34.0, 4.0)
+	var newestWorkMilliseconds f32 = frameStatisticsState.frameWorkMilliseconds[(frameStatisticsState.frameWorkNextIndex + len(frameStatisticsState.frameWorkMilliseconds) - 1) % len(frameStatisticsState.frameWorkMilliseconds)]
+	renderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	renderTextDrawFon(renderState, sprintf("frame work %d.%d ms", f32.i32(newestWorkMilliseconds), f32.i32(newestWorkMilliseconds * 10.0) % 10), 170.0, 36.0, 2.0)
+	renderTextDrawFon(renderState, sprintf("uptime %s", clockUptimeTextFof(tickTimeSeconds)), 170.0, 54.0, 2.0)
 	// The work of the last 60 frames, 25 ms to the top.
-	var gx f32 = 12.0
-	var gy f32 = 80.0
-	var gh f32 = 90.0
-	colorSet(0.03, 0.12, 0.2, 1.0)
-	rectFill(render, gx, gy, w - 24.0, gh)
-	colorSet(0.1, 0.35, 0.55, 1.0)
-	rectOutline(render, gx, gy, w - 24.0, gh, 1.0)
-	rectFill(render, gx, gy + gh - gh * 16.6 / 25.0, w - 24.0, 1.0)
-	var barWidth f32 = (w - 28.0) / 60.0
-	for i := 0; i < 60; i++ {
-		var ms f32 = frame.frameWorkMs[(frame.frameWorkIndex + i) % 60]
-		var bh f32 = gh * ms / 25.0
-		if bh > gh - 2.0 {
-			bh = gh - 2.0
+	var graphLeft f32 = 12.0
+	var graphTop f32 = 80.0
+	var graphHeight f32 = 90.0
+	renderColorSetFon(0.03, 0.12, 0.2, 1.0)
+	renderRectangleFillFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight)
+	renderColorSetFon(0.1, 0.35, 0.55, 1.0)
+	renderRectangleOutlineDrawFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight, 1.0)
+	renderRectangleFillFon(renderState, graphLeft, graphTop + graphHeight - graphHeight * 16.6 / 25.0, windowWidth - 24.0, 1.0)
+	var graphBarWidth f32 = (windowWidth - 28.0) / 60.0
+	for frameIndex := 0; frameIndex < 60; frameIndex++ {
+		var workMilliseconds f32 = frameStatisticsState.frameWorkMilliseconds[(frameStatisticsState.frameWorkNextIndex + frameIndex) % 60]
+		var graphBarHeight f32 = graphHeight * workMilliseconds / 25.0
+		if graphBarHeight > graphHeight - 2.0 {
+			graphBarHeight = graphHeight - 2.0
 		}
-		if ms > 16.6 {
-			colorSet(1.0, 0.45, 0.5, 1.0)
+		if workMilliseconds > 16.6 {
+			renderColorSetFon(1.0, 0.45, 0.5, 1.0)
 		} else {
-			colorSet(0.3, 0.85, 1.0, 1.0)
+			renderColorSetFon(0.3, 0.85, 1.0, 1.0)
 		}
-		rectFill(render, gx + 2.0 + i32.f32(i) * barWidth, gy + gh - 1.0 - bh, barWidth - 1.0, bh)
+		renderRectangleFillFon(renderState, graphLeft + 2.0 + i32.f32(frameIndex) * graphBarWidth, graphTop + graphHeight - 1.0 - graphBarHeight, graphBarWidth - 1.0, graphBarHeight)
 	}
-	colorSet(0.3, 0.6, 0.8, 1.0)
-	textDraw(render, "work per frame, line at 16.6 ms", gx, gy + gh + 4.0, 1.0)
-	colorSet(0.6, 0.9, 1.0, 1.0)
-	textDraw(render, sprintf("surfaces drawn %d", render.statSurfaceRenders), 12.0, 190.0, 2.0)
-	textDraw(render, sprintf("quads drawn %d", render.statQuads), 12.0, 208.0, 2.0)
-	colorSet(0.4, 1.0, 0.8, 1.0)
-	textDraw(render, "PID  APP      STATE", 12.0, 234.0, 2.0)
-	var y f32 = 252.0
-	for i := 0; i < AppJotter; i++ {
-		if window.windows[i].open {
-			colorSet(0.6, 0.9, 1.0, 1.0)
-			textDraw(render, sprintf("%d  %s  running", 100 + i * 7, textFit(sprintf("%s        ", window.windows[i].name), 7)), 12.0, y, 2.0)
-			y = y + 16.0
+	renderColorSetFon(0.3, 0.6, 0.8, 1.0)
+	renderTextDrawFon(renderState, "work per frame, line at 16.6 ms", graphLeft, graphTop + graphHeight + 4.0, 1.0)
+	renderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	renderTextDrawFon(renderState, sprintf("surfaces drawn %d", renderState.renderSurfaceRedrawCount), 12.0, 190.0, 2.0)
+	renderTextDrawFon(renderState, sprintf("quads drawn %d", renderState.renderQuadDrawCount), 12.0, 208.0, 2.0)
+	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	renderTextDrawFon(renderState, "PID  APP      STATE", 12.0, 234.0, 2.0)
+	var appRowTop f32 = 252.0
+	for appIndex := 0; appIndex < AppIndexJotter; appIndex++ {
+		if windowState.windows[appIndex].windowOpen {
+			renderColorSetFon(0.6, 0.9, 1.0, 1.0)
+			renderTextDrawFon(renderState, sprintf("%d  %s  running", 100 + appIndex * 7, renderTextCutToColumnsFof(sprintf("%s        ", windowState.windows[appIndex].windowAppName), 7)), 12.0, appRowTop, 2.0)
+			appRowTop = appRowTop + 16.0
 		}
 	}
 }
 
-// pulseTaskbarDraw shows the frame rate at the right of the task bar.
-func pulseTaskbarDraw(render *RenderState, pulse *PulseState, frame *FrameState, screen *ScreenState) {
-	if frame.frameRate != pulse.pulseTaskbarRate {
-		pulse.pulseTaskbarRate = frame.frameRate
-		pulse.pulseTaskbarText = sprintf("%d FPS", frame.frameRate)
+// pulseTaskBarFrameRateDrawFon shows the frame rate at the right of the task bar.
+func pulseTaskBarFrameRateDrawFon(renderState *RenderState, pulseState *PulseState, frameStatisticsState *FrameStatisticsState, screenState *ScreenState) {
+	if frameStatisticsState.frameRatePerSecond != pulseState.pulseTaskBarFrameRatePerSecond {
+		pulseState.pulseTaskBarFrameRatePerSecond = frameStatisticsState.frameRatePerSecond
+		pulseState.pulseTaskBarFrameRateText = sprintf("%d FPS", frameStatisticsState.frameRatePerSecond)
 	}
-	colorSet(0.4, 1.0, 0.8, 1.0)
-	textDraw(render, pulse.pulseTaskbarText, i32.f32(screen.screenWidth - textWidth(pulse.pulseTaskbarText, 2) - 12), i32.f32(screen.screenHeight - 24), 2.0)
+	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	renderTextDrawFon(renderState, pulseState.pulseTaskBarFrameRateText, i32.f32(screenState.screenWidth - renderTextWidthFof(pulseState.pulseTaskBarFrameRateText, 2) - 12), i32.f32(screenState.screenHeight - 24), 2.0)
 }
 
 // ABOUT.
 
-func aboutRender(render *RenderState, win Window) {
-	textGlowDraw(render, "DEEPLINE", 20.0, 40.0, 6.0, 0.3, 0.85, 1.0)
-	colorSet(0.6, 0.9, 1.0, 1.0)
-	textDraw(render, "version 1.0, a desktop written in CX", 20.0, 100.0, 2.0)
-	textDraw(render, "runs in this tab on WebAssembly", 20.0, 120.0, 2.0)
-	textDraw(render, "drawn with sys/gl on WebGL2", 20.0, 140.0, 2.0)
-	textDraw(render, "font, icons and map drawn in CX", 20.0, 160.0, 2.0)
-	colorSet(0.4, 1.0, 0.8, 1.0)
-	textDraw(render, "` deck  tab focus  esc close", 20.0, 192.0, 2.0)
-	textDraw(render, "ctrl+arrows move a window", 20.0, 210.0, 2.0)
-	colorSet(0.05, 0.3, 0.5, 1.0)
-	rectFill(render, 20.0, 240.0, 150.0, 26.0)
-	colorSet(0.4, 0.9, 1.0, 1.0)
-	rectOutline(render, 20.0, 240.0, 150.0, 26.0, 1.0)
-	textDraw(render, "OPEN TERM", 41.0, 245.0, 2.0)
+func aboutContentDrawFon(renderState *RenderState, appWindow Window) {
+	renderTextGlowDrawFon(renderState, "DEEPLINE", 20.0, 40.0, 6.0, 0.3, 0.85, 1.0)
+	renderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	renderTextDrawFon(renderState, "version 1.0, a desktop written in CX", 20.0, 100.0, 2.0)
+	renderTextDrawFon(renderState, "runs in this tab on WebAssembly", 20.0, 120.0, 2.0)
+	renderTextDrawFon(renderState, "drawn with sys/gl on WebGL2", 20.0, 140.0, 2.0)
+	renderTextDrawFon(renderState, "font, icons and map drawn in CX", 20.0, 160.0, 2.0)
+	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	renderTextDrawFon(renderState, "` deck  tab focus  esc close", 20.0, 192.0, 2.0)
+	renderTextDrawFon(renderState, "ctrl+arrows move a window", 20.0, 210.0, 2.0)
+	renderColorSetFon(0.05, 0.3, 0.5, 1.0)
+	renderRectangleFillFon(renderState, 20.0, 240.0, 150.0, 26.0)
+	renderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	renderRectangleOutlineDrawFon(renderState, 20.0, 240.0, 150.0, 26.0, 1.0)
+	renderTextDrawFon(renderState, "OPEN TERM", 41.0, 245.0, 2.0)
 }
 
-func aboutPress(state *CxosState, x i32, y i32) {
-	if x >= 20 && x < 170 && y >= 240 - TitleHeight && y < 266 - TitleHeight {
-		windowOpen(state, AppTerm)
+func aboutMousePressFon(cxosState *CxosState, contentX i32, contentY i32) {
+	if contentX >= 20 && contentX < 170 && contentY >= 240 - WindowTitleBarHeight && contentY < 266 - WindowTitleBarHeight {
+		windowOpenFon(cxosState, AppIndexTerm)
 	}
 }

@@ -9,7 +9,7 @@ import "sys/string"
 
 // The land of the world, 72 by 30 cells of 5 degrees from 75 north, drawn
 // for this program. # is land.
-var traceLand []str = []str{
+var traceWorldMapRowTexts []str = []str{
 	".............#########.######..........#..........############.........",
 	"..#######.#############..#####...#...#####.###########################.",
 	"...######.########...###..###.......######.##########################..",
@@ -42,348 +42,349 @@ var traceLand []str = []str{
 	"##########################################...........###############....",
 }
 
-var traceNodeNames []str = []str{"HOME", "OSLO", "MOSCOW", "CAIRO", "LAGOS", "NAIROBI", "MUMBAI", "SINGAPORE", "TOKYO", "SYDNEY", "SANTIAGO", "SAO PAULO", "NEW YORK", "VANCOUVER", "ANCHORAGE"}
-var traceNodeAddresses []str = []str{"10.0.0.1", "10.44.2.7", "10.71.9.3", "10.12.5.40", "10.88.1.2", "10.19.7.77", "10.63.4.18", "10.27.0.9", "10.95.3.31", "10.50.8.6", "10.33.6.12", "10.41.2.90", "10.16.9.5", "10.72.3.3", "10.81.4.44"}
-var traceNodeLongitudes []f32 = []f32{-22.0, 10.7, 37.6, 31.2, 3.4, 36.8, 72.9, 103.8, 139.7, 151.2, -70.7, -46.6, -74.0, -123.1, -149.9}
-var traceNodeLatitudes []f32 = []f32{64.1, 59.9, 55.8, 30.0, 6.5, -1.3, 19.1, 1.35, 35.7, -33.9, -33.4, -23.5, 40.7, 49.3, 61.2}
+var traceRelayNames []str = []str{"HOME", "OSLO", "MOSCOW", "CAIRO", "LAGOS", "NAIROBI", "MUMBAI", "SINGAPORE", "TOKYO", "SYDNEY", "SANTIAGO", "SAO PAULO", "NEW YORK", "VANCOUVER", "ANCHORAGE"}
+var traceRelayAddressTexts []str = []str{"10.0.0.1", "10.44.2.7", "10.71.9.3", "10.12.5.40", "10.88.1.2", "10.19.7.77", "10.63.4.18", "10.27.0.9", "10.95.3.31", "10.50.8.6", "10.33.6.12", "10.41.2.90", "10.16.9.5", "10.72.3.3", "10.81.4.44"}
+var traceRelayLongitudeDegrees []f32 = []f32{-22.0, 10.7, 37.6, 31.2, 3.4, 36.8, 72.9, 103.8, 139.7, 151.2, -70.7, -46.6, -74.0, -123.1, -149.9}
+var traceRelayLatitudeDegrees []f32 = []f32{64.1, 59.9, 55.8, 30.0, 6.5, -1.3, 19.1, 1.35, 35.7, -33.9, -33.4, -23.5, 40.7, 49.3, 61.2}
 
-const TraceMapX = 18
-const TraceMapY = 34
-const TraceMapWidth = 576
-const TraceMapHeight = 240
+const TraceWorldMapLeft = 18
+const TraceWorldMapTop = 34
+const TraceWorldMapWidth = 576
+const TraceWorldMapHeight = 240
 
-const TraceIdle = 0
-const TraceLinked = 1
-const TraceCaught = 2
-const TraceClean = 3
+const TraceLinkPhaseCodeIdle = 0
+const TraceLinkPhaseCodeLinked = 1
+const TraceLinkPhaseCodeCaught = 2
+const TraceLinkPhaseCodeCleanExit = 3
 
 type TraceState struct {
-	traceMapTexture i32
-	traceRoute []i32
-	traceState i32
-	traceStart f64
-	traceDuration f64
-	traceEnd f64
-	// The points and legs of the route, which traceLink measures once, as the
-	// overlay walks it each frame.
-	tracePointsX []f32
-	tracePointsY []f32
-	traceLegs []f32
-	traceTotal f32
+	traceWorldMapTextureIdentifier i32
+	traceRouteRelayIndexes []i32
+	traceLinkPhaseCode i32
+	traceLinkStartSeconds f64
+	traceLinkDurationSeconds f64
+	traceLinkDropSeconds f64
+	// The points and legs of the route, which traceRouteMeasureFon measures once,
+	// as traceLinkAnimationDrawFon walks it each frame.
+	traceRoutePointsX []f32
+	traceRoutePointsY []f32
+	traceRouteLegLengths []f32
+	traceRouteLength f32
 }
 
-func traceInitFon(trace *TraceState) {
-	global traceLand
-	var pixels []ui32
-	for i := 0; i < 288 * 120; i++ {
-		pixels = append(pixels, 0U)
+func traceSystemInitFon(traceState *TraceState) {
+	global traceWorldMapRowTexts
+	var pixelColors []ui32
+	for pixelIndex := 0; pixelIndex < 288 * 120; pixelIndex++ {
+		pixelColors = append(pixelColors, 0U)
 	}
-	var lit ui32 = 4294967295U
-	for row := 0; row < len(traceLand); row++ {
-		var cells []ui8 = string.BytesOfString(traceLand[row])
-		for column := 0; column < len(cells); column++ {
-			if cells[column] == 35UB {
-				var p i32 = (118 - row * 4) * 288 + column * 4 + 1
-				pixels[p] = lit
-				pixels[p + 1] = lit
-				pixels[p - 288] = lit
-				pixels[p - 287] = lit
+	var litPixelColor ui32 = 4294967295U
+	for rowIndex := 0; rowIndex < len(traceWorldMapRowTexts); rowIndex++ {
+		var rowBytes []ui8 = string.BytesOfString(traceWorldMapRowTexts[rowIndex])
+		for columnIndex := 0; columnIndex < len(rowBytes); columnIndex++ {
+			if rowBytes[columnIndex] == 35UB {
+				var landPixelIndex i32 = (118 - rowIndex * 4) * 288 + columnIndex * 4 + 1
+				pixelColors[landPixelIndex] = litPixelColor
+				pixelColors[landPixelIndex + 1] = litPixelColor
+				pixelColors[landPixelIndex - 288] = litPixelColor
+				pixelColors[landPixelIndex - 287] = litPixelColor
 			}
 		}
 	}
-	trace.traceMapTexture = textureNew(288, 120, pixels, gl.CLAMP_TO_EDGE)
-	trace.traceRoute = append(trace.traceRoute, 0)
+	traceState.traceWorldMapTextureIdentifier = renderTextureCreateFon(288, 120, pixelColors, gl.CLAMP_TO_EDGE)
+	traceState.traceRouteRelayIndexes = append(traceState.traceRouteRelayIndexes, 0)
 }
 
-func traceTeardownFon(trace *TraceState) {
-	gl.DeleteTextures(1, trace.traceMapTexture)
+func traceSystemTeardownFon(traceState *TraceState) {
+	gl.DeleteTextures(1, traceState.traceWorldMapTextureIdentifier)
 }
 
-func traceNodeX(i i32) (x f32) {
-	global traceNodeLongitudes
-	x = i32.f32(TraceMapX) + (traceNodeLongitudes[i] + 180.0) / 360.0 * i32.f32(TraceMapWidth)
+func traceRelayPositionXFof(relayIndex i32) (positionX f32) {
+	global traceRelayLongitudeDegrees
+	positionX = i32.f32(TraceWorldMapLeft) + (traceRelayLongitudeDegrees[relayIndex] + 180.0) / 360.0 * i32.f32(TraceWorldMapWidth)
 }
 
-func traceNodeY(i i32) (y f32) {
-	global traceNodeLatitudes
-	y = i32.f32(TraceMapY) + (75.0 - traceNodeLatitudes[i]) / 150.0 * i32.f32(TraceMapHeight)
+func traceRelayPositionYFof(relayIndex i32) (positionY f32) {
+	global traceRelayLatitudeDegrees
+	positionY = i32.f32(TraceWorldMapTop) + (75.0 - traceRelayLatitudeDegrees[relayIndex]) / 150.0 * i32.f32(TraceWorldMapHeight)
 }
 
-func traceRouteText(trace *TraceState) (s str) {
-	global traceNodeNames
-	s = traceNodeNames[trace.traceRoute[0]]
-	for i := 1; i < len(trace.traceRoute); i++ {
+func traceRouteTextFof(traceState *TraceState) (routeText str) {
+	global traceRelayNames
+	routeText = traceRelayNames[traceState.traceRouteRelayIndexes[0]]
+	for routeIndex := 1; routeIndex < len(traceState.traceRouteRelayIndexes); routeIndex++ {
 		// Two steps: a nested index of a local reads the wrong element in CX.
-		var node i32 = trace.traceRoute[i]
-		var name str = traceNodeNames[node]
-		s = sprintf("%s > %s", s, name)
+		var relayIndex i32 = traceState.traceRouteRelayIndexes[routeIndex]
+		var relayName str = traceRelayNames[relayIndex]
+		routeText = sprintf("%s > %s", routeText, relayName)
 	}
 }
 
-func traceButtonDraw(render *RenderState, label str, x f32, y f32, active bool) {
+func traceButtonDrawFon(renderState *RenderState, labelText str, left f32, top f32, active bool) {
 	if active {
-		colorSet(0.06, 0.32, 0.5, 1.0)
+		renderColorSetFon(0.06, 0.32, 0.5, 1.0)
 	} else {
-		colorSet(0.03, 0.1, 0.17, 1.0)
+		renderColorSetFon(0.03, 0.1, 0.17, 1.0)
 	}
-	rectFill(render, x, y, 96.0, 24.0)
-	colorSet(0.35, 0.85, 1.0, 1.0)
-	rectOutline(render, x, y, 96.0, 24.0, 1.0)
-	textDraw(render, label, x + 48.0 - i32.f32(textWidth(label, 2)) / 2.0, y + 4.0, 2.0)
+	renderRectangleFillFon(renderState, left, top, 96.0, 24.0)
+	renderColorSetFon(0.35, 0.85, 1.0, 1.0)
+	renderRectangleOutlineDrawFon(renderState, left, top, 96.0, 24.0, 1.0)
+	renderTextDrawFon(renderState, labelText, left + 48.0 - i32.f32(renderTextWidthFof(labelText, 2)) / 2.0, top + 4.0, 2.0)
 }
 
-func traceRender(render *RenderState, trace *TraceState, win Window) {
-	global traceNodeNames
-	var w f32 = i32.f32(win.w)
-	colorSet(0.01, 0.05, 0.1, 1.0)
-	rectFill(render, i32.f32(TraceMapX), i32.f32(TraceMapY), i32.f32(TraceMapWidth), i32.f32(TraceMapHeight))
-	colorSet(0.08, 0.3, 0.45, 0.5)
-	for g := 1; g < 12; g++ {
-		rectFill(render, i32.f32(TraceMapX + g * 48), i32.f32(TraceMapY), 1.0, i32.f32(TraceMapHeight))
+func traceContentDrawFon(renderState *RenderState, traceState *TraceState, appWindow Window) {
+	global traceRelayNames
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	renderColorSetFon(0.01, 0.05, 0.1, 1.0)
+	renderRectangleFillFon(renderState, i32.f32(TraceWorldMapLeft), i32.f32(TraceWorldMapTop), i32.f32(TraceWorldMapWidth), i32.f32(TraceWorldMapHeight))
+	renderColorSetFon(0.08, 0.3, 0.45, 0.5)
+	for gridLineIndex := 1; gridLineIndex < 12; gridLineIndex++ {
+		renderRectangleFillFon(renderState, i32.f32(TraceWorldMapLeft + gridLineIndex * 48), i32.f32(TraceWorldMapTop), 1.0, i32.f32(TraceWorldMapHeight))
 	}
-	for g := 1; g < 5; g++ {
-		rectFill(render, i32.f32(TraceMapX), i32.f32(TraceMapY + g * 48), i32.f32(TraceMapWidth), 1.0)
+	for gridLineIndex := 1; gridLineIndex < 5; gridLineIndex++ {
+		renderRectangleFillFon(renderState, i32.f32(TraceWorldMapLeft), i32.f32(TraceWorldMapTop + gridLineIndex * 48), i32.f32(TraceWorldMapWidth), 1.0)
 	}
-	textureDrawTinted(render, trace.traceMapTexture, i32.f32(TraceMapX), i32.f32(TraceMapY), i32.f32(TraceMapWidth), i32.f32(TraceMapHeight), 0.15, 0.55, 0.85, 0.9)
-	colorSet(0.2, 0.6, 0.9, 1.0)
-	rectOutline(render, i32.f32(TraceMapX), i32.f32(TraceMapY), i32.f32(TraceMapWidth), i32.f32(TraceMapHeight), 1.0)
+	renderTextureTintedDrawFon(renderState, traceState.traceWorldMapTextureIdentifier, i32.f32(TraceWorldMapLeft), i32.f32(TraceWorldMapTop), i32.f32(TraceWorldMapWidth), i32.f32(TraceWorldMapHeight), 0.15, 0.55, 0.85, 0.9)
+	renderColorSetFon(0.2, 0.6, 0.9, 1.0)
+	renderRectangleOutlineDrawFon(renderState, i32.f32(TraceWorldMapLeft), i32.f32(TraceWorldMapTop), i32.f32(TraceWorldMapWidth), i32.f32(TraceWorldMapHeight), 1.0)
 	// The route.
-	for i := 1; i < len(trace.traceRoute); i++ {
-		if trace.traceState == TraceLinked {
-			colorSet(0.3, 0.9, 1.0, 0.9)
+	for routeIndex := 1; routeIndex < len(traceState.traceRouteRelayIndexes); routeIndex++ {
+		if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
+			renderColorSetFon(0.3, 0.9, 1.0, 0.9)
 		} else {
-			colorSet(0.3, 0.6, 0.9, 0.6)
+			renderColorSetFon(0.3, 0.6, 0.9, 0.6)
 		}
-		lineDraw(render, traceNodeX(trace.traceRoute[i - 1]), traceNodeY(trace.traceRoute[i - 1]), traceNodeX(trace.traceRoute[i]), traceNodeY(trace.traceRoute[i]), 2.0)
+		renderLineDrawFon(renderState, traceRelayPositionXFof(traceState.traceRouteRelayIndexes[routeIndex - 1]), traceRelayPositionYFof(traceState.traceRouteRelayIndexes[routeIndex - 1]), traceRelayPositionXFof(traceState.traceRouteRelayIndexes[routeIndex]), traceRelayPositionYFof(traceState.traceRouteRelayIndexes[routeIndex]), 2.0)
 	}
 	// The relays, the ones on the route brighter.
-	for i := 0; i < len(traceNodeNames); i++ {
-		var x f32 = traceNodeX(i)
-		var y f32 = traceNodeY(i)
-		var onRoute bool = false
-		for r := 0; r < len(trace.traceRoute); r++ {
-			if trace.traceRoute[r] == i {
-				onRoute = true
+	for relayIndex := 0; relayIndex < len(traceRelayNames); relayIndex++ {
+		var relayX f32 = traceRelayPositionXFof(relayIndex)
+		var relayY f32 = traceRelayPositionYFof(relayIndex)
+		var relayOnRoute bool = false
+		for routeIndex := 0; routeIndex < len(traceState.traceRouteRelayIndexes); routeIndex++ {
+			if traceState.traceRouteRelayIndexes[routeIndex] == relayIndex {
+				relayOnRoute = true
 			}
 		}
-		if i == 0 {
-			colorSet(0.4, 1.0, 0.7, 1.0)
-		} else if onRoute {
-			colorSet(0.5, 0.95, 1.0, 1.0)
+		if relayIndex == 0 {
+			renderColorSetFon(0.4, 1.0, 0.7, 1.0)
+		} else if relayOnRoute {
+			renderColorSetFon(0.5, 0.95, 1.0, 1.0)
 		} else {
-			colorSet(0.25, 0.55, 0.8, 1.0)
+			renderColorSetFon(0.25, 0.55, 0.8, 1.0)
 		}
-		rectFill(render, x - 3.0, y - 3.0, 7.0, 7.0)
-		if onRoute {
-			rectOutline(render, x - 6.0, y - 6.0, 13.0, 13.0, 1.0)
+		renderRectangleFillFon(renderState, relayX - 3.0, relayY - 3.0, 7.0, 7.0)
+		if relayOnRoute {
+			renderRectangleOutlineDrawFon(renderState, relayX - 6.0, relayY - 6.0, 13.0, 13.0, 1.0)
 		}
-		textDraw(render, traceNodeNames[i], x + 6.0, y - 10.0, 1.0)
+		renderTextDrawFon(renderState, traceRelayNames[relayIndex], relayX + 6.0, relayY - 10.0, 1.0)
 	}
 	// The panel under the map.
-	var py f32 = i32.f32(TraceMapY + TraceMapHeight + 10)
-	colorSet(0.6, 0.9, 1.0, 1.0)
-	textDraw(render, textFit(traceRouteText(trace), (win.w - 24) / 6), 18.0, py, 1.0)
-	colorSet(0.3, 0.65, 0.9, 1.0)
-	textDraw(render, sprintf("%d bounce(s), trace time %d s", len(trace.traceRoute) - 1, f64.i32(traceDurationFor(len(trace.traceRoute) - 1))), 18.0, py + 14.0, 1.0)
-	if trace.traceState == TraceIdle {
-		colorSet(0.6, 0.9, 1.0, 1.0)
-		textDraw(render, "click relays to bounce through, then LINK", 18.0, py + 36.0, 2.0)
-	} else if trace.traceState == TraceCaught {
-		colorSet(1.0, 0.35, 0.5, 1.0)
-		textDraw(render, "TRACED. link cut at HOME", 18.0, py + 36.0, 2.0)
-	} else if trace.traceState == TraceClean {
-		colorSet(0.4, 1.0, 0.7, 1.0)
-		textDraw(render, sprintf("CLEAN EXIT with %d s to spare", f64.i32(trace.traceStart + traceDurationFor(len(trace.traceRoute) - 1) - trace.traceEnd)), 18.0, py + 36.0, 2.0)
+	var panelTop f32 = i32.f32(TraceWorldMapTop + TraceWorldMapHeight + 10)
+	renderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	renderTextDrawFon(renderState, renderTextCutToColumnsFof(traceRouteTextFof(traceState), (appWindow.windowWidth - 24) / 6), 18.0, panelTop, 1.0)
+	renderColorSetFon(0.3, 0.65, 0.9, 1.0)
+	renderTextDrawFon(renderState, sprintf("%d bounce(s), trace time %d s", len(traceState.traceRouteRelayIndexes) - 1, f64.i32(traceLinkDurationSecondsFof(len(traceState.traceRouteRelayIndexes) - 1))), 18.0, panelTop + 14.0, 1.0)
+	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeIdle {
+		renderColorSetFon(0.6, 0.9, 1.0, 1.0)
+		renderTextDrawFon(renderState, "click relays to bounce through, then LINK", 18.0, panelTop + 36.0, 2.0)
+	} else if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeCaught {
+		renderColorSetFon(1.0, 0.35, 0.5, 1.0)
+		renderTextDrawFon(renderState, "TRACED. link cut at HOME", 18.0, panelTop + 36.0, 2.0)
+	} else if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeCleanExit {
+		renderColorSetFon(0.4, 1.0, 0.7, 1.0)
+		renderTextDrawFon(renderState, sprintf("CLEAN EXIT with %d s to spare", f64.i32(traceState.traceLinkStartSeconds + traceLinkDurationSecondsFof(len(traceState.traceRouteRelayIndexes) - 1) - traceState.traceLinkDropSeconds)), 18.0, panelTop + 36.0, 2.0)
 	}
-	var by f32 = i32.f32(win.h) - 34.0
-	traceButtonDraw(render, "LINK", w - 330.0, by, trace.traceState == TraceLinked)
-	traceButtonDraw(render, "DROP", w - 222.0, by, false)
-	traceButtonDraw(render, "CLEAR", w - 114.0, by, false)
+	var buttonTop f32 = i32.f32(appWindow.windowHeight) - 34.0
+	traceButtonDrawFon(renderState, "LINK", windowWidth - 330.0, buttonTop, traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked)
+	traceButtonDrawFon(renderState, "DROP", windowWidth - 222.0, buttonTop, false)
+	traceButtonDrawFon(renderState, "CLEAR", windowWidth - 114.0, buttonTop, false)
 }
 
-func traceDurationFor(bounces i32) (seconds f64) {
-	seconds = 6.0D + 4.0D * i32.f64(bounces)
+func traceLinkDurationSecondsFof(bounceCount i32) (durationSeconds f64) {
+	durationSeconds = 6.0D + 4.0D * i32.f64(bounceCount)
 }
 
-func traceRouteMeasure(trace *TraceState) {
-	var xs []f32
-	var ys []f32
-	var legs []f32
-	trace.traceTotal = 0.0
-	for i := 0; i < len(trace.traceRoute); i++ {
-		var node i32 = trace.traceRoute[i]
-		xs = append(xs, traceNodeX(node))
-		ys = append(ys, traceNodeY(node))
-		if i > 0 {
-			var dx f32 = xs[i] - xs[i - 1]
-			var dy f32 = ys[i] - ys[i - 1]
-			var leg f32 = f32.sqrt(dx * dx + dy * dy)
-			legs = append(legs, leg)
-			trace.traceTotal = trace.traceTotal + leg
+func traceRouteMeasureFon(traceState *TraceState) {
+	var pointsX []f32
+	var pointsY []f32
+	var legLengths []f32
+	traceState.traceRouteLength = 0.0
+	for routeIndex := 0; routeIndex < len(traceState.traceRouteRelayIndexes); routeIndex++ {
+		var relayIndex i32 = traceState.traceRouteRelayIndexes[routeIndex]
+		pointsX = append(pointsX, traceRelayPositionXFof(relayIndex))
+		pointsY = append(pointsY, traceRelayPositionYFof(relayIndex))
+		if routeIndex > 0 {
+			var deltaX f32 = pointsX[routeIndex] - pointsX[routeIndex - 1]
+			var deltaY f32 = pointsY[routeIndex] - pointsY[routeIndex - 1]
+			var legLength f32 = f32.sqrt(deltaX * deltaX + deltaY * deltaY)
+			legLengths = append(legLengths, legLength)
+			traceState.traceRouteLength = traceState.traceRouteLength + legLength
 		}
 	}
-	trace.tracePointsX = xs
-	trace.tracePointsY = ys
-	trace.traceLegs = legs
+	traceState.traceRoutePointsX = pointsX
+	traceState.traceRoutePointsY = pointsY
+	traceState.traceRouteLegLengths = legLengths
 }
 
-// tracePointOnRoute returns the point a fraction along the measured route
-// from its start.
-func tracePointOnRoute(trace *TraceState, fraction f32) (x f32, y f32) {
-	var left f32 = fraction * trace.traceTotal
-	x = trace.tracePointsX[0]
-	y = trace.tracePointsY[0]
-	for i := 0; i < len(trace.traceLegs); i++ {
-		var leg f32 = trace.traceLegs[i]
-		if left <= leg && leg > 0.0 {
-			var t f32 = left / leg
-			x = trace.tracePointsX[i] + (trace.tracePointsX[i + 1] - trace.tracePointsX[i]) * t
-			y = trace.tracePointsY[i] + (trace.tracePointsY[i + 1] - trace.tracePointsY[i]) * t
+// traceRouteAtFractionPointFof returns the point at a fraction of the measured
+// route from its start.
+func traceRouteAtFractionPointFof(traceState *TraceState, routeFraction f32) (pointX f32, pointY f32) {
+	var remainingLength f32 = routeFraction * traceState.traceRouteLength
+	pointX = traceState.traceRoutePointsX[0]
+	pointY = traceState.traceRoutePointsY[0]
+	for legIndex := 0; legIndex < len(traceState.traceRouteLegLengths); legIndex++ {
+		var legLength f32 = traceState.traceRouteLegLengths[legIndex]
+		if remainingLength <= legLength && legLength > 0.0 {
+			var legFraction f32 = remainingLength / legLength
+			pointX = traceState.traceRoutePointsX[legIndex] + (traceState.traceRoutePointsX[legIndex + 1] - traceState.traceRoutePointsX[legIndex]) * legFraction
+			pointY = traceState.traceRoutePointsY[legIndex] + (traceState.traceRoutePointsY[legIndex + 1] - traceState.traceRoutePointsY[legIndex]) * legFraction
 			return
 		}
-		left = left - leg
-		x = trace.tracePointsX[i + 1]
-		y = trace.tracePointsY[i + 1]
+		remainingLength = remainingLength - legLength
+		pointX = traceState.traceRoutePointsX[legIndex + 1]
+		pointY = traceState.traceRoutePointsY[legIndex + 1]
 	}
 }
 
-// traceOverlay draws the packets on the link and the trace coming back,
-// and the timer, every frame.
-func traceOverlay(render *RenderState, trace *TraceState, tickTime f64, win Window) {
-	if trace.traceState != TraceLinked {
+// traceLinkAnimationDrawFon draws the packets on the link, the trace coming
+// back, and the timer, every frame.
+func traceLinkAnimationDrawFon(renderState *RenderState, traceState *TraceState, tickTimeSeconds f64, appWindow Window) {
+	if traceState.traceLinkPhaseCode != TraceLinkPhaseCodeLinked {
 		return
 	}
-	var ox f32 = i32.f32(win.x)
-	var oy f32 = i32.f32(win.y)
-	for k := 0; k < 4; k++ {
-		var f f32 = f64.f32(f64.mod(tickTime * 0.35D + i32.f64(k) * 0.25D, 1.0D))
-		var px f32
-		var py f32
-		px, py = tracePointOnRoute(trace, f)
-		colorSet(0.6, 1.0, 1.0, 1.0)
-		rectFill(render, ox + px - 2.0, oy + py - 2.0, 5.0, 5.0)
+	var windowLeft f32 = i32.f32(appWindow.windowPositionX)
+	var windowTop f32 = i32.f32(appWindow.windowPositionY)
+	for packetIndex := 0; packetIndex < 4; packetIndex++ {
+		var packetRouteFraction f32 = f64.f32(f64.mod(tickTimeSeconds * 0.35D + i32.f64(packetIndex) * 0.25D, 1.0D))
+		var packetX f32
+		var packetY f32
+		packetX, packetY = traceRouteAtFractionPointFof(traceState, packetRouteFraction)
+		renderColorSetFon(0.6, 1.0, 1.0, 1.0)
+		renderRectangleFillFon(renderState, windowLeft + packetX - 2.0, windowTop + packetY - 2.0, 5.0, 5.0)
 	}
-	var elapsed f64 = tickTime - trace.traceStart
-	var progress f32 = f64.f32(elapsed / trace.traceDuration)
-	var tx f32
-	var ty f32
-	tx, ty = tracePointOnRoute(trace, 1.0 - progress)
-	var pulse f32 = 6.0 + 3.0 * f32.sin(f64.f32(tickTime) * 10.0)
-	colorSet(1.0, 0.3, 0.45, 0.35)
-	rectFill(render, ox + tx - pulse, oy + ty - pulse, pulse * 2.0, pulse * 2.0)
-	colorSet(1.0, 0.35, 0.5, 1.0)
-	rectFill(render, ox + tx - 3.0, oy + ty - 3.0, 7.0, 7.0)
-	var left f64 = trace.traceDuration - elapsed
-	if left < 0.0D {
-		left = 0.0D
+	var elapsedSeconds f64 = tickTimeSeconds - traceState.traceLinkStartSeconds
+	var traceProgressFraction f32 = f64.f32(elapsedSeconds / traceState.traceLinkDurationSeconds)
+	var traceX f32
+	var traceY f32
+	traceX, traceY = traceRouteAtFractionPointFof(traceState, 1.0 - traceProgressFraction)
+	var traceGlowRadius f32 = 6.0 + 3.0 * f32.sin(f64.f32(tickTimeSeconds) * 10.0)
+	renderColorSetFon(1.0, 0.3, 0.45, 0.35)
+	renderRectangleFillFon(renderState, windowLeft + traceX - traceGlowRadius, windowTop + traceY - traceGlowRadius, traceGlowRadius * 2.0, traceGlowRadius * 2.0)
+	renderColorSetFon(1.0, 0.35, 0.5, 1.0)
+	renderRectangleFillFon(renderState, windowLeft + traceX - 3.0, windowTop + traceY - 3.0, 7.0, 7.0)
+	var remainingSeconds f64 = traceState.traceLinkDurationSeconds - elapsedSeconds
+	if remainingSeconds < 0.0D {
+		remainingSeconds = 0.0D
 	}
-	var tenths i32 = f64.i32(left * 10.0D)
-	var py2 f32 = oy + i32.f32(TraceMapY + TraceMapHeight + 46)
-	colorSet(0.02, 0.06, 0.12, 1.0)
-	rectFill(render, ox + 16.0, py2 - 4.0, 300.0, 40.0)
-	colorSet(1.0, 0.35, 0.5, 1.0)
-	textDraw(render, sprintf("TRACE %s.%d", twoDigits(tenths / 10), tenths % 10), ox + 18.0, py2, 4.0)
-	colorSet(1.0, 0.35, 0.5, 0.6)
-	rectFill(render, ox + 18.0, py2 + 34.0, 290.0 * (1.0 - progress), 3.0)
+	var remainingTenthsOfSecond i32 = f64.i32(remainingSeconds * 10.0D)
+	var timerTop f32 = windowTop + i32.f32(TraceWorldMapTop + TraceWorldMapHeight + 46)
+	renderColorSetFon(0.02, 0.06, 0.12, 1.0)
+	renderRectangleFillFon(renderState, windowLeft + 16.0, timerTop - 4.0, 300.0, 40.0)
+	renderColorSetFon(1.0, 0.35, 0.5, 1.0)
+	renderTextDrawFon(renderState, sprintf("TRACE %s.%d", clockTwoDigitTextFof(remainingTenthsOfSecond / 10), remainingTenthsOfSecond % 10), windowLeft + 18.0, timerTop, 4.0)
+	renderColorSetFon(1.0, 0.35, 0.5, 0.6)
+	renderRectangleFillFon(renderState, windowLeft + 18.0, timerTop + 34.0, 290.0 * (1.0 - traceProgressFraction), 3.0)
 }
 
-func traceTick(trace *TraceState, window *WindowState, tickTime f64) {
-	if trace.traceState == TraceLinked && tickTime - trace.traceStart >= trace.traceDuration {
-		trace.traceState = TraceCaught
-		logLine("trace caught")
-		windowDirty(window, AppTrace)
+func traceSystemUpdateFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64) {
+	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked && tickTimeSeconds - traceState.traceLinkStartSeconds >= traceState.traceLinkDurationSeconds {
+		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeCaught
+		pageLogLinePrintFon("trace caught")
+		windowRedrawRequestFon(windowState, AppIndexTrace)
 	}
 }
 
-func traceLink(trace *TraceState, window *WindowState, tickTime f64) {
-	if len(trace.traceRoute) < 2 || trace.traceState == TraceLinked {
+func traceLinkStartFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64) {
+	if len(traceState.traceRouteRelayIndexes) < 2 || traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
 		return
 	}
-	trace.traceState = TraceLinked
-	trace.traceStart = tickTime
-	trace.traceDuration = traceDurationFor(len(trace.traceRoute) - 1)
-	traceRouteMeasure(trace)
-	logLine(sprintf("trace link %s", traceRouteText(trace)))
-	windowDirty(window, AppTrace)
+	traceState.traceLinkPhaseCode = TraceLinkPhaseCodeLinked
+	traceState.traceLinkStartSeconds = tickTimeSeconds
+	traceState.traceLinkDurationSeconds = traceLinkDurationSecondsFof(len(traceState.traceRouteRelayIndexes) - 1)
+	traceRouteMeasureFon(traceState)
+	pageLogLinePrintFon(sprintf("trace link %s", traceRouteTextFof(traceState)))
+	windowRedrawRequestFon(windowState, AppIndexTrace)
 }
 
-func traceDrop(trace *TraceState, window *WindowState, tickTime f64) {
-	if trace.traceState == TraceLinked {
-		trace.traceState = TraceClean
-		trace.traceEnd = tickTime
-		logLine("trace drop clean")
-		windowDirty(window, AppTrace)
+func traceLinkDropFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64) {
+	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
+		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeCleanExit
+		traceState.traceLinkDropSeconds = tickTimeSeconds
+		pageLogLinePrintFon("trace drop clean")
+		windowRedrawRequestFon(windowState, AppIndexTrace)
 	}
 }
 
-func traceClear(trace *TraceState, window *WindowState) {
-	var route []i32
-	route = append(route, 0)
-	trace.traceRoute = route
-	trace.traceState = TraceIdle
-	windowDirty(window, AppTrace)
+func traceRouteClearFon(traceState *TraceState, windowState *WindowState) {
+	var routeRelayIndexes []i32
+	routeRelayIndexes = append(routeRelayIndexes, 0)
+	traceState.traceRouteRelayIndexes = routeRelayIndexes
+	traceState.traceLinkPhaseCode = TraceLinkPhaseCodeIdle
+	windowRedrawRequestFon(windowState, AppIndexTrace)
 }
 
-// traceToggle adds relay i to the route, or takes it off when it is last.
-func traceToggle(trace *TraceState, window *WindowState, i i32) {
-	if trace.traceState == TraceLinked || i == 0 {
+// traceRouteRelayToggleFon adds a relay to the route, or takes it off when it is
+// last.
+func traceRouteRelayToggleFon(traceState *TraceState, windowState *WindowState, relayIndex i32) {
+	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked || relayIndex == 0 {
 		return
 	}
-	if trace.traceState != TraceIdle {
-		trace.traceState = TraceIdle
+	if traceState.traceLinkPhaseCode != TraceLinkPhaseCodeIdle {
+		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeIdle
 	}
-	var n i32 = len(trace.traceRoute)
-	if trace.traceRoute[n - 1] == i {
-		var route []i32
-		for r := 0; r < n - 1; r++ {
-			route = append(route, trace.traceRoute[r])
+	var routeRelayCount i32 = len(traceState.traceRouteRelayIndexes)
+	if traceState.traceRouteRelayIndexes[routeRelayCount - 1] == relayIndex {
+		var routeRelayIndexes []i32
+		for routeIndex := 0; routeIndex < routeRelayCount - 1; routeIndex++ {
+			routeRelayIndexes = append(routeRelayIndexes, traceState.traceRouteRelayIndexes[routeIndex])
 		}
-		trace.traceRoute = route
+		traceState.traceRouteRelayIndexes = routeRelayIndexes
 	} else {
-		for r := 0; r < n; r++ {
-			if trace.traceRoute[r] == i {
+		for routeIndex := 0; routeIndex < routeRelayCount; routeIndex++ {
+			if traceState.traceRouteRelayIndexes[routeIndex] == relayIndex {
 				return
 			}
 		}
-		trace.traceRoute = append(trace.traceRoute, i)
+		traceState.traceRouteRelayIndexes = append(traceState.traceRouteRelayIndexes, relayIndex)
 	}
-	windowDirty(window, AppTrace)
+	windowRedrawRequestFon(windowState, AppIndexTrace)
 }
 
-func tracePress(trace *TraceState, window *WindowState, tickTime f64, win Window, x i32, y i32) {
-	global traceNodeNames
-	var wy i32 = y + TitleHeight
-	var by i32 = win.h - 34
-	if wy >= by && wy < by + 24 {
-		if x >= win.w - 330 && x < win.w - 234 {
-			traceLink(trace, window, tickTime)
-		} else if x >= win.w - 222 && x < win.w - 126 {
-			traceDrop(trace, window, tickTime)
-		} else if x >= win.w - 114 && x < win.w - 18 {
-			traceClear(trace, window)
+func traceMousePressFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64, appWindow Window, contentX i32, contentY i32) {
+	global traceRelayNames
+	var windowY i32 = contentY + WindowTitleBarHeight
+	var buttonTop i32 = appWindow.windowHeight - 34
+	if windowY >= buttonTop && windowY < buttonTop + 24 {
+		if contentX >= appWindow.windowWidth - 330 && contentX < appWindow.windowWidth - 234 {
+			traceLinkStartFon(traceState, windowState, tickTimeSeconds)
+		} else if contentX >= appWindow.windowWidth - 222 && contentX < appWindow.windowWidth - 126 {
+			traceLinkDropFon(traceState, windowState, tickTimeSeconds)
+		} else if contentX >= appWindow.windowWidth - 114 && contentX < appWindow.windowWidth - 18 {
+			traceRouteClearFon(traceState, windowState)
 		}
 		return
 	}
-	var fx f32 = i32.f32(x)
-	var fy f32 = i32.f32(wy)
-	for i := 0; i < len(traceNodeNames); i++ {
-		if f32.abs(traceNodeX(i) - fx) < 9.0 && f32.abs(traceNodeY(i) - fy) < 9.0 {
-			traceToggle(trace, window, i)
+	var mouseX f32 = i32.f32(contentX)
+	var mouseY f32 = i32.f32(windowY)
+	for relayIndex := 0; relayIndex < len(traceRelayNames); relayIndex++ {
+		if f32.abs(traceRelayPositionXFof(relayIndex) - mouseX) < 9.0 && f32.abs(traceRelayPositionYFof(relayIndex) - mouseY) < 9.0 {
+			traceRouteRelayToggleFon(traceState, windowState, relayIndex)
 			return
 		}
 	}
 }
 
-func traceKey(trace *TraceState, window *WindowState, tickTime f64, key i32) {
-	if key == 257 {
-		if trace.traceState == TraceLinked {
-			traceDrop(trace, window, tickTime)
+func traceKeyPressFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64, keyCode i32) {
+	if keyCode == 257 {
+		if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
+			traceLinkDropFon(traceState, windowState, tickTimeSeconds)
 		} else {
-			traceLink(trace, window, tickTime)
+			traceLinkStartFon(traceState, windowState, tickTimeSeconds)
 		}
-	} else if key == 259 && len(trace.traceRoute) > 1 {
-		traceToggle(trace, window, trace.traceRoute[len(trace.traceRoute) - 1])
-	} else if key == 67 {
-		traceClear(trace, window)
+	} else if keyCode == 259 && len(traceState.traceRouteRelayIndexes) > 1 {
+		traceRouteRelayToggleFon(traceState, windowState, traceState.traceRouteRelayIndexes[len(traceState.traceRouteRelayIndexes) - 1])
+	} else if keyCode == 67 {
+		traceRouteClearFon(traceState, windowState)
 	}
 }

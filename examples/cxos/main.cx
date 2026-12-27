@@ -14,51 +14,51 @@ import "sys/time"
 type ScreenState struct {
 	screenWidth i32
 	screenHeight i32
-	screenWindow i32
-	mouseX i32
-	mouseY i32
+	screenGlfwWindowIdentifier i32
+	screenMouseX i32
+	screenMouseY i32
 }
 
-type BootState struct {
-	bootActive bool
-	bootStart f64
-	bootLinesShown i32
-	bootSurface Surface
+type BootScreenState struct {
+	bootScreenActive bool
+	bootScreenStartSeconds f64
+	bootScreenShownLineCount i32
+	bootScreenSurface RenderSurface
 }
 
-// FrameState holds the statistics for PULSE: the frame rate over the last
-// second and the time each frame worked, without the wait for the display.
-type FrameState struct {
-	frameCount i32
-	frameRate i32
-	frameRateStart f64
-	frameWorkMs [60]f32
-	frameWorkIndex i32
+// FrameStatisticsState holds the statistics for PULSE: the frame rate over the
+// last second and the time each frame worked, without the wait for the display.
+type FrameStatisticsState struct {
+	frameRateFrameCount i32
+	frameRatePerSecond i32
+	frameRateStartSeconds f64
+	frameWorkMilliseconds [60]f32
+	frameWorkNextIndex i32
 }
 
 // CxosState is all state of the program, one struct per system.
 type CxosState struct {
-	tickTime f64
-	screen ScreenState
-	frame FrameState
-	render RenderState
-	boot BootState
-	window WindowState
-	desktop DesktopState
-	term TermState
-	vault VaultState
-	pulse PulseState
-	trace TraceState
-	bevel BevelState
-	jotter JotterState
-	sketch SketchState
+	tickTimeSeconds f64
+	screenState ScreenState
+	frameStatisticsState FrameStatisticsState
+	renderState RenderState
+	bootScreenState BootScreenState
+	windowState WindowState
+	desktopState DesktopState
+	termState TermState
+	vaultState VaultState
+	pulseState PulseState
+	traceState TraceState
+	bevelDeskState BevelDeskState
+	jotterState JotterState
+	sketchState SketchState
 }
 
-// cxosState is global because a glfw callback gets no pointer to it. Only
+// cxosStateGlobal is global because a glfw callback gets no pointer to it. Only
 // main and the three callbacks name it.
-var cxosState CxosState
+var cxosStateGlobal CxosState
 
-var bootLines []str = []str{
+var bootScreenLineTexts []str = []str{
 	"DEEPLINE 1.0 // cx runtime on wasm32",
 	"[ ok ] cx.wasm loaded, desktop compiled from CX source",
 	"[ ok ] sys/gl bound to a webgl2 context",
@@ -71,245 +71,246 @@ var bootLines []str = []str{
 	"starting desktop...",
 }
 
-func argumentNumber(index i32, fallback i32) (n i32) {
-	var buffer [16]ui8
-	var length i32 = os.ArgRead(index, buffer)
-	if length <= 0 {
-		n = fallback
+func commandLineArgumentNumberFof(argumentIndex i32, fallbackNumber i32) (parsedNumber i32) {
+	var argumentBytes [16]ui8
+	var argumentLength i32 = os.ArgRead(argumentIndex, argumentBytes)
+	if argumentLength <= 0 {
+		parsedNumber = fallbackNumber
 		return
 	}
-	for i := 0; i < length; i++ {
-		n = n * 10 + ui8.i32(buffer[i]) - 48
+	for digitIndex := 0; digitIndex < argumentLength; digitIndex++ {
+		parsedNumber = parsedNumber * 10 + ui8.i32(argumentBytes[digitIndex]) - 48
 	}
 }
 
-// logLine prints a line the browser tests read.
-func logLine(s str) {
-	string.PrintLine(s)
+// pageLogLinePrintFon prints a line, which the page adds to its element #log.
+// The browser tests read it.
+func pageLogLinePrintFon(lineText str) {
+	string.PrintLine(lineText)
 }
 
-func onKey(w i32, key i32, scancode i32, action i32, mods i32) {
-	global cxosState
-	if action == glfw.Release {
+func inputKeyEventReceiveFon(glfwWindowIdentifier i32, keyCode i32, keyScanCode i32, keyActionCode i32, modifierKeyBits i32) {
+	global cxosStateGlobal
+	if keyActionCode == glfw.Release {
 		return
 	}
-	if cxosState.boot.bootActive {
-		bootFinish(&cxosState)
+	if cxosStateGlobal.bootScreenState.bootScreenActive {
+		bootScreenFinishFon(&cxosStateGlobal)
 		return
 	}
-	desktopKey(&cxosState, key, mods)
+	desktopKeyPressFon(&cxosStateGlobal, keyCode, modifierKeyBits)
 }
 
-func onButton(w i32, button i32, action i32, mods i32) {
-	global cxosState
-	if button != glfw.MouseButtonLeft {
+func inputMouseButtonEventReceiveFon(glfwWindowIdentifier i32, mouseButtonCode i32, mouseButtonActionCode i32, modifierKeyBits i32) {
+	global cxosStateGlobal
+	if mouseButtonCode != glfw.MouseButtonLeft {
 		return
 	}
-	if action == glfw.Press {
-		if cxosState.boot.bootActive {
-			bootFinish(&cxosState)
+	if mouseButtonActionCode == glfw.Press {
+		if cxosStateGlobal.bootScreenState.bootScreenActive {
+			bootScreenFinishFon(&cxosStateGlobal)
 			return
 		}
-		desktopPress(&cxosState, cxosState.screen.mouseX, cxosState.screen.mouseY)
+		desktopMousePressFon(&cxosStateGlobal, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
 	} else {
-		desktopRelease(&cxosState)
+		desktopMouseReleaseFon(&cxosStateGlobal)
 	}
 }
 
-func onCursor(w i32, x f64, y f64) {
-	global cxosState
-	cxosState.screen.mouseX = f64.i32(x)
-	cxosState.screen.mouseY = f64.i32(y)
-	if !cxosState.boot.bootActive {
-		desktopMove(&cxosState, cxosState.screen.mouseX, cxosState.screen.mouseY)
+func inputMousePositionEventReceiveFon(glfwWindowIdentifier i32, mouseX f64, mouseY f64) {
+	global cxosStateGlobal
+	cxosStateGlobal.screenState.screenMouseX = f64.i32(mouseX)
+	cxosStateGlobal.screenState.screenMouseY = f64.i32(mouseY)
+	if !cxosStateGlobal.bootScreenState.bootScreenActive {
+		desktopMouseMoveFon(&cxosStateGlobal, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
 	}
 }
 
-func twoDigits(n i32) (s str) {
-	if n < 10 {
-		s = sprintf("0%d", n)
+func clockTwoDigitTextFof(number i32) (digitsText str) {
+	if number < 10 {
+		digitsText = sprintf("0%d", number)
 	} else {
-		s = sprintf("%d", n)
+		digitsText = sprintf("%d", number)
 	}
 }
 
-// clockText is the time of day in UTC.
-func clockText() (s str) {
-	var seconds i32 = i64.i32((time.UnixMilli() / 1000L) % 86400L)
-	s = sprintf("%s:%s:%s UTC", twoDigits(seconds / 3600), twoDigits(seconds / 60 % 60), twoDigits(seconds % 60))
+// clockTimeOfDayTextFof returns the time of day in UTC.
+func clockTimeOfDayTextFof() (timeOfDayText str) {
+	var secondsOfDay i32 = i64.i32((time.UnixMilli() / 1000L) % 86400L)
+	timeOfDayText = sprintf("%s:%s:%s UTC", clockTwoDigitTextFof(secondsOfDay / 3600), clockTwoDigitTextFof(secondsOfDay / 60 % 60), clockTwoDigitTextFof(secondsOfDay % 60))
 }
 
-func uptimeText(tickTime f64) (s str) {
-	var seconds i32 = f64.i32(tickTime)
-	s = sprintf("%s:%s:%s", twoDigits(seconds / 3600), twoDigits(seconds / 60 % 60), twoDigits(seconds % 60))
+func clockUptimeTextFof(uptimeSeconds f64) (uptimeClockText str) {
+	var uptimeWholeSeconds i32 = f64.i32(uptimeSeconds)
+	uptimeClockText = sprintf("%s:%s:%s", clockTwoDigitTextFof(uptimeWholeSeconds / 3600), clockTwoDigitTextFof(uptimeWholeSeconds / 60 % 60), clockTwoDigitTextFof(uptimeWholeSeconds % 60))
 }
 
-// clockDraw draws the time at the right of the top bar. The text is made
-// again only when the second changes.
-func clockDraw(render *RenderState, desktop *DesktopState, screen *ScreenState) {
-	var second i64 = time.UnixMilli() / 1000L
-	if second != desktop.clockSecond {
-		desktop.clockSecond = second
-		desktop.clockShown = clockText()
+// desktopClockDrawFon draws the time at the right of the top bar. The text is
+// made again only when the second changes.
+func desktopClockDrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
+	var clockUnixSeconds i64 = time.UnixMilli() / 1000L
+	if clockUnixSeconds != desktopState.desktopClockUnixSeconds {
+		desktopState.desktopClockUnixSeconds = clockUnixSeconds
+		desktopState.desktopClockText = clockTimeOfDayTextFof()
 	}
-	colorSet(0.5, 0.92, 1.0, 1.0)
-	textDraw(render, desktop.clockShown, i32.f32(screen.screenWidth - textWidth(desktop.clockShown, 2) - 12), 6.0, 2.0)
+	renderColorSetFon(0.5, 0.92, 1.0, 1.0)
+	renderTextDrawFon(renderState, desktopState.desktopClockText, i32.f32(screenState.screenWidth - renderTextWidthFof(desktopState.desktopClockText, 2) - 12), 6.0, 2.0)
 }
 
-func bootInitFon(boot *BootState, width i32, height i32) {
-	boot.bootActive = true
-	boot.bootLinesShown = -1
-	boot.bootSurface = surfaceNew(width, height)
+func bootScreenSystemInitFon(bootScreenState *BootScreenState, screenWidth i32, screenHeight i32) {
+	bootScreenState.bootScreenActive = true
+	bootScreenState.bootScreenShownLineCount = -1
+	bootScreenState.bootScreenSurface = renderSurfaceCreateFon(screenWidth, screenHeight)
 }
 
-func bootTeardownFon(boot *BootState) {
-	surfaceDelete(boot.bootSurface)
+func bootScreenSystemTeardownFon(bootScreenState *BootScreenState) {
+	renderSurfaceDeleteFon(bootScreenState.bootScreenSurface)
 }
 
-func bootRender(render *RenderState, boot *BootState, screen *ScreenState, lines i32) {
-	global bootLines
-	surfaceBegin(render, boot.bootSurface)
-	var w f32 = i32.f32(screen.screenWidth)
-	var h f32 = i32.f32(screen.screenHeight)
-	rectGradient(render, 0.0, 0.0, w, h, 0.0, 0.02, 0.05, 1.0, 0.0, 0.05, 0.1, 1.0)
-	var left f32 = w / 2.0 - 300.0
-	var top f32 = h / 2.0 - 180.0
-	textGlowDraw(render, "DEEPLINE", left, top, 10.0, 0.3, 0.85, 1.0)
-	colorSet(0.25, 0.6, 0.85, 1.0)
-	textDraw(render, "a desktop written in CX", left + 4.0, top + 88.0, 2.0)
-	for i := 0; i < lines && i < len(bootLines); i++ {
-		if i == 0 {
-			colorSet(0.5, 0.9, 1.0, 1.0)
+func bootScreenSurfaceRedrawFon(renderState *RenderState, bootScreenState *BootScreenState, screenState *ScreenState, shownLineCount i32) {
+	global bootScreenLineTexts
+	renderSurfaceTargetBeginFon(renderState, bootScreenState.bootScreenSurface)
+	var screenWidth f32 = i32.f32(screenState.screenWidth)
+	var screenHeight f32 = i32.f32(screenState.screenHeight)
+	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, screenHeight, 0.0, 0.02, 0.05, 1.0, 0.0, 0.05, 0.1, 1.0)
+	var contentLeft f32 = screenWidth / 2.0 - 300.0
+	var contentTop f32 = screenHeight / 2.0 - 180.0
+	renderTextGlowDrawFon(renderState, "DEEPLINE", contentLeft, contentTop, 10.0, 0.3, 0.85, 1.0)
+	renderColorSetFon(0.25, 0.6, 0.85, 1.0)
+	renderTextDrawFon(renderState, "a desktop written in CX", contentLeft + 4.0, contentTop + 88.0, 2.0)
+	for lineIndex := 0; lineIndex < shownLineCount && lineIndex < len(bootScreenLineTexts); lineIndex++ {
+		if lineIndex == 0 {
+			renderColorSetFon(0.5, 0.9, 1.0, 1.0)
 		} else {
-			colorSet(0.3, 0.7, 0.9, 1.0)
+			renderColorSetFon(0.3, 0.7, 0.9, 1.0)
 		}
-		textDraw(render, bootLines[i], left, top + 130.0 + i32.f32(i * 18), 2.0)
-		if string.ByteIndexOfFirstSubstring(bootLines[i], "[ ok ]") == 0 {
-			colorSet(0.3, 1.0, 0.6, 1.0)
-			textDraw(render, "ok", left + 24.0, top + 130.0 + i32.f32(i * 18), 2.0)
+		renderTextDrawFon(renderState, bootScreenLineTexts[lineIndex], contentLeft, contentTop + 130.0 + i32.f32(lineIndex * 18), 2.0)
+		if string.ByteIndexOfFirstSubstring(bootScreenLineTexts[lineIndex], "[ ok ]") == 0 {
+			renderColorSetFon(0.3, 1.0, 0.6, 1.0)
+			renderTextDrawFon(renderState, "ok", contentLeft + 24.0, contentTop + 130.0 + i32.f32(lineIndex * 18), 2.0)
 		}
 	}
-	surfaceEnd()
+	renderSurfaceTargetEndFon()
 }
 
-func bootFrame(state *CxosState) {
-	global bootLines
-	var render *RenderState = &state.render
-	var screen *ScreenState = &state.screen
-	var boot *BootState = &state.boot
-	var lines i32 = f64.i32((state.tickTime - boot.bootStart) / 0.2D)
-	if lines > len(bootLines) {
-		lines = len(bootLines)
+func bootScreenFrameDrawFon(cxosState *CxosState) {
+	global bootScreenLineTexts
+	var renderState *RenderState = &cxosState.renderState
+	var screenState *ScreenState = &cxosState.screenState
+	var bootScreenState *BootScreenState = &cxosState.bootScreenState
+	var shownLineCount i32 = f64.i32((cxosState.tickTimeSeconds - bootScreenState.bootScreenStartSeconds) / 0.2D)
+	if shownLineCount > len(bootScreenLineTexts) {
+		shownLineCount = len(bootScreenLineTexts)
 	}
-	if lines != boot.bootLinesShown {
-		bootRender(render, boot, screen, lines)
-		boot.bootLinesShown = lines
+	if shownLineCount != bootScreenState.bootScreenShownLineCount {
+		bootScreenSurfaceRedrawFon(renderState, bootScreenState, screenState, shownLineCount)
+		bootScreenState.bootScreenShownLineCount = shownLineCount
 	}
-	screenBegin(render, screen.screenWidth, screen.screenHeight)
-	surfaceDraw(render, boot.bootSurface, 0, 0, 1.0)
-	var w f32 = i32.f32(screen.screenWidth)
-	var h f32 = i32.f32(screen.screenHeight)
-	var progress f64 = (state.tickTime - boot.bootStart) / (0.2D * i32.f64(len(bootLines)) + 0.6D)
-	if progress > 1.0D {
-		progress = 1.0D
+	renderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	renderSurfaceDrawFon(renderState, bootScreenState.bootScreenSurface, 0, 0, 1.0)
+	var screenWidth f32 = i32.f32(screenState.screenWidth)
+	var screenHeight f32 = i32.f32(screenState.screenHeight)
+	var progressFraction f64 = (cxosState.tickTimeSeconds - bootScreenState.bootScreenStartSeconds) / (0.2D * i32.f64(len(bootScreenLineTexts)) + 0.6D)
+	if progressFraction > 1.0D {
+		progressFraction = 1.0D
 	}
-	colorSet(0.1, 0.35, 0.55, 1.0)
-	rectOutline(render, w / 2.0 - 300.0, h / 2.0 + 190.0, 600.0, 10.0, 1.0)
-	rectGradientSide(render, w / 2.0 - 298.0, h / 2.0 + 192.0, 596.0 * f64.f32(progress), 6.0, 0.1, 0.4, 1.0, 1.0, 0.3, 0.95, 1.0, 1.0)
-	if f64.i32(state.tickTime * 3.0D) % 2 == 0 {
-		colorSet(0.4, 0.9, 1.0, 1.0)
-		rectFill(render, w / 2.0 - 300.0, h / 2.0 - 50.0 + i32.f32(boot.bootLinesShown * 18) + 2.0, 12.0, 14.0)
+	renderColorSetFon(0.1, 0.35, 0.55, 1.0)
+	renderRectangleOutlineDrawFon(renderState, screenWidth / 2.0 - 300.0, screenHeight / 2.0 + 190.0, 600.0, 10.0, 1.0)
+	renderRectangleHorizontalGradientFillFon(renderState, screenWidth / 2.0 - 298.0, screenHeight / 2.0 + 192.0, 596.0 * f64.f32(progressFraction), 6.0, 0.1, 0.4, 1.0, 1.0, 0.3, 0.95, 1.0, 1.0)
+	if f64.i32(cxosState.tickTimeSeconds * 3.0D) % 2 == 0 {
+		renderColorSetFon(0.4, 0.9, 1.0, 1.0)
+		renderRectangleFillFon(renderState, screenWidth / 2.0 - 300.0, screenHeight / 2.0 - 50.0 + i32.f32(bootScreenState.bootScreenShownLineCount * 18) + 2.0, 12.0, 14.0)
 	}
-	scanlinesDraw(render, screen.screenWidth, screen.screenHeight)
-	screenEnd()
-	if progress >= 1.0D {
-		bootFinish(state)
+	renderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	renderScreenTargetEndFon()
+	if progressFraction >= 1.0D {
+		bootScreenFinishFon(cxosState)
 	}
 }
 
-func bootFinish(state *CxosState) {
-	var boot *BootState = &state.boot
-	if !boot.bootActive {
+func bootScreenFinishFon(cxosState *CxosState) {
+	var bootScreenState *BootScreenState = &cxosState.bootScreenState
+	if !bootScreenState.bootScreenActive {
 		return
 	}
-	boot.bootActive = false
-	desktopRedrawFon(&state.desktop)
-	logLine("desktop ready")
+	bootScreenState.bootScreenActive = false
+	desktopBackgroundRedrawRequestFon(&cxosState.desktopState)
+	pageLogLinePrintFon("desktop ready")
 }
 
-func rebootStart(state *CxosState) {
-	var boot *BootState = &state.boot
-	windowCloseAllFon(&state.window)
-	boot.bootActive = true
-	boot.bootStart = state.tickTime
-	boot.bootLinesShown = -1
-	logLine("boot reboot")
+func bootScreenRestartFon(cxosState *CxosState) {
+	var bootScreenState *BootScreenState = &cxosState.bootScreenState
+	windowAllCloseFon(&cxosState.windowState)
+	bootScreenState.bootScreenActive = true
+	bootScreenState.bootScreenStartSeconds = cxosState.tickTimeSeconds
+	bootScreenState.bootScreenShownLineCount = -1
+	pageLogLinePrintFon("boot restart")
 }
 
-func frameStatsAdd(frame *FrameState, tickTime f64, workMs f32) {
-	frame.frameCount++
-	if tickTime - frame.frameRateStart >= 1.0D {
-		frame.frameRate = f64.i32(i32.f64(frame.frameCount) / (tickTime - frame.frameRateStart) + 0.5D)
-		frame.frameCount = 0
-		frame.frameRateStart = tickTime
-		if f64.i32(tickTime) % 5 == 0 {
-			logLine(sprintf("fps %d work %d", frame.frameRate, f32.i32(workMs * 10.0)))
+func frameStatisticsAddFon(frameStatisticsState *FrameStatisticsState, tickTimeSeconds f64, workMilliseconds f32) {
+	frameStatisticsState.frameRateFrameCount++
+	if tickTimeSeconds - frameStatisticsState.frameRateStartSeconds >= 1.0D {
+		frameStatisticsState.frameRatePerSecond = f64.i32(i32.f64(frameStatisticsState.frameRateFrameCount) / (tickTimeSeconds - frameStatisticsState.frameRateStartSeconds) + 0.5D)
+		frameStatisticsState.frameRateFrameCount = 0
+		frameStatisticsState.frameRateStartSeconds = tickTimeSeconds
+		if f64.i32(tickTimeSeconds) % 5 == 0 {
+			pageLogLinePrintFon(sprintf("frame rate %d per second, work %d tenths of a millisecond", frameStatisticsState.frameRatePerSecond, f32.i32(workMilliseconds * 10.0)))
 		}
 	}
-	frame.frameWorkMs[frame.frameWorkIndex] = workMs
-	frame.frameWorkIndex = (frame.frameWorkIndex + 1) % len(frame.frameWorkMs)
+	frameStatisticsState.frameWorkMilliseconds[frameStatisticsState.frameWorkNextIndex] = workMilliseconds
+	frameStatisticsState.frameWorkNextIndex = (frameStatisticsState.frameWorkNextIndex + 1) % len(frameStatisticsState.frameWorkMilliseconds)
 }
 
 func main() {
-	global cxosState
-	var state *CxosState = &cxosState
-	var width i32 = argumentNumber(0, 1024)
-	var height i32 = argumentNumber(1, 768)
+	global cxosStateGlobal
+	var cxosState *CxosState = &cxosStateGlobal
+	var screenWidth i32 = commandLineArgumentNumberFof(0, 1024)
+	var screenHeight i32 = commandLineArgumentNumberFof(1, 768)
 	glfw.Init()
-	var screenWindow i32 = glfw.CreateWindow(width, height, "DEEPLINE")
-	glfw.MakeContextCurrent(screenWindow)
+	var glfwWindowIdentifier i32 = glfw.CreateWindow(screenWidth, screenHeight, "DEEPLINE")
+	glfw.MakeContextCurrent(glfwWindowIdentifier)
 	gl.Init()
 	gl.Enable(gl.TEXTURE_2D)
 	gl.Enable(gl.BLEND)
 	// Alpha adds up in the surfaces, so an opaque window stays opaque when it
 	// is composed.
 	gl.BlendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-	state.screen.screenWidth = width
-	state.screen.screenHeight = height
-	state.screen.screenWindow = screenWindow
-	renderInitFon(&state.render)
-	bootInitFon(&state.boot, width, height)
-	windowInitFon(&state.window, width, height)
-	desktopInitFon(&state.desktop, width, height)
-	termInitFon(&state.term, &state.window)
-	pulseInitFon(&state.pulse)
-	traceInitFon(&state.trace)
-	bevelInitFon(&state.bevel, &state.window)
-	jotterInitFon(&state.jotter)
-	sketchInitFon(&state.sketch)
-	glfw.SetKeyCallback(screenWindow, onKey)
-	glfw.SetMouseButtonCallback(screenWindow, onButton)
-	glfw.SetCursorPosCallback(screenWindow, onCursor)
-	state.tickTime = glfw.GetTime()
-	state.boot.bootStart = state.tickTime
-	logLine(sprintf("boot %d %d", width, height))
-	for !glfw.ShouldClose(screenWindow) {
-		state.tickTime = glfw.GetTime()
+	cxosState.screenState.screenWidth = screenWidth
+	cxosState.screenState.screenHeight = screenHeight
+	cxosState.screenState.screenGlfwWindowIdentifier = glfwWindowIdentifier
+	renderSystemInitFon(&cxosState.renderState)
+	bootScreenSystemInitFon(&cxosState.bootScreenState, screenWidth, screenHeight)
+	windowSystemInitFon(&cxosState.windowState, screenWidth, screenHeight)
+	desktopSystemInitFon(&cxosState.desktopState, screenWidth, screenHeight)
+	termSystemInitFon(&cxosState.termState, &cxosState.windowState)
+	pulseSystemInitFon(&cxosState.pulseState)
+	traceSystemInitFon(&cxosState.traceState)
+	bevelDeskSystemInitFon(&cxosState.bevelDeskState, &cxosState.windowState)
+	jotterSystemInitFon(&cxosState.jotterState)
+	sketchSystemInitFon(&cxosState.sketchState)
+	glfw.SetKeyCallback(glfwWindowIdentifier, inputKeyEventReceiveFon)
+	glfw.SetMouseButtonCallback(glfwWindowIdentifier, inputMouseButtonEventReceiveFon)
+	glfw.SetCursorPosCallback(glfwWindowIdentifier, inputMousePositionEventReceiveFon)
+	cxosState.tickTimeSeconds = glfw.GetTime()
+	cxosState.bootScreenState.bootScreenStartSeconds = cxosState.tickTimeSeconds
+	pageLogLinePrintFon(sprintf("boot %d %d", screenWidth, screenHeight))
+	for !glfw.ShouldClose(glfwWindowIdentifier) {
+		cxosState.tickTimeSeconds = glfw.GetTime()
 		glfw.PollEvents()
-		if state.boot.bootActive {
-			bootFrame(state)
+		if cxosState.bootScreenState.bootScreenActive {
+			bootScreenFrameDrawFon(cxosState)
 		} else {
-			appsTick(state)
-			desktopFrame(state)
+			appSystemsUpdateFon(cxosState)
+			desktopFrameDrawFon(cxosState)
 		}
-		frameStatsAdd(&state.frame, state.tickTime, f64.f32((glfw.GetTime() - state.tickTime) * 1000.0D))
-		glfw.SwapBuffers(screenWindow)
+		frameStatisticsAddFon(&cxosState.frameStatisticsState, cxosState.tickTimeSeconds, f64.f32((glfw.GetTime() - cxosState.tickTimeSeconds) * 1000.0D))
+		glfw.SwapBuffers(glfwWindowIdentifier)
 	}
-	bevelTeardownFon(&state.bevel)
-	traceTeardownFon(&state.trace)
-	desktopTeardownFon(&state.desktop)
-	windowTeardownFon(&state.window)
-	bootTeardownFon(&state.boot)
-	renderTeardownFon(&state.render)
-	logLine("halt")
+	bevelDeskSystemTeardownFon(&cxosState.bevelDeskState)
+	traceSystemTeardownFon(&cxosState.traceState)
+	desktopSystemTeardownFon(&cxosState.desktopState)
+	windowSystemTeardownFon(&cxosState.windowState)
+	bootScreenSystemTeardownFon(&cxosState.bootScreenState)
+	renderSystemTeardownFon(&cxosState.renderState)
+	pageLogLinePrintFon("desktop halt")
 }

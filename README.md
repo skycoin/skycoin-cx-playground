@@ -94,9 +94,10 @@ files that wants the whole page, and the list loads one file into the editor.
 
 The desktop, its window manager, the 5 by 7 font, the icons and the world map
 are CX. It draws with `sys/gl` on WebGL2. A call of the CX interpreter costs a
-few microseconds in the browser, so each window draws its chrome and content
-into its own framebuffer texture only when they change, and a frame draws the
-textures as quads, with the few things that move each frame drawn on top.
+few microseconds in the browser, so each window draws its title bar, border and
+content into its own framebuffer texture only when they change, and a frame
+draws the textures as quads, with the few things that move each frame drawn on
+top.
 
 | App | Does |
 | --- | --- |

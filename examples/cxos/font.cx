@@ -5,7 +5,7 @@ import "sys/string"
 
 // The DEEPLINE font: 5 by 7 glyphs of ASCII 32 to 126, drawn for this
 // program, each as seven rows of five pixels. # is lit and . is dark.
-var fontGlyphs []str = []str{
+var renderGlyphRowTexts []str = []str{
 	"..... ..... ..... ..... ..... ..... .....",
 	"..#.. ..#.. ..#.. ..#.. ..#.. ..... ..#..",
 	".#.#. .#.#. ..... ..... ..... ..... .....",
@@ -104,15 +104,15 @@ var fontGlyphs []str = []str{
 }
 
 // The icons of DEEPLINE, 16 by 16: # is lit, + is half lit.
-const IconTerm = 0
-const IconVault = 1
-const IconPulse = 2
-const IconTrace = 3
-const IconBevel = 4
-const IconAbout = 5
-const IconNode = 6
+const RenderIconIndexTerm = 0
+const RenderIconIndexVault = 1
+const RenderIconIndexPulse = 2
+const RenderIconIndexTrace = 3
+const RenderIconIndexBevelDesk = 4
+const RenderIconIndexAbout = 5
+const RenderIconIndexRelay = 6
 
-var fontIcons []str = []str{
+var renderIconRowTexts []str = []str{
 	"################",
 	"#++++++++++++++#",
 	"################",
@@ -227,74 +227,74 @@ var fontIcons []str = []str{
 	"................",
 }
 
-// atlasBuild draws the glyphs and icons into the pixels of the atlas and
-// uploads them, and keeps the texture coordinate of each glyph.
-func atlasBuild(render *RenderState) {
-	global fontGlyphs, fontIcons
-	var pixels []ui32
-	for i := 0; i < AtlasWidth * AtlasHeight; i++ {
-		pixels = append(pixels, 0U)
+// renderAtlasTextureCreateFon draws the glyphs and icons into the pixels of the
+// atlas, uploads them, and keeps the texture coordinate of each glyph.
+func renderAtlasTextureCreateFon(renderState *RenderState) {
+	global renderGlyphRowTexts, renderIconRowTexts
+	var pixelColors []ui32
+	for pixelIndex := 0; pixelIndex < RenderAtlasWidth * RenderAtlasHeight; pixelIndex++ {
+		pixelColors = append(pixelColors, 0U)
 	}
-	var lit ui32 = 4294967295U
-	var half ui32 = 2164260863U
-	for g := 0; g < len(fontGlyphs); g++ {
-		var cellX i32 = (g % 16) * 8
-		var cellY i32 = (g / 16) * 8
-		render.glyphU[g] = i32.f32(cellX) / 128.0
-		render.glyphV[g] = i32.f32(cellY) / 80.0
-		var rows []ui8 = string.BytesOfString(fontGlyphs[g])
-		var row i32
-		var column i32
-		for i := 0; i < len(rows); i++ {
-			var c ui8 = rows[i]
-			if c == 32UB {
-				row++
-				column = 0
+	var litPixelColor ui32 = 4294967295U
+	var halfLitPixelColor ui32 = 2164260863U
+	for glyphIndex := 0; glyphIndex < len(renderGlyphRowTexts); glyphIndex++ {
+		var cellLeft i32 = (glyphIndex % 16) * 8
+		var cellTop i32 = (glyphIndex / 16) * 8
+		renderState.renderGlyphTextureU[glyphIndex] = i32.f32(cellLeft) / 128.0
+		renderState.renderGlyphTextureV[glyphIndex] = i32.f32(cellTop) / 80.0
+		var glyphRowBytes []ui8 = string.BytesOfString(renderGlyphRowTexts[glyphIndex])
+		var rowIndex i32
+		var columnIndex i32
+		for byteIndex := 0; byteIndex < len(glyphRowBytes); byteIndex++ {
+			var rowByte ui8 = glyphRowBytes[byteIndex]
+			if rowByte == 32UB {
+				rowIndex++
+				columnIndex = 0
 			} else {
-				if c == 35UB {
-					pixels[(cellY + row) * AtlasWidth + cellX + column] = lit
+				if rowByte == 35UB {
+					pixelColors[(cellTop + rowIndex) * RenderAtlasWidth + cellLeft + columnIndex] = litPixelColor
 				}
-				column++
+				columnIndex++
 			}
 		}
 	}
 	// Glyph 127, the solid cell that flat rectangles sample.
-	render.glyphU[95] = 120.0 / 128.0
-	render.glyphV[95] = 40.0 / 80.0
-	for y := 40; y < 48; y++ {
-		for x := 120; x < 128; x++ {
-			pixels[y * AtlasWidth + x] = lit
+	renderState.renderGlyphTextureU[95] = 120.0 / 128.0
+	renderState.renderGlyphTextureV[95] = 40.0 / 80.0
+	for solidRowIndex := 40; solidRowIndex < 48; solidRowIndex++ {
+		for solidColumnIndex := 120; solidColumnIndex < 128; solidColumnIndex++ {
+			pixelColors[solidRowIndex * RenderAtlasWidth + solidColumnIndex] = litPixelColor
 		}
 	}
-	render.solidU = 124.0 / 128.0
-	render.solidV = 44.0 / 80.0
-	for line := 0; line < len(fontIcons); line++ {
-		var icon i32 = line / 16
-		var iconX i32 = (icon % 8) * 16
-		var iconY i32 = AtlasIconTop + (icon / 8) * 16 + line % 16
-		var art []ui8 = string.BytesOfString(fontIcons[line])
-		for i := 0; i < len(art); i++ {
-			var p i32 = iconY * AtlasWidth + iconX + i
-			if art[i] == 35UB {
-				pixels[p] = lit
-			} else if art[i] == 43UB {
-				pixels[p] = half
+	renderState.renderSolidTextureU = 124.0 / 128.0
+	renderState.renderSolidTextureV = 44.0 / 80.0
+	for iconRowIndex := 0; iconRowIndex < len(renderIconRowTexts); iconRowIndex++ {
+		var iconIndex i32 = iconRowIndex / 16
+		var iconLeft i32 = (iconIndex % 8) * 16
+		var iconRowTop i32 = RenderAtlasIconTop + (iconIndex / 8) * 16 + iconRowIndex % 16
+		var iconRowBytes []ui8 = string.BytesOfString(renderIconRowTexts[iconRowIndex])
+		for iconColumnIndex := 0; iconColumnIndex < len(iconRowBytes); iconColumnIndex++ {
+			var pixelIndex i32 = iconRowTop * RenderAtlasWidth + iconLeft + iconColumnIndex
+			if iconRowBytes[iconColumnIndex] == 35UB {
+				pixelColors[pixelIndex] = litPixelColor
+			} else if iconRowBytes[iconColumnIndex] == 43UB {
+				pixelColors[pixelIndex] = halfLitPixelColor
 			}
 		}
 	}
-	render.atlasTexture = textureNew(AtlasWidth, AtlasHeight, pixels, gl.CLAMP_TO_EDGE)
+	renderState.renderAtlasTextureIdentifier = renderTextureCreateFon(RenderAtlasWidth, RenderAtlasHeight, pixelColors, gl.CLAMP_TO_EDGE)
 }
 
-// scanlinesBuild makes the 4 by 4 texture of the scan lines, its last row
-// dark.
-func scanlinesBuild(render *RenderState) {
-	var pixels []ui32
-	for i := 0; i < 16; i++ {
-		if i >= 12 {
-			pixels = append(pixels, 4278190080U)
+// renderScanlineTextureCreateFon makes the 4 by 4 texture of the scan lines,
+// its last row dark.
+func renderScanlineTextureCreateFon(renderState *RenderState) {
+	var pixelColors []ui32
+	for pixelIndex := 0; pixelIndex < 16; pixelIndex++ {
+		if pixelIndex >= 12 {
+			pixelColors = append(pixelColors, 4278190080U)
 		} else {
-			pixels = append(pixels, 0U)
+			pixelColors = append(pixelColors, 0U)
 		}
 	}
-	render.scanlineTexture = textureNew(4, 4, pixels, gl.REPEAT)
+	renderState.renderScanlineTextureIdentifier = renderTextureCreateFon(4, 4, pixelColors, gl.REPEAT)
 }

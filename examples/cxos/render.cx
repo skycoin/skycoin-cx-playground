@@ -7,322 +7,327 @@ import "sys/string"
 // cells of 8 by 8 pixels, 16 to a row, and below them the icons, 16 by 16.
 // Glyph 127 is solid, and every flat rectangle samples its centre, so a
 // whole frame draws from one texture.
-const AtlasWidth = 128
-const AtlasHeight = 80
-const AtlasIconTop = 48
-const GlyphWidth = 6
-const GlyphHeight = 8
+const RenderAtlasWidth = 128
+const RenderAtlasHeight = 80
+const RenderAtlasIconTop = 48
+const RenderGlyphWidth = 6
+const RenderGlyphHeight = 8
 
 type RenderState struct {
-	atlasTexture i32
-	scanlineTexture i32
-	glyphU [96]f32
-	glyphV [96]f32
-	solidU f32
-	solidV f32
+	renderAtlasTextureIdentifier i32
+	renderScanlineTextureIdentifier i32
+	renderGlyphTextureU [96]f32
+	renderGlyphTextureV [96]f32
+	renderSolidTextureU f32
+	renderSolidTextureV f32
 	// Statistics the PULSE monitor shows.
-	statQuads i32
-	statSurfaceRenders i32
+	renderQuadDrawCount i32
+	renderSurfaceRedrawCount i32
 }
 
-// Surface is a texture a window or layer draws into once, which the
+// RenderSurface is a texture a window or layer draws into once, which the
 // compositor then draws as one quad each frame.
-type Surface struct {
-	framebuffer i32
-	texture i32
-	w i32
-	h i32
+type RenderSurface struct {
+	surfaceFramebufferIdentifier i32
+	surfaceTextureIdentifier i32
+	surfaceWidth i32
+	surfaceHeight i32
 }
 
-func renderInitFon(render *RenderState) {
-	atlasBuild(render)
-	scanlinesBuild(render)
+func renderSystemInitFon(renderState *RenderState) {
+	renderAtlasTextureCreateFon(renderState)
+	renderScanlineTextureCreateFon(renderState)
 }
 
-func renderTeardownFon(render *RenderState) {
-	gl.DeleteTextures(1, render.scanlineTexture)
-	gl.DeleteTextures(1, render.atlasTexture)
+func renderSystemTeardownFon(renderState *RenderState) {
+	gl.DeleteTextures(1, renderState.renderScanlineTextureIdentifier)
+	gl.DeleteTextures(1, renderState.renderAtlasTextureIdentifier)
 }
 
-func textureNew(w i32, h i32, pixels []ui32, wrap i32) (texture i32) {
-	texture = gl.GenTextures(1, 0)
-	gl.BindTexture(gl.TEXTURE_2D, texture)
+func renderTextureCreateFon(textureWidth i32, textureHeight i32, pixelColors []ui32, wrapModeCode i32) (textureIdentifier i32) {
+	textureIdentifier = gl.GenTextures(1, 0)
+	gl.BindTexture(gl.TEXTURE_2D, textureIdentifier)
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap)
-	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap)
-	gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapModeCode)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapModeCode)
+	gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, textureWidth, textureHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixelColors)
 }
 
-func surfaceNew(w i32, h i32) (s Surface) {
-	var empty []ui32
-	s.w = w
-	s.h = h
-	s.texture = textureNew(w, h, empty, gl.CLAMP_TO_EDGE)
-	s.framebuffer = gl.GenFramebuffers(1, 0)
-	gl.BindFramebuffer(gl.FRAMEBUFFER, s.framebuffer)
-	gl.FramebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, s.texture, 0)
+func renderSurfaceCreateFon(surfaceWidth i32, surfaceHeight i32) (surface RenderSurface) {
+	var emptyPixelColors []ui32
+	surface.surfaceWidth = surfaceWidth
+	surface.surfaceHeight = surfaceHeight
+	surface.surfaceTextureIdentifier = renderTextureCreateFon(surfaceWidth, surfaceHeight, emptyPixelColors, gl.CLAMP_TO_EDGE)
+	surface.surfaceFramebufferIdentifier = gl.GenFramebuffers(1, 0)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, surface.surfaceFramebufferIdentifier)
+	gl.FramebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, surface.surfaceTextureIdentifier, 0)
 	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
 }
 
-func surfaceDelete(s Surface) {
-	gl.DeleteFramebuffers(1, s.framebuffer)
-	gl.DeleteTextures(1, s.texture)
+func renderSurfaceDeleteFon(surface RenderSurface) {
+	gl.DeleteFramebuffers(1, surface.surfaceFramebufferIdentifier)
+	gl.DeleteTextures(1, surface.surfaceTextureIdentifier)
 }
 
-// projectionSet maps x right and y down in pixels of a target w by h.
-func projectionSet(w i32, h i32) {
-	gl.Viewport(0, 0, w, h)
+// renderTargetPixelProjectionSetFon sets the OpenGL projection for the surface
+// or screen that is drawn into: x goes right and y down, in its pixels.
+func renderTargetPixelProjectionSetFon(targetWidth i32, targetHeight i32) {
+	gl.Viewport(0, 0, targetWidth, targetHeight)
 	gl.MatrixMode(gl.PROJECTION)
 	gl.LoadIdentity()
-	gl.Ortho(0.0D, i32.f64(w), i32.f64(h), 0.0D, -1.0D, 1.0D)
+	gl.Ortho(0.0D, i32.f64(targetWidth), i32.f64(targetHeight), 0.0D, -1.0D, 1.0D)
 	gl.MatrixMode(gl.MODELVIEW)
 	gl.LoadIdentity()
 }
 
-// surfaceBegin starts drawing into s, cleared to transparent.
-func surfaceBegin(render *RenderState, s Surface) {
-	render.statSurfaceRenders++
-	gl.BindFramebuffer(gl.FRAMEBUFFER, s.framebuffer)
-	projectionSet(s.w, s.h)
+// renderSurfaceTargetBeginFon starts drawing into a surface, cleared to
+// transparent.
+func renderSurfaceTargetBeginFon(renderState *RenderState, surface RenderSurface) {
+	renderState.renderSurfaceRedrawCount++
+	gl.BindFramebuffer(gl.FRAMEBUFFER, surface.surfaceFramebufferIdentifier)
+	renderTargetPixelProjectionSetFon(surface.surfaceWidth, surface.surfaceHeight)
 	gl.ClearColor(0.0, 0.0, 0.0, 0.0)
 	gl.Clear(gl.COLOR_BUFFER_BIT)
-	gl.BindTexture(gl.TEXTURE_2D, render.atlasTexture)
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderAtlasTextureIdentifier)
 	gl.Begin(gl.QUADS)
 }
 
-func surfaceEnd() {
+func renderSurfaceTargetEndFon() {
 	gl.End()
 	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
 }
 
-// screenBegin starts the frame on the canvas.
-func screenBegin(render *RenderState, w i32, h i32) {
+// renderScreenTargetBeginFon starts the frame on the canvas.
+func renderScreenTargetBeginFon(renderState *RenderState, screenWidth i32, screenHeight i32) {
 	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
-	projectionSet(w, h)
+	renderTargetPixelProjectionSetFon(screenWidth, screenHeight)
 	gl.ClearColor(0.01, 0.025, 0.06, 1.0)
 	gl.Clear(gl.COLOR_BUFFER_BIT)
-	gl.BindTexture(gl.TEXTURE_2D, render.atlasTexture)
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderAtlasTextureIdentifier)
 	gl.Begin(gl.QUADS)
 }
 
-func screenEnd() {
+func renderScreenTargetEndFon() {
 	gl.End()
 }
 
-// textureDraw draws a whole texture at x, y, w by h, ending and restarting
-// the batch of the atlas around it.
-func textureDraw(render *RenderState, texture i32, x f32, y f32, w f32, h f32, alpha f32) {
-	textureDrawTinted(render, texture, x, y, w, h, 1.0, 1.0, 1.0, alpha)
+// renderTextureDrawFon draws a whole texture into a rectangle, ending and
+// restarting the batch of the atlas around it.
+func renderTextureDrawFon(renderState *RenderState, textureIdentifier i32, left f32, top f32, width f32, height f32, alpha f32) {
+	renderTextureTintedDrawFon(renderState, textureIdentifier, left, top, width, height, 1.0, 1.0, 1.0, alpha)
 }
 
-// textureDrawTinted is textureDraw with the texture multiplied by a colour.
-func textureDrawTinted(render *RenderState, texture i32, x f32, y f32, w f32, h f32, r f32, g f32, b f32, a f32) {
-	render.statQuads++
+// renderTextureTintedDrawFon is renderTextureDrawFon with the texture multiplied
+// by a color.
+func renderTextureTintedDrawFon(renderState *RenderState, textureIdentifier i32, left f32, top f32, width f32, height f32, tintRed f32, tintGreen f32, tintBlue f32, tintAlpha f32) {
+	renderState.renderQuadDrawCount++
 	gl.End()
-	gl.BindTexture(gl.TEXTURE_2D, texture)
+	gl.BindTexture(gl.TEXTURE_2D, textureIdentifier)
 	gl.Begin(gl.QUADS)
-	gl.Color4f(r, g, b, a)
+	gl.Color4f(tintRed, tintGreen, tintBlue, tintAlpha)
 	gl.TexCoord2f(0.0, 1.0)
-	gl.Vertex2f(x, y)
+	gl.Vertex2f(left, top)
 	gl.TexCoord2f(1.0, 1.0)
-	gl.Vertex2f(x + w, y)
+	gl.Vertex2f(left + width, top)
 	gl.TexCoord2f(1.0, 0.0)
-	gl.Vertex2f(x + w, y + h)
+	gl.Vertex2f(left + width, top + height)
 	gl.TexCoord2f(0.0, 0.0)
-	gl.Vertex2f(x, y + h)
+	gl.Vertex2f(left, top + height)
 	gl.End()
-	gl.BindTexture(gl.TEXTURE_2D, render.atlasTexture)
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderAtlasTextureIdentifier)
 	gl.Begin(gl.QUADS)
 }
 
-func surfaceDraw(render *RenderState, s Surface, x i32, y i32, alpha f32) {
-	textureDraw(render, s.texture, i32.f32(x), i32.f32(y), i32.f32(s.w), i32.f32(s.h), alpha)
+func renderSurfaceDrawFon(renderState *RenderState, surface RenderSurface, left i32, top i32, alpha f32) {
+	renderTextureDrawFon(renderState, surface.surfaceTextureIdentifier, i32.f32(left), i32.f32(top), i32.f32(surface.surfaceWidth), i32.f32(surface.surfaceHeight), alpha)
 }
 
-// scanlinesDraw darkens every fourth row of the screen with one quad of a
-// repeating texture.
-func scanlinesDraw(render *RenderState, w i32, h i32) {
-	var fw f32 = i32.f32(w)
-	var fh f32 = i32.f32(h)
+// renderScanlinesDrawFon darkens every fourth row of the screen with one quad
+// of a repeating texture.
+func renderScanlinesDrawFon(renderState *RenderState, screenWidth i32, screenHeight i32) {
+	var right f32 = i32.f32(screenWidth)
+	var bottom f32 = i32.f32(screenHeight)
 	gl.End()
-	gl.BindTexture(gl.TEXTURE_2D, render.scanlineTexture)
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderScanlineTextureIdentifier)
 	gl.Begin(gl.QUADS)
 	gl.Color4f(0.0, 0.0, 0.0, 0.28)
 	gl.TexCoord2f(0.0, 0.0)
 	gl.Vertex2f(0.0, 0.0)
-	gl.TexCoord2f(fw / 4.0, 0.0)
-	gl.Vertex2f(fw, 0.0)
-	gl.TexCoord2f(fw / 4.0, fh / 4.0)
-	gl.Vertex2f(fw, fh)
-	gl.TexCoord2f(0.0, fh / 4.0)
-	gl.Vertex2f(0.0, fh)
+	gl.TexCoord2f(right / 4.0, 0.0)
+	gl.Vertex2f(right, 0.0)
+	gl.TexCoord2f(right / 4.0, bottom / 4.0)
+	gl.Vertex2f(right, bottom)
+	gl.TexCoord2f(0.0, bottom / 4.0)
+	gl.Vertex2f(0.0, bottom)
 	gl.End()
-	gl.BindTexture(gl.TEXTURE_2D, render.atlasTexture)
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderAtlasTextureIdentifier)
 	gl.Begin(gl.QUADS)
 }
 
-func colorSet(r f32, g f32, b f32, a f32) {
-	gl.Color4f(r, g, b, a)
+func renderColorSetFon(red f32, green f32, blue f32, alpha f32) {
+	gl.Color4f(red, green, blue, alpha)
 }
 
-func rectFill(render *RenderState, x f32, y f32, w f32, h f32) {
-	render.statQuads++
-	gl.TexCoord2f(render.solidU, render.solidV)
-	gl.Vertex2f(x, y)
-	gl.Vertex2f(x + w, y)
-	gl.Vertex2f(x + w, y + h)
-	gl.Vertex2f(x, y + h)
+func renderRectangleFillFon(renderState *RenderState, left f32, top f32, width f32, height f32) {
+	renderState.renderQuadDrawCount++
+	gl.TexCoord2f(renderState.renderSolidTextureU, renderState.renderSolidTextureV)
+	gl.Vertex2f(left, top)
+	gl.Vertex2f(left + width, top)
+	gl.Vertex2f(left + width, top + height)
+	gl.Vertex2f(left, top + height)
 }
 
-func rectFillI(render *RenderState, x i32, y i32, w i32, h i32) {
-	rectFill(render, i32.f32(x), i32.f32(y), i32.f32(w), i32.f32(h))
+func renderRectangleWholePixelsFillFon(renderState *RenderState, left i32, top i32, width i32, height i32) {
+	renderRectangleFillFon(renderState, i32.f32(left), i32.f32(top), i32.f32(width), i32.f32(height))
 }
 
-// rectGradient fills a rectangle from the colour a at the top to b at the
-// bottom.
-func rectGradient(render *RenderState, x f32, y f32, w f32, h f32, ar f32, ag f32, ab f32, aa f32, br f32, bg f32, bb f32, ba f32) {
-	render.statQuads++
-	gl.TexCoord2f(render.solidU, render.solidV)
-	gl.Color4f(ar, ag, ab, aa)
-	gl.Vertex2f(x, y)
-	gl.Vertex2f(x + w, y)
-	gl.Color4f(br, bg, bb, ba)
-	gl.Vertex2f(x + w, y + h)
-	gl.Vertex2f(x, y + h)
+// renderRectangleVerticalGradientFillFon fills a rectangle with a color that
+// changes from top to bottom.
+func renderRectangleVerticalGradientFillFon(renderState *RenderState, left f32, top f32, width f32, height f32, topRed f32, topGreen f32, topBlue f32, topAlpha f32, bottomRed f32, bottomGreen f32, bottomBlue f32, bottomAlpha f32) {
+	renderState.renderQuadDrawCount++
+	gl.TexCoord2f(renderState.renderSolidTextureU, renderState.renderSolidTextureV)
+	gl.Color4f(topRed, topGreen, topBlue, topAlpha)
+	gl.Vertex2f(left, top)
+	gl.Vertex2f(left + width, top)
+	gl.Color4f(bottomRed, bottomGreen, bottomBlue, bottomAlpha)
+	gl.Vertex2f(left + width, top + height)
+	gl.Vertex2f(left, top + height)
 }
 
-// rectGradientSide fills from the colour a at the left to b at the right.
-func rectGradientSide(render *RenderState, x f32, y f32, w f32, h f32, ar f32, ag f32, ab f32, aa f32, br f32, bg f32, bb f32, ba f32) {
-	render.statQuads++
-	gl.TexCoord2f(render.solidU, render.solidV)
-	gl.Color4f(ar, ag, ab, aa)
-	gl.Vertex2f(x, y)
-	gl.Color4f(br, bg, bb, ba)
-	gl.Vertex2f(x + w, y)
-	gl.Vertex2f(x + w, y + h)
-	gl.Color4f(ar, ag, ab, aa)
-	gl.Vertex2f(x, y + h)
+// renderRectangleHorizontalGradientFillFon fills a rectangle with a color that
+// changes from left to right.
+func renderRectangleHorizontalGradientFillFon(renderState *RenderState, left f32, top f32, width f32, height f32, leftRed f32, leftGreen f32, leftBlue f32, leftAlpha f32, rightRed f32, rightGreen f32, rightBlue f32, rightAlpha f32) {
+	renderState.renderQuadDrawCount++
+	gl.TexCoord2f(renderState.renderSolidTextureU, renderState.renderSolidTextureV)
+	gl.Color4f(leftRed, leftGreen, leftBlue, leftAlpha)
+	gl.Vertex2f(left, top)
+	gl.Color4f(rightRed, rightGreen, rightBlue, rightAlpha)
+	gl.Vertex2f(left + width, top)
+	gl.Vertex2f(left + width, top + height)
+	gl.Color4f(leftRed, leftGreen, leftBlue, leftAlpha)
+	gl.Vertex2f(left, top + height)
 }
 
-func rectOutline(render *RenderState, x f32, y f32, w f32, h f32, t f32) {
-	rectFill(render, x, y, w, t)
-	rectFill(render, x, y + h - t, w, t)
-	rectFill(render, x, y + t, t, h - t - t)
-	rectFill(render, x + w - t, y + t, t, h - t - t)
+func renderRectangleOutlineDrawFon(renderState *RenderState, left f32, top f32, width f32, height f32, lineThickness f32) {
+	renderRectangleFillFon(renderState, left, top, width, lineThickness)
+	renderRectangleFillFon(renderState, left, top + height - lineThickness, width, lineThickness)
+	renderRectangleFillFon(renderState, left, top + lineThickness, lineThickness, height - lineThickness - lineThickness)
+	renderRectangleFillFon(renderState, left + width - lineThickness, top + lineThickness, lineThickness, height - lineThickness - lineThickness)
 }
 
-// lineDraw draws a line t pixels wide as one quad.
-func lineDraw(render *RenderState, x1 f32, y1 f32, x2 f32, y2 f32, t f32) {
-	var dx f32 = x2 - x1
-	var dy f32 = y2 - y1
-	var length f32 = f32.sqrt(dx*dx + dy*dy)
-	if length < 0.01 {
+// renderLineDrawFon draws a line as one quad.
+func renderLineDrawFon(renderState *RenderState, startX f32, startY f32, endX f32, endY f32, lineThickness f32) {
+	var deltaX f32 = endX - startX
+	var deltaY f32 = endY - startY
+	var lineLength f32 = f32.sqrt(deltaX*deltaX + deltaY*deltaY)
+	if lineLength < 0.01 {
 		return
 	}
-	render.statQuads++
-	var nx f32 = 0.0 - dy / length * t * 0.5
-	var ny f32 = dx / length * t * 0.5
-	gl.TexCoord2f(render.solidU, render.solidV)
-	gl.Vertex2f(x1 + nx, y1 + ny)
-	gl.Vertex2f(x2 + nx, y2 + ny)
-	gl.Vertex2f(x2 - nx, y2 - ny)
-	gl.Vertex2f(x1 - nx, y1 - ny)
+	renderState.renderQuadDrawCount++
+	var edgeOffsetX f32 = 0.0 - deltaY / lineLength * lineThickness * 0.5
+	var edgeOffsetY f32 = deltaX / lineLength * lineThickness * 0.5
+	gl.TexCoord2f(renderState.renderSolidTextureU, renderState.renderSolidTextureV)
+	gl.Vertex2f(startX + edgeOffsetX, startY + edgeOffsetY)
+	gl.Vertex2f(endX + edgeOffsetX, endY + edgeOffsetY)
+	gl.Vertex2f(endX - edgeOffsetX, endY - edgeOffsetY)
+	gl.Vertex2f(startX - edgeOffsetX, startY - edgeOffsetY)
 }
 
-// textDraw draws s with its top left at x, y, each glyph scale times its
-// size in the atlas, in the current colour.
-func textDraw(render *RenderState, s str, x f32, y f32, scale f32) {
-	var bytes []ui8 = string.BytesOfString(s)
-	var count i32 = len(bytes)
-	var w f32 = 6.0 * scale
-	var h f32 = 8.0 * scale
-	var du f32 = 6.0 / 128.0
-	var dv f32 = 8.0 / 80.0
-	var left f32 = x
-	for i := 0; i < count; i++ {
-		var c i32 = ui8.i32(bytes[i])
-		if c > 32 && c < 128 {
-			var u f32 = render.glyphU[c - 32]
-			var v f32 = render.glyphV[c - 32]
-			gl.TexCoord2f(u, v)
-			gl.Vertex2f(left, y)
-			gl.TexCoord2f(u + du, v)
-			gl.Vertex2f(left + w, y)
-			gl.TexCoord2f(u + du, v + dv)
-			gl.Vertex2f(left + w, y + h)
-			gl.TexCoord2f(u, v + dv)
-			gl.Vertex2f(left, y + h)
+// renderTextDrawFon draws a text from its top left, each glyph glyphScale times
+// its size in the atlas, in the current color.
+func renderTextDrawFon(renderState *RenderState, text str, left f32, top f32, glyphScale f32) {
+	var textBytes []ui8 = string.BytesOfString(text)
+	var characterCount i32 = len(textBytes)
+	var glyphWidth f32 = 6.0 * glyphScale
+	var glyphHeight f32 = 8.0 * glyphScale
+	var glyphTextureWidth f32 = 6.0 / 128.0
+	var glyphTextureHeight f32 = 8.0 / 80.0
+	var glyphLeft f32 = left
+	for characterIndex := 0; characterIndex < characterCount; characterIndex++ {
+		var characterCode i32 = ui8.i32(textBytes[characterIndex])
+		if characterCode > 32 && characterCode < 128 {
+			var glyphTextureU f32 = renderState.renderGlyphTextureU[characterCode - 32]
+			var glyphTextureV f32 = renderState.renderGlyphTextureV[characterCode - 32]
+			gl.TexCoord2f(glyphTextureU, glyphTextureV)
+			gl.Vertex2f(glyphLeft, top)
+			gl.TexCoord2f(glyphTextureU + glyphTextureWidth, glyphTextureV)
+			gl.Vertex2f(glyphLeft + glyphWidth, top)
+			gl.TexCoord2f(glyphTextureU + glyphTextureWidth, glyphTextureV + glyphTextureHeight)
+			gl.Vertex2f(glyphLeft + glyphWidth, top + glyphHeight)
+			gl.TexCoord2f(glyphTextureU, glyphTextureV + glyphTextureHeight)
+			gl.Vertex2f(glyphLeft, top + glyphHeight)
 		}
-		left = left + w
+		glyphLeft = glyphLeft + glyphWidth
 	}
-	render.statQuads = render.statQuads + count
+	renderState.renderQuadDrawCount = renderState.renderQuadDrawCount + characterCount
 }
 
-func textDrawI(render *RenderState, s str, x i32, y i32, scale i32) {
-	textDraw(render, s, i32.f32(x), i32.f32(y), i32.f32(scale))
+func renderTextWholePixelsDrawFon(renderState *RenderState, text str, left i32, top i32, glyphScale i32) {
+	renderTextDrawFon(renderState, text, i32.f32(left), i32.f32(top), i32.f32(glyphScale))
 }
 
-// textGlowDraw draws s twice, a faint copy a pixel around it and s on top,
+// renderTextGlowDrawFon draws a text with a faint copy a pixel around it,
 // for the neon titles.
-func textGlowDraw(render *RenderState, s str, x f32, y f32, scale f32, r f32, g f32, b f32) {
-	colorSet(r, g, b, 0.25)
-	textDraw(render, s, x - 1.0, y, scale)
-	textDraw(render, s, x + 1.0, y, scale)
-	textDraw(render, s, x, y + 1.0, scale)
-	colorSet(r, g, b, 1.0)
-	textDraw(render, s, x, y, scale)
+func renderTextGlowDrawFon(renderState *RenderState, text str, left f32, top f32, glyphScale f32, red f32, green f32, blue f32) {
+	renderColorSetFon(red, green, blue, 0.25)
+	renderTextDrawFon(renderState, text, left - 1.0, top, glyphScale)
+	renderTextDrawFon(renderState, text, left + 1.0, top, glyphScale)
+	renderTextDrawFon(renderState, text, left, top + 1.0, glyphScale)
+	renderColorSetFon(red, green, blue, 1.0)
+	renderTextDrawFon(renderState, text, left, top, glyphScale)
 }
 
-// iconDraw draws icon index of the atlas, 16 by 16 pixels times scale.
-func iconDraw(render *RenderState, index i32, x f32, y f32, scale f32) {
-	render.statQuads++
-	var u f32 = i32.f32((index % 8) * 16) / 128.0
-	var v f32 = i32.f32(AtlasIconTop + (index / 8) * 16) / 80.0
-	var du f32 = 16.0 / 128.0
-	var dv f32 = 16.0 / 80.0
-	var s f32 = 16.0 * scale
-	gl.TexCoord2f(u, v)
-	gl.Vertex2f(x, y)
-	gl.TexCoord2f(u + du, v)
-	gl.Vertex2f(x + s, y)
-	gl.TexCoord2f(u + du, v + dv)
-	gl.Vertex2f(x + s, y + s)
-	gl.TexCoord2f(u, v + dv)
-	gl.Vertex2f(x, y + s)
+// renderIconDrawFon draws one icon of the atlas, 16 by 16 pixels times
+// iconScale.
+func renderIconDrawFon(renderState *RenderState, iconIndex i32, left f32, top f32, iconScale f32) {
+	renderState.renderQuadDrawCount++
+	var iconTextureU f32 = i32.f32((iconIndex % 8) * 16) / 128.0
+	var iconTextureV f32 = i32.f32(RenderAtlasIconTop + (iconIndex / 8) * 16) / 80.0
+	var iconTextureWidth f32 = 16.0 / 128.0
+	var iconTextureHeight f32 = 16.0 / 80.0
+	var iconSize f32 = 16.0 * iconScale
+	gl.TexCoord2f(iconTextureU, iconTextureV)
+	gl.Vertex2f(left, top)
+	gl.TexCoord2f(iconTextureU + iconTextureWidth, iconTextureV)
+	gl.Vertex2f(left + iconSize, top)
+	gl.TexCoord2f(iconTextureU + iconTextureWidth, iconTextureV + iconTextureHeight)
+	gl.Vertex2f(left + iconSize, top + iconSize)
+	gl.TexCoord2f(iconTextureU, iconTextureV + iconTextureHeight)
+	gl.Vertex2f(left, top + iconSize)
 }
 
-func textWidth(s str, scale i32) (w i32) {
-	w = string.ByteLength(s) * GlyphWidth * scale
+func renderTextWidthFof(text str, glyphScale i32) (width i32) {
+	width = string.ByteLength(text) * RenderGlyphWidth * glyphScale
 }
 
-// textFit cuts s to at most columns glyphs.
-func textFit(s str, columns i32) (out str) {
-	out = s
-	if columns < 0 {
-		out = ""
-	} else if string.ByteLength(s) > columns {
-		out = string.SubstringByByteRange(s, 0, columns)
+// renderTextCutToColumnsFof cuts a text to at most columnCount glyphs.
+func renderTextCutToColumnsFof(text str, columnCount i32) (cutText str) {
+	cutText = text
+	if columnCount < 0 {
+		cutText = ""
+	} else if string.ByteLength(text) > columnCount {
+		cutText = string.SubstringByByteRange(text, 0, columnCount)
 	}
 }
 
-// textureRepeatDraw covers x, y, w by h with a texture that repeats every
-// period pixels, multiplied by a colour.
-func textureRepeatDraw(render *RenderState, texture i32, x f32, y f32, w f32, h f32, period f32, r f32, g f32, b f32, a f32) {
-	render.statQuads++
+// renderTextureRepeatedDrawFon covers a rectangle with a texture that repeats
+// every repeatSize pixels, multiplied by a color.
+func renderTextureRepeatedDrawFon(renderState *RenderState, textureIdentifier i32, left f32, top f32, width f32, height f32, repeatSize f32, tintRed f32, tintGreen f32, tintBlue f32, tintAlpha f32) {
+	renderState.renderQuadDrawCount++
 	gl.End()
-	gl.BindTexture(gl.TEXTURE_2D, texture)
+	gl.BindTexture(gl.TEXTURE_2D, textureIdentifier)
 	gl.Begin(gl.QUADS)
-	gl.Color4f(r, g, b, a)
+	gl.Color4f(tintRed, tintGreen, tintBlue, tintAlpha)
 	gl.TexCoord2f(0.0, 0.0)
-	gl.Vertex2f(x, y)
-	gl.TexCoord2f(w / period, 0.0)
-	gl.Vertex2f(x + w, y)
-	gl.TexCoord2f(w / period, h / period)
-	gl.Vertex2f(x + w, y + h)
-	gl.TexCoord2f(0.0, h / period)
-	gl.Vertex2f(x, y + h)
+	gl.Vertex2f(left, top)
+	gl.TexCoord2f(width / repeatSize, 0.0)
+	gl.Vertex2f(left + width, top)
+	gl.TexCoord2f(width / repeatSize, height / repeatSize)
+	gl.Vertex2f(left + width, top + height)
+	gl.TexCoord2f(0.0, height / repeatSize)
+	gl.Vertex2f(left, top + height)
 	gl.End()
-	gl.BindTexture(gl.TEXTURE_2D, render.atlasTexture)
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderAtlasTextureIdentifier)
 	gl.Begin(gl.QUADS)
 }

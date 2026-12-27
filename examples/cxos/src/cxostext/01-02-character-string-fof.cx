@@ -3,8 +3,8 @@ package cxostext
 import "sys/string"
 
 // CharacterStringFof returns the text of one character.
-func CharacterStringFof(c i32) (s str) {
-	var b []ui8
-	b = append(b, i32.ui8(c))
-	s = string.StringOfBytes(b)
+func CharacterStringFof(characterCode i32) (characterText str) {
+	var characterBytes []ui8
+	characterBytes = append(characterBytes, i32.ui8(characterCode))
+	characterText = string.StringOfBytes(characterBytes)
 }
