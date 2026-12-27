@@ -1,0 +1,15 @@
+package cxosskychat
+
+import "cxosrender"
+import "sys/string"
+
+// SkychatPublicKeyDrawFon draws a key, or the part typed so far, in two rows.
+func SkychatPublicKeyDrawFon(renderState *cxosrender.RenderState, publicKeyText str, left i32, top i32) {
+	var digitCount i32 = string.ByteLength(publicKeyText)
+	if digitCount <= SkychatPublicKeyRowColumnCount {
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, publicKeyText, left, top, 2)
+		return
+	}
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, string.SubstringByByteRange(publicKeyText, 0, SkychatPublicKeyRowColumnCount), left, top, 2)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, string.SubstringByByteRange(publicKeyText, SkychatPublicKeyRowColumnCount, digitCount), left, top + 17, 2)
+}

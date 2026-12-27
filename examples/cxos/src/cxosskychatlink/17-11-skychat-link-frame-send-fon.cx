@@ -1,0 +1,13 @@
+package cxosskychatlink
+
+// SkychatLinkFrameSendFon queues a frame for the next
+// SkychatLinkSocketFlushFon. Without a connection the frame is dropped.
+func SkychatLinkFrameSendFon(socketState *SkychatLinkSocketState, frame SkychatLinkFrame) {
+	if socketState.skychatLinkSocketHandle == 0 {
+		return
+	}
+	var frameBytes []ui8 = SkychatLinkFrameBytesFof(frame)
+	for byteIndex := 0; byteIndex < len(frameBytes); byteIndex++ {
+		socketState.skychatLinkUnsentBytes = append(socketState.skychatLinkUnsentBytes, frameBytes[byteIndex])
+	}
+}

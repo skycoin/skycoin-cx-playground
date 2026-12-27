@@ -1,0 +1,24 @@
+package cxosskychat
+
+import "cxostext"
+import "cxosskychatlink"
+
+// SkychatConnectionEndFon runs when the chat process is gone. It knew what was
+// on its way, so those messages get their last status here.
+func SkychatConnectionEndFon(skychatState *SkychatState, tickTimeSeconds f64) {
+	cxosskychatlink.SkychatLinkSocketCloseFon(&skychatState.skychatSocketState)
+	skychatState.skychatSocketConnected = false
+	skychatState.skychatConnectionCode = cxosskychatlink.SkychatConnectionCodeStarting
+	skychatState.skychatDialTimeSeconds = tickTimeSeconds + 5.0D
+	skychatState.skychatProcessEndedCount++
+	for messageIndex := 0; messageIndex < len(skychatState.skychatMessages); messageIndex++ {
+		if messageIndex < skychatState.skychatMessageCount {
+			if skychatState.skychatMessages[messageIndex].skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeWaiting {
+				skychatState.skychatMessages[messageIndex].skychatMessageStatusCode = cxosskychatlink.SkychatMessageStatusCodeFailed
+			} else if skychatState.skychatMessages[messageIndex].skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeSent {
+				skychatState.skychatMessages[messageIndex].skychatMessageStatusCode = cxosskychatlink.SkychatMessageStatusCodeUnconfirmed
+			}
+		}
+	}
+	cxostext.PageLogLinePrintFon("skychat process ended")
+}

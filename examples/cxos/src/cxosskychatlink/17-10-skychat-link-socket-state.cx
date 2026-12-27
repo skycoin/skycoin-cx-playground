@@ -1,0 +1,9 @@
+package cxosskychatlink
+
+// SkychatLinkSocketState is one end of the connection between the window and
+// the chat process. skychatLinkSocketHandle is 0 when there is none.
+type SkychatLinkSocketState struct {
+	skychatLinkSocketHandle i32
+	skychatLinkArrivedBytes []ui8
+	skychatLinkUnsentBytes []ui8
+}

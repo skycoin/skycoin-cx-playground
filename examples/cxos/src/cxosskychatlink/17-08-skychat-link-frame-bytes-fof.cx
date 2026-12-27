@@ -1,0 +1,23 @@
+package cxosskychatlink
+
+import "sys/string"
+
+func SkychatLinkFrameBytesFof(frame SkychatLinkFrame) (frameBytes []ui8) {
+	var textBytes []ui8 = string.BytesOfString(frame.skychatLinkFrameText)
+	var publicKeyTextBytes []ui8 = string.BytesOfString(frame.skychatLinkFramePublicKeyText)
+	frameBytes = SkychatLinkNumberBytesAppendFof(frameBytes, SkychatLinkFrameTextStart - SkychatLinkFrameHeadSize + len(textBytes))
+	frameBytes = SkychatLinkNumberBytesAppendFof(frameBytes, frame.skychatLinkFrameCode)
+	frameBytes = SkychatLinkNumberBytesAppendFof(frameBytes, frame.skychatLinkFrameStatusCode)
+	frameBytes = SkychatLinkNumberBytesAppendFof(frameBytes, frame.skychatLinkFrameMessageNumber)
+	frameBytes = SkychatLinkNumberBytesAppendFof(frameBytes, frame.skychatLinkFrameErrorCode)
+	for byteIndex := 0; byteIndex < SkychatPublicKeyTextSize; byteIndex++ {
+		if byteIndex < len(publicKeyTextBytes) {
+			frameBytes = append(frameBytes, publicKeyTextBytes[byteIndex])
+		} else {
+			frameBytes = append(frameBytes, 32UB)
+		}
+	}
+	for byteIndex := 0; byteIndex < len(textBytes); byteIndex++ {
+		frameBytes = append(frameBytes, textBytes[byteIndex])
+	}
+}

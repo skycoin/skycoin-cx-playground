@@ -1,0 +1,19 @@
+package main
+
+import "cxostext"
+import "sys/string"
+
+// SkychatServerListReadFon reads the lines "PUBLIC-KEY PORT" of a file.
+func SkychatServerListReadFon(serverList *SkychatServerList, filePath cxostext.FilePath) {
+	var readResult cxostext.FileResult = cxostext.FileReadFof(filePath)
+	var textLines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
+	for lineIndex := 0; lineIndex < len(textLines) && serverList.skychatServerCount < 32; lineIndex++ {
+		var lineText str = textLines[lineIndex].textLineText
+		var spaceIndex i32 = string.ByteIndexOfFirstSubstring(lineText, " ")
+		if spaceIndex > 0 {
+			serverList.skychatServerPublicKeyTexts[serverList.skychatServerCount] = string.SubstringByByteRange(lineText, 0, spaceIndex)
+			serverList.skychatServerPorts[serverList.skychatServerCount] = string.ParseDecimalI32(string.SubstringByByteRange(lineText, spaceIndex + 1, string.ByteLength(lineText)))
+			serverList.skychatServerCount++
+		}
+	}
+}

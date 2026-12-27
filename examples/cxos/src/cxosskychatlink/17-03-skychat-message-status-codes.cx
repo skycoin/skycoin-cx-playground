@@ -1,0 +1,14 @@
+package cxosskychatlink
+
+// The states of a message. Arrived is a message from a peer. The numbers are
+// those of MessageStatusWaiting and so on in skychatdirect of skywire-cx, which
+// the window does not import.
+const (
+	SkychatMessageStatusCodeWaiting = iota
+	SkychatMessageStatusCodeSent
+	SkychatMessageStatusCodeReceived
+	SkychatMessageStatusCodeRead
+	SkychatMessageStatusCodeUnconfirmed
+	SkychatMessageStatusCodeFailed
+	SkychatMessageStatusCodeArrived
+)

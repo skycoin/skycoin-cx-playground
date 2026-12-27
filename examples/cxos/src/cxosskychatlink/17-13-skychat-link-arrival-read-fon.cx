@@ -1,0 +1,12 @@
+package cxosskychatlink
+
+import "sys/net"
+
+// SkychatLinkArrivalReadFon keeps the bytes of one arrival of the socket.
+func SkychatLinkArrivalReadFon(socketState *SkychatLinkSocketState, arrivalIdentifier i32) {
+	var readBuffer [16384]ui8
+	var readSize i32 = net.Read(socketState.skychatLinkSocketHandle, arrivalIdentifier, readBuffer, 0)
+	for byteIndex := 0; byteIndex < readSize; byteIndex++ {
+		socketState.skychatLinkArrivedBytes = append(socketState.skychatLinkArrivedBytes, readBuffer[byteIndex])
+	}
+}

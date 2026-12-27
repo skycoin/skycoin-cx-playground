@@ -1,0 +1,39 @@
+package main
+
+import "cxosskychatlink"
+import "cxostext"
+import "disc"
+import "sys/cipher"
+
+// SkychatIdentityLoadFon takes the key of the user from the key file, or makes
+// one. A damaged file is left alone, as it may be the only copy of a key.
+func SkychatIdentityLoadFon(serviceState *SkychatServiceState) {
+	var keyFilePath cxostext.FilePath = cxostext.FilePath{filePathText: "skychat/secret-key.txt"}
+	var secretKey []ui8
+	var fileFound bool
+	var keyValid bool
+	secretKey, fileFound, keyValid = SkychatKeyFileReadFof(keyFilePath)
+	var publicKey []ui8
+	if fileFound && keyValid {
+		publicKey, keyValid = cipher.PubKeyOfSecKey(secretKey)
+	}
+	if fileFound && !keyValid {
+		serviceState.skychatServiceKeyFileConnectionCode = cxosskychatlink.SkychatConnectionCodeKeyFileDamaged
+		return
+	}
+	if !fileFound {
+		publicKey, secretKey = cipher.KeyPairGenerate()
+		// The folder is there when the user removed only the key.
+		var folderResult cxostext.FileResult = cxostext.FileFolderCreateFon(cxostext.FilePath{filePathText: "skychat"})
+		var writeResult cxostext.FileResult = cxostext.FileWriteFon(keyFilePath, sprintf("%s\n", disc.HexOfBytes(secretKey)))
+		if writeResult.fileErrorCode != cxostext.FileErrorCodeNone {
+			serviceState.skychatServiceKeyFileConnectionCode = cxosskychatlink.SkychatConnectionCodeKeyFileNotWritten
+			return
+		}
+		// The page saves the files when it reads this line.
+		printf("identity created\n")
+	}
+	serviceState.linkState.linkLocalSecretKey = secretKey
+	serviceState.registrationState.registrationSecretKey = secretKey
+	serviceState.skychatServiceOwnPublicKeyText = disc.HexOfBytes(publicKey)
+}

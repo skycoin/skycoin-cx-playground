@@ -1,0 +1,12 @@
+package cxosskychatlink
+
+// SkychatLinkFrame is one message between the Skychat window and the chat
+// process. The window numbers what it sends, and MessageStatus names the number.
+type SkychatLinkFrame struct {
+	skychatLinkFrameCode i32
+	skychatLinkFrameStatusCode i32
+	skychatLinkFrameMessageNumber i32
+	skychatLinkFrameErrorCode i32
+	skychatLinkFramePublicKeyText str
+	skychatLinkFrameText str
+}

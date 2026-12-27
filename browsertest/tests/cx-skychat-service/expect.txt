@@ -1,0 +1,6 @@
+contains output.txt exit 0
+contains output.txt own key of 66 digits
+contains output.txt connection 3
+contains output.txt message 7 received
+contains output.txt arrived: hello from a Worker
+contains go.log go received "hello from a Worker"

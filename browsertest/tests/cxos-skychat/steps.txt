@@ -1,0 +1,68 @@
+# The SKYCHAT window of CX OS makes a key, registers at a local Go dmsg server
+# and exchanges messages with the Go code of a skywire visor. The chat program
+# runs in a Worker, so the picture does not stop during a handshake. A wrong
+# key gets a plain answer, a dead dmsg server is passed over, the program starts
+# again when it ends, and a reload keeps the key of the user.
+host start . $test/../cx-net-websocket-dmsg/dmsg-network.sh 28ec2000a31ba3c578b416f138a8a92b37e4ea66
+open /os.html
+wait-text #log desktop ready
+files $results/program /home/cx/dmsg-test
+eval window.go = (name) => new TextDecoder().decode(jsfs.readFile("/home/cx/dmsg-test/go.log")).match(new RegExp("^" + name + " (.*)$", "m"))[1]; window.paste = (text) => { const data = new DataTransfer(); data.setData("text/plain", text); document.dispatchEvent(new ClipboardEvent("paste", {clipboardData: data})); }; window.logLines = (text) => document.getElementById("log").textContent.split("\n").filter((line) => line.includes(text))
+eval dmsgBridge.serversServe([{publicKey: go("caller"), url: "ws://127.0.0.1:1/dmsg"}, {publicKey: go("server"), url: go("websocket")}]); skychatService.discoveryPublicKey = go("discovery")
+eval window.gapLongest = 0; let before = performance.now(); const step = (now) => { window.gapLongest = Math.max(window.gapLongest, now - before); before = now; requestAnimationFrame(step); }; requestAnimationFrame(step)
+click-at #cxfx-canvas 64 530
+wait-text #log open skychat
+wait-text #log skychat key
+wait 500
+screenshot starting
+eval paste("not a key")
+wait-text #log skychat connection 3
+key Enter
+wait 500
+screenshot key-invalid
+key ctrl+u
+eval paste(go("echo"))
+type Hello from CX OS.
+wait 500
+key Enter
+wait-text #log skychat message 0 received
+wait-text #log skychat message 1 arrived, 17 bytes
+type call back
+key Enter
+wait-text #log skychat message 2 received
+wait-eval logLines(" arrived").length >= 3
+wait 1000
+screenshot talk
+key ArrowLeft
+key ArrowUp
+wait 500
+screenshot peer-other
+key ctrl+u
+eval paste("0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798")
+type nobody here
+key Enter
+wait-text #log not sent: nobody with this key is online
+wait 1000
+screenshot nobody
+eval-save gap gapLongest < 1000 ? "smooth" : "a frame took " + Math.round(gapLongest) + " ms"
+eval-save gap-milliseconds String(Math.round(gapLongest))
+eval navigator.clipboard.writeText = async (text) => { window.copied = text; }
+click-at #cxfx-canvas 628 140
+wait-eval window.copied
+eval-save copied logLines("skychat key")[0] === "skychat key " + copied ? "own key copied" : "copied " + copied
+eval skychatService.process.kill()
+wait-text #log skychat process ended
+wait-eval logLines("skychat key").length === 2 && logLines("skychat connection 3").length === 2
+eval-save restarted logLines("skychat key")[0] === logLines("skychat key")[1] ? "same key" : "another key"
+screenshot restarted
+eval window.secret = new TextDecoder().decode(jsfs.readFile("/home/cx/skychat/secret-key.txt")).trim()
+eval-save secret-shown secret.length === 64 && !document.getElementById("log").textContent.includes(secret) ? "secret key kept" : "secret key shown"
+eval-save log document.getElementById("log").textContent
+eval sessionStorage.setItem("key", logLines("skychat key")[0])
+open /os.html
+wait-text #log desktop ready
+eval dmsgBridge.serversServe([]); jsfs.writeFile(dmsgBridge.listPath, "02" + "11".repeat(32) + " 1\n")
+click-at #cxfx-canvas 64 530
+wait-text #log skychat key
+eval-save key-again document.getElementById("log").textContent.includes(sessionStorage.getItem("key")) ? "same key" : "another key"
+host stop . cp program/go.log . && rm running oracle

@@ -1,0 +1,27 @@
+package cxosskychat
+
+import "cxosskychatlink"
+
+// SkychatState is the state of SKYCHAT. The chat process keeps the secret key,
+// the window sees only the public one.
+type SkychatState struct {
+	// False in a replay, which has no network.
+	skychatProcessAllowed bool
+	skychatSocketState cxosskychatlink.SkychatLinkSocketState
+	skychatSocketConnected bool
+	skychatDialTimeSeconds f64
+	skychatProcessEndedCount i32
+	skychatConnectionCode i32
+	skychatOwnPublicKeyText str
+	skychatFocusedFieldCode i32
+	skychatPeerPublicKeyText str
+	skychatInputText str
+	// A short answer to the last thing the user did, or an error.
+	skychatNoticeText str
+	skychatNoticeWarning bool
+	// The rows between the newest message and the bottom of the list.
+	skychatScrolledRowCount i32
+	// A ring. The message number modulo 64 is the place of a message.
+	skychatMessages [64]SkychatMessage
+	skychatMessageCount i32
+}

@@ -1,0 +1,24 @@
+package cxosskychatlink
+
+import "sys/net"
+
+// SkychatLinkSocketFlushFon gives the socket up to 16384 bytes of what waits.
+func SkychatLinkSocketFlushFon(socketState *SkychatLinkSocketState) {
+	var writeSize i32 = len(socketState.skychatLinkUnsentBytes)
+	if socketState.skychatLinkSocketHandle == 0 || writeSize == 0 {
+		return
+	}
+	if writeSize > 16384 {
+		writeSize = 16384
+	}
+	var writeBuffer [16384]ui8
+	for byteIndex := 0; byteIndex < writeSize; byteIndex++ {
+		writeBuffer[byteIndex] = socketState.skychatLinkUnsentBytes[byteIndex]
+	}
+	var queuedSize i32 = net.Write(socketState.skychatLinkSocketHandle, writeBuffer, writeSize)
+	var laterBytes []ui8
+	for byteIndex := queuedSize; byteIndex < len(socketState.skychatLinkUnsentBytes); byteIndex++ {
+		laterBytes = append(laterBytes, socketState.skychatLinkUnsentBytes[byteIndex])
+	}
+	socketState.skychatLinkUnsentBytes = laterBytes
+}

@@ -1,0 +1,29 @@
+package cxosskychat
+
+import "cxosrender"
+import "cxoswindow"
+import "sys/string"
+
+// SkychatCursorDrawFon draws the blinking cursor of the field with the keys.
+func SkychatCursorDrawFon(renderState *cxosrender.RenderState, skychatState *SkychatState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, windowGid cxoswindow.WindowGid) {
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	if !cxoswindow.WindowGidEqualFof(cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline), windowGid) || f64.i32(tickTimeSeconds * 2.0D) % 2 == 1 {
+		return
+	}
+	var cursorLeft i32
+	var cursorTop i32
+	if skychatState.skychatFocusedFieldCode == SkychatFieldCodeMessage {
+		cursorLeft = string.ByteLength(SkychatInputRowTextFof(skychatState, windowDef)) * 12
+		cursorTop = windowDef.windowHeight - SkychatInputFieldHeight - 6
+	} else {
+		var digitCount i32 = string.ByteLength(skychatState.skychatPeerPublicKeyText)
+		// A whole key leaves no place for the cursor.
+		if digitCount >= 2 * SkychatPublicKeyRowColumnCount {
+			return
+		}
+		cursorLeft = digitCount % SkychatPublicKeyRowColumnCount * 12
+		cursorTop = SkychatPeerFieldTop + 4 + digitCount / SkychatPublicKeyRowColumnCount * 17
+	}
+	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 0.85)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, windowDef.windowPositionX + SkychatContentLeft + 5 + cursorLeft, windowDef.windowPositionY + cursorTop, 10, 15)
+}

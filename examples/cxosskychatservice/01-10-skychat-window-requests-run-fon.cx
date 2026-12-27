@@ -1,0 +1,31 @@
+package main
+
+import "cxosskychatlink"
+import "disc"
+import "skychatdirect"
+import "sys/string"
+
+// SkychatWindowRequestsRunFon queues the messages that the window sent.
+func SkychatWindowRequestsRunFon(serviceState *SkychatServiceState, tickTimeUnixNanoseconds i64) {
+	var frame cxosskychatlink.SkychatLinkFrame = cxosskychatlink.SkychatLinkFrameReceiveFon(&serviceState.skychatServiceSocketState)
+	for frame.skychatLinkFrameCode != cxosskychatlink.SkychatLinkFrameCodeNone {
+		if frame.skychatLinkFrameCode == cxosskychatlink.SkychatLinkFrameCodeMessageSend {
+			var peerPublicKey []ui8
+			var messageNumber i32
+			var messageStored bool
+			peerPublicKey, messageStored = disc.PubKeyOfHex(string.BytesOfString(frame.skychatLinkFramePublicKeyText))
+			if messageStored {
+				messageNumber, messageStored = skychatdirect.MessageSendFon(&serviceState.skychatDirectState, peerPublicKey, frame.skychatLinkFrameText, tickTimeUnixNanoseconds)
+			}
+			if messageStored {
+				serviceState.skychatServiceWindowMessageNumbers[messageNumber % skychatdirect.MessageCountMax] = frame.skychatLinkFrameMessageNumber
+			} else {
+				frame.skychatLinkFrameCode = cxosskychatlink.SkychatLinkFrameCodeMessageStatus
+				frame.skychatLinkFrameStatusCode = cxosskychatlink.SkychatMessageStatusCodeFailed
+				frame.skychatLinkFrameText = ""
+				cxosskychatlink.SkychatLinkFrameSendFon(&serviceState.skychatServiceSocketState, frame)
+			}
+		}
+		frame = cxosskychatlink.SkychatLinkFrameReceiveFon(&serviceState.skychatServiceSocketState)
+	}
+}

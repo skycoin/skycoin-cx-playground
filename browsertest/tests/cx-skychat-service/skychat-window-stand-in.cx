@@ -1,0 +1,63 @@
+// Does what the SKYCHAT window does, without a canvas: connects to the chat
+// program and sends one message to the peer in the first argument.
+package main
+
+import "cxosskychatlink"
+import "sys/net"
+import "sys/os"
+import "sys/string"
+
+func main() {
+	var peerKeyBytes [66]ui8
+	var peerKeyLength i32 = os.ArgRead(0, peerKeyBytes)
+	var peerKeyText []ui8
+	for byteIndex := 0; byteIndex < peerKeyLength; byteIndex++ {
+		peerKeyText = append(peerKeyText, peerKeyBytes[byteIndex])
+	}
+	var socketState cxosskychatlink.SkychatLinkSocketState
+	socketState.skychatLinkSocketHandle = net.TCPDial("127.0.0.1", cxosskychatlink.SkychatLinkPort)
+	var messageReceived bool
+	var messageArrived bool
+	for net.Clock() < 100000L && !(messageReceived && messageArrived) {
+		var arrivalCount i32 = net.Update(50)
+		for arrivalIndex := 0; arrivalIndex < arrivalCount; arrivalIndex++ {
+			var socketHandle i32
+			var triggerCode i32
+			var arrivalIdentifier i32
+			var triggerDetail i32
+			socketHandle, triggerCode, arrivalIdentifier, triggerDetail = net.ReadyNext()
+			if triggerCode == net.TriggerData {
+				cxosskychatlink.SkychatLinkArrivalReadFon(&socketState, arrivalIdentifier)
+			} else if triggerCode == net.TriggerClosed || triggerCode == net.TriggerError {
+				printf("the chat program ended\n")
+				return
+			}
+		}
+		var frame cxosskychatlink.SkychatLinkFrame = cxosskychatlink.SkychatLinkFrameReceiveFon(&socketState)
+		for frame.skychatLinkFrameCode != cxosskychatlink.SkychatLinkFrameCodeNone {
+			if frame.skychatLinkFrameCode == cxosskychatlink.SkychatLinkFrameCodeOwnPublicKey {
+				printf("own key of %d digits\n", string.ByteLength(frame.skychatLinkFramePublicKeyText))
+			} else if frame.skychatLinkFrameCode == cxosskychatlink.SkychatLinkFrameCodeConnection {
+				printf("connection %d\n", frame.skychatLinkFrameStatusCode)
+				if frame.skychatLinkFrameStatusCode == cxosskychatlink.SkychatConnectionCodeReady {
+					var messageFrame cxosskychatlink.SkychatLinkFrame
+					messageFrame.skychatLinkFrameCode = cxosskychatlink.SkychatLinkFrameCodeMessageSend
+					messageFrame.skychatLinkFrameMessageNumber = 7
+					messageFrame.skychatLinkFramePublicKeyText = string.StringOfBytes(peerKeyText)
+					messageFrame.skychatLinkFrameText = "hello from a Worker"
+					cxosskychatlink.SkychatLinkFrameSendFon(&socketState, messageFrame)
+				}
+			} else if frame.skychatLinkFrameCode == cxosskychatlink.SkychatLinkFrameCodeMessageStatus {
+				if frame.skychatLinkFrameStatusCode == cxosskychatlink.SkychatMessageStatusCodeReceived {
+					printf("message %d received\n", frame.skychatLinkFrameMessageNumber)
+					messageReceived = true
+				}
+			} else if frame.skychatLinkFrameCode == cxosskychatlink.SkychatLinkFrameCodeMessageArrived {
+				printf("arrived: %s\n", frame.skychatLinkFrameText)
+				messageArrived = true
+			}
+			frame = cxosskychatlink.SkychatLinkFrameReceiveFon(&socketState)
+		}
+		cxosskychatlink.SkychatLinkSocketFlushFon(&socketState)
+	}
+}

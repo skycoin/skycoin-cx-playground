@@ -1,0 +1,22 @@
+package cxosskychat
+
+import "cxosskychatlink"
+import "sys/string"
+
+func SkychatConnectionTextFof(skychatState *SkychatState) (connectionText str) {
+	if !skychatState.skychatSocketConnected && skychatState.skychatProcessEndedCount > 0 {
+		connectionText = "The chat program stopped. Trying again."
+	} else if string.EqualityByByteValue(skychatState.skychatOwnPublicKeyText, "") && skychatState.skychatConnectionCode < cxosskychatlink.SkychatConnectionCodeKeyFileDamaged {
+		connectionText = "Starting the chat program."
+	} else if skychatState.skychatConnectionCode == cxosskychatlink.SkychatConnectionCodeRegistering {
+		connectionText = "Connected. Telling others where you are."
+	} else if skychatState.skychatConnectionCode == cxosskychatlink.SkychatConnectionCodeReady {
+		connectionText = "Online. You can chat."
+	} else if skychatState.skychatConnectionCode == cxosskychatlink.SkychatConnectionCodeKeyFileDamaged {
+		connectionText = "skychat/secret-key.txt is damaged."
+	} else if skychatState.skychatConnectionCode == cxosskychatlink.SkychatConnectionCodeKeyFileNotWritten {
+		connectionText = "Your key could not be saved."
+	} else {
+		connectionText = "Connecting to the network."
+	}
+}

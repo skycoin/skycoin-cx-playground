@@ -1,0 +1,21 @@
+package cxosskychatlink
+
+// SkychatLinkFrameReceiveFon takes the next whole frame that arrived. The code
+// of the frame is SkychatLinkFrameCodeNone when there is none.
+func SkychatLinkFrameReceiveFon(socketState *SkychatLinkSocketState) (frame SkychatLinkFrame) {
+	if len(socketState.skychatLinkArrivedBytes) == 0 {
+		return
+	}
+	var frameSize i32
+	frame, frameSize = SkychatLinkFrameFirstFof(socketState.skychatLinkArrivedBytes)
+	if frameSize == 0 {
+		return
+	}
+	var laterBytes []ui8
+	if frameSize > 0 {
+		for byteIndex := frameSize; byteIndex < len(socketState.skychatLinkArrivedBytes); byteIndex++ {
+			laterBytes = append(laterBytes, socketState.skychatLinkArrivedBytes[byteIndex])
+		}
+	}
+	socketState.skychatLinkArrivedBytes = laterBytes
+}

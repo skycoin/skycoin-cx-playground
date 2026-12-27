@@ -1,0 +1,5 @@
+package cxosskychat
+
+func SkychatPublicKeyDigitFof(characterCode i32) (valid bool) {
+	valid = (characterCode >= 48 && characterCode <= 57) || (characterCode >= 97 && characterCode <= 102)
+}

@@ -1,0 +1,32 @@
+package cxosskychat
+
+import "cxosskychatlink"
+import "sys/string"
+
+// SkychatMessageSendFon sends the text of the message field, or says why not.
+func SkychatMessageSendFon(skychatState *SkychatState) {
+	var messageText str = string.TrimSurroundingWhitespace(skychatState.skychatInputText)
+	if !SkychatPublicKeyTextValidFof(skychatState.skychatPeerPublicKeyText) {
+		SkychatNoticeSetFon(skychatState, "Enter the key of the peer first.", true)
+		skychatState.skychatFocusedFieldCode = SkychatFieldCodePeerPublicKey
+	} else if string.EqualityByByteValue(skychatState.skychatPeerPublicKeyText, skychatState.skychatOwnPublicKeyText) {
+		SkychatNoticeSetFon(skychatState, "This is your own key. Enter the key of the peer.", true)
+	} else if string.EqualityByByteValue(messageText, "") {
+		SkychatNoticeSetFon(skychatState, "Type a message first.", true)
+	} else if skychatState.skychatConnectionCode != cxosskychatlink.SkychatConnectionCodeReady {
+		SkychatNoticeSetFon(skychatState, "You are not online yet. The text is kept.", true)
+	} else {
+		var message SkychatMessage
+		message.skychatMessagePeerPublicKeyText = skychatState.skychatPeerPublicKeyText
+		message.skychatMessageText = messageText
+		message.skychatMessageStatusCode = cxosskychatlink.SkychatMessageStatusCodeWaiting
+		var frame cxosskychatlink.SkychatLinkFrame
+		frame.skychatLinkFrameCode = cxosskychatlink.SkychatLinkFrameCodeMessageSend
+		frame.skychatLinkFrameMessageNumber = SkychatMessageAddFon(skychatState, message)
+		frame.skychatLinkFramePublicKeyText = skychatState.skychatPeerPublicKeyText
+		frame.skychatLinkFrameText = messageText
+		cxosskychatlink.SkychatLinkFrameSendFon(&skychatState.skychatSocketState, frame)
+		skychatState.skychatInputText = ""
+		SkychatNoticeSetFon(skychatState, "", false)
+	}
+}

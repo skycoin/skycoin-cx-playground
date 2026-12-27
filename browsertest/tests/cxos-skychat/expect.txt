@@ -1,0 +1,10 @@
+contains log.txt open skychat
+contains log.txt skychat message 0 received
+contains log.txt skychat message 1 arrived, 17 bytes
+contains log.txt skychat message 2 received
+contains log.txt not sent: nobody with this key is online
+contains gap.txt smooth
+contains secret-shown.txt secret key kept
+contains key-again.txt same key
+contains copied.txt own key copied
+contains restarted.txt same key

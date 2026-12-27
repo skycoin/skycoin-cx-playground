@@ -1,0 +1,5 @@
+package cxosskychatlink
+
+func SkychatLinkNumberFof(bytes []ui8, startIndex i32) (number i32) {
+	number = ui8.i32(bytes[startIndex]) * 16777216 + ui8.i32(bytes[startIndex + 1]) * 65536 + ui8.i32(bytes[startIndex + 2]) * 256 + ui8.i32(bytes[startIndex + 3])
+}

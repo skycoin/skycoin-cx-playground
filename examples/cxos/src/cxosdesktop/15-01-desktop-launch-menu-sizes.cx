@@ -5,5 +5,5 @@ const DesktopLaunchMenuWidth = 264
 const DesktopLaunchMenuTitleHeight = 24
 const DesktopLaunchMenuEntryHeight = 26
 
-// The menu has 7 entries, and 6 pixels are free below them.
-const DesktopLaunchMenuHeight = DesktopLaunchMenuTitleHeight + 7 * DesktopLaunchMenuEntryHeight + 6
+// The menu has 8 entries, and 6 pixels are free below them.
+const DesktopLaunchMenuHeight = DesktopLaunchMenuTitleHeight + 8 * DesktopLaunchMenuEntryHeight + 6

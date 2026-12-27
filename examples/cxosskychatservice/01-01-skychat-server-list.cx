@@ -1,0 +1,10 @@
+package main
+
+// SkychatServerList holds the dmsg servers of dmsg-servers.txt, which
+// dist/js/dmsg-bridge.js writes, and which of them is in use.
+type SkychatServerList struct {
+	skychatServerPublicKeyTexts [32]str
+	skychatServerPorts [32]i32
+	skychatServerCount i32
+	skychatServerIndex i32
+}

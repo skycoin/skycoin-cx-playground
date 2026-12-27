@@ -1,0 +1,47 @@
+package cxosskychat
+
+import "cxosrender"
+import "cxoswindow"
+import "cxosskychatlink"
+import "sys/string"
+
+func SkychatContentDrawFon(renderState *cxosrender.RenderState, skychatState *SkychatState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var fieldWidth i32 = windowDef.windowWidth - 2 * SkychatContentLeft
+	if skychatState.skychatConnectionCode == cxosskychatlink.SkychatConnectionCodeReady {
+		cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	} else if skychatState.skychatConnectionCode >= cxosskychatlink.SkychatConnectionCodeKeyFileDamaged {
+		cxosrender.RenderColorSetFon(1.0, 0.45, 0.5, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(1.0, 0.8, 0.4, 1.0)
+	}
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, SkychatConnectionTextFof(skychatState), SkychatContentLeft, SkychatStatusTop, 2)
+	cxosrender.RenderColorSetFon(0.35, 0.6, 0.8, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "YOUR KEY, others need it to write to you", SkychatContentLeft, SkychatOwnPublicKeyTop - 12, 1)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "KEY OF THE PEER, paste it here", SkychatContentLeft, SkychatPeerFieldTop - 12, 1)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "LEFT RIGHT other field", SkychatCopyButtonLeft, SkychatPeerFieldTop + 4, 1)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "ENTER      send", SkychatCopyButtonLeft, SkychatPeerFieldTop + 16, 1)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "UP DOWN    older, newer", SkychatCopyButtonLeft, SkychatPeerFieldTop + 28, 1)
+	cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
+	SkychatPublicKeyDrawFon(renderState, skychatState.skychatOwnPublicKeyText, SkychatContentLeft, SkychatOwnPublicKeyTop)
+	if !string.EqualityByByteValue(skychatState.skychatOwnPublicKeyText, "") {
+		cxosrender.RenderColorSetFon(0.08, 0.35, 0.5, 1.0)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, SkychatCopyButtonLeft, SkychatOwnPublicKeyTop, SkychatCopyButtonWidth, SkychatCopyButtonHeight)
+		cxosrender.RenderColorSetFon(0.8, 1.0, 1.0, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, "COPY", SkychatCopyButtonLeft + 14, SkychatOwnPublicKeyTop + 5, 2)
+	}
+	SkychatFieldDrawFon(renderState, SkychatPeerFieldTop, SkychatPeerFieldWidth, SkychatPeerFieldHeight, skychatState.skychatFocusedFieldCode == SkychatFieldCodePeerPublicKey)
+	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	SkychatPublicKeyDrawFon(renderState, skychatState.skychatPeerPublicKeyText, SkychatContentLeft + 5, SkychatPeerFieldTop + 4)
+	SkychatMessageListDrawFon(renderState, skychatState, windowDef)
+	var inputFieldTop i32 = windowDef.windowHeight - SkychatInputFieldHeight - 10
+	if skychatState.skychatNoticeWarning {
+		cxosrender.RenderColorSetFon(1.0, 0.45, 0.5, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(1.0, 0.8, 0.4, 1.0)
+	}
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, skychatState.skychatNoticeText, SkychatContentLeft, inputFieldTop - SkychatNoticeHeight, 2)
+	SkychatFieldDrawFon(renderState, inputFieldTop, fieldWidth, SkychatInputFieldHeight, skychatState.skychatFocusedFieldCode == SkychatFieldCodeMessage)
+	cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, SkychatInputRowTextFof(skychatState, windowDef), SkychatContentLeft + 5, inputFieldTop + 4, 2)
+}

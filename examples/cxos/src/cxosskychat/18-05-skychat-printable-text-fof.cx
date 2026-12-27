@@ -1,0 +1,23 @@
+package cxosskychat
+
+import "sys/string"
+
+// SkychatPrintableTextFof makes a text of a peer fit for the font, which has
+// the ASCII characters. Any other character, a UTF-8 sequence, becomes one "?".
+func SkychatPrintableTextFof(text str) (printableText str) {
+	var textBytes []ui8 = string.BytesOfString(text)
+	var printableBytes []ui8
+	for byteIndex := 0; byteIndex < len(textBytes); byteIndex++ {
+		var textByte ui8 = textBytes[byteIndex]
+		if textByte == 10UB || (textByte >= 32UB && textByte < 127UB) {
+			printableBytes = append(printableBytes, textByte)
+		} else if textByte == 9UB {
+			printableBytes = append(printableBytes, 32UB)
+		} else if textByte >= 192UB || textByte < 128UB {
+			if textByte != 13UB {
+				printableBytes = append(printableBytes, 63UB)
+			}
+		}
+	}
+	printableText = string.StringOfBytes(printableBytes)
+}

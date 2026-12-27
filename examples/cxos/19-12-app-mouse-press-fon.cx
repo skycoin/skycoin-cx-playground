@@ -7,6 +7,7 @@ import "cxosabout"
 import "cxossketch"
 import "cxosthismachine"
 import "cxosbeveldesk"
+import "cxosskychat"
 
 // AppMousePressFon gets a press at a point of the content of a window.
 func AppMousePressFon(cxosState *CxosState, windowGid cxoswindow.WindowGid, contentX i32, contentY i32) {
@@ -30,6 +31,8 @@ func AppMousePressFon(cxosState *CxosState, windowGid cxoswindow.WindowGid, cont
 		} else if innerAppIndex == cxoswindow.AppIndexThisMachine {
 			cxosthismachine.ThisMachineMousePressFon(windowState, innerGid, innerWindowX, innerWindowY)
 		}
+	} else if appIndex == cxoswindow.AppIndexSkychat {
+		cxosskychat.SkychatMousePressFon(&cxosState.skychatState, windowState, contentX, contentY)
 	} else if appIndex == cxoswindow.AppIndexAbout {
 		cxosabout.AboutMousePressFon(windowState, contentX, contentY)
 	}

@@ -1,6 +1,7 @@
 // Command site writes the static playground of the repository into a
 // directory: the pages from dist, bottle's scripts, the top level examples
-// with an index, the opengl, games and cxos example folders, and the files the
+// with an index, the opengl, games and cxos example folders, the chat program
+// of cxos with its packages from a skywire-cx folder, and the files the
 // workstation page seeds. The Makefile adds the wasm programs and
 // wasm_exec.js.
 package main
@@ -20,8 +21,8 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 3 {
-		fmt.Fprintln(os.Stderr, "usage: site <repository> <outdir>")
+	if len(os.Args) != 4 {
+		fmt.Fprintln(os.Stderr, "usage: site <repository> <outdir> <skywire-cx>")
 		os.Exit(2)
 	}
 	out, err := filepath.Abs(os.Args[2])
@@ -29,7 +30,7 @@ func main() {
 		err = os.Chdir(os.Args[1])
 	}
 	if err == nil {
-		err = build(out)
+		err = build(out, os.Args[3])
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -37,7 +38,7 @@ func main() {
 	}
 }
 
-func build(out string) error {
+func build(out, skywireCX string) error {
 	if err := os.CopyFS(out, os.DirFS("dist")); err != nil {
 		return err
 	}
@@ -85,9 +86,12 @@ func build(out string) error {
 		return err
 	}
 	for _, folder := range []string{"opengl", "cxos"} {
-		if err := exampleFolderCopy(folder, out); err != nil {
+		if err := exampleFolderCopy(filepath.Join("examples", folder), folder, out); err != nil {
 			return err
 		}
+	}
+	if err := skychatServiceCopy(skywireCX, out); err != nil {
+		return err
 	}
 	if err := gamesCopy(out); err != nil {
 		return err
@@ -95,12 +99,63 @@ func build(out string) error {
 	return workstationSeedWrite(filepath.Join(out, "workstation-seed.json"))
 }
 
-// exampleFolderCopy copies the folder examples/name to the site, with an
+// skychatServicePackages maps the packages that the chat program of CX OS
+// imports to their folders in skycoin/skywire-cx.
+var skychatServicePackages = map[string]string{
+	"noise":            "dmsg-cx/noise",
+	"gob":              "dmsg-cx/gob",
+	"yamux":            "dmsg-cx/yamux",
+	"json":             "dmsg-cx/json",
+	"http":             "dmsg-cx/http",
+	"disc":             "dmsg-cx/disc",
+	"dmsg":             "dmsg-cx/dmsg",
+	"dmsglink":         "dmsg-cx/link",
+	"dmsgregistration": "dmsg-cx/registration",
+	"skychatmessage":   "cx-skychat/skychatmessage",
+	"skychatdirect":    "cx-skychat/skychatdirect",
+}
+
+// skychatServiceCopy copies examples/cxosskychatservice to the site, with the
+// packages it needs from a checkout of skywire-cx under src.
+func skychatServiceCopy(skywireCX, out string) error {
+	folder, err := os.MkdirTemp("", "skychatservice")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(folder) //nolint:errcheck
+	if err := os.CopyFS(folder, os.DirFS(filepath.Join("examples", "cxosskychatservice"))); err != nil {
+		return err
+	}
+	for name, source := range skychatServicePackages {
+		files, err := filepath.Glob(filepath.Join(skywireCX, source, "*.cx"))
+		if err != nil {
+			return err
+		}
+		if len(files) == 0 {
+			return fmt.Errorf("%s has no CX files in %s", skywireCX, source)
+		}
+		target := filepath.Join(folder, "src", name)
+		if err := os.MkdirAll(target, 0o755); err != nil {
+			return err
+		}
+		for _, file := range files {
+			b, err := os.ReadFile(file)
+			if err != nil {
+				return err
+			}
+			if err := os.WriteFile(filepath.Join(target, filepath.Base(file)), b, 0o644); err != nil {
+				return err
+			}
+		}
+	}
+	return exampleFolderCopy(folder, "cxosskychatservice", out)
+}
+
+// exampleFolderCopy copies a folder to examples/name of the site, with an
 // index.json of its CX files and an assets.json of the other files, the
 // textures and fonts the programs load, which the page copies into bottle's
 // filesystem beside the program.
-func exampleFolderCopy(name, out string) error {
-	folder := filepath.Join("examples", name)
+func exampleFolderCopy(folder, name, out string) error {
 	target := filepath.Join(out, "examples", name)
 	if err := os.CopyFS(target, os.DirFS(folder)); err != nil {
 		return err

@@ -1,0 +1,14 @@
+package cxosskychat
+
+import "cxosrender"
+
+func SkychatFieldDrawFon(renderState *cxosrender.RenderState, fieldTop i32, fieldWidth i32, fieldHeight i32, fieldFocused bool) {
+	cxosrender.RenderColorSetFon(0.0, 0.05, 0.1, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, SkychatContentLeft, fieldTop, fieldWidth, fieldHeight)
+	if fieldFocused {
+		cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.15, 0.4, 0.6, 1.0)
+	}
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(SkychatContentLeft), i32.f32(fieldTop), i32.f32(fieldWidth), i32.f32(fieldHeight), 1.0)
+}

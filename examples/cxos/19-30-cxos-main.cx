@@ -24,6 +24,8 @@ func main() {
 		CxosReplayRunFon(cxosState, cxostext.FilePath{filePathText: CommandLineArgumentTextFof(3)})
 		return
 	}
+	// A replay returns above, so it starts no chat process.
+	cxosState.skychatState.skychatProcessAllowed = true
 	cxosState.inputState.inputRecording = string.EqualityByByteValue(modeText, "record")
 	glfw.Init()
 	var glfwWindowIdentifier i32 = glfw.CreateWindow(screenWidth, screenHeight, "DEEPLINE")

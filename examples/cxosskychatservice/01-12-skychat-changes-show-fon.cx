@@ -1,0 +1,50 @@
+package main
+
+import "cxosskychatlink"
+import "disc"
+import "skychatdirect"
+
+// SkychatChangesShowFon sends the window what changed since the last tick.
+// Without a window it keeps the changes for the next one.
+func SkychatChangesShowFon(serviceState *SkychatServiceState) {
+	var socketState *cxosskychatlink.SkychatLinkSocketState = &serviceState.skychatServiceSocketState
+	if socketState.skychatLinkSocketHandle == 0 {
+		return
+	}
+	var connectionCode i32 = SkychatConnectionCodeFof(serviceState)
+	if connectionCode != serviceState.skychatServiceShownConnectionCode {
+		serviceState.skychatServiceShownConnectionCode = connectionCode
+		var connectionFrame cxosskychatlink.SkychatLinkFrame
+		connectionFrame.skychatLinkFrameCode = cxosskychatlink.SkychatLinkFrameCodeConnection
+		connectionFrame.skychatLinkFrameStatusCode = connectionCode
+		cxosskychatlink.SkychatLinkFrameSendFon(socketState, connectionFrame)
+	}
+	var messageNumber i32 = serviceState.skychatDirectState.messageCount - skychatdirect.MessageCountMax
+	if messageNumber < 0 {
+		messageNumber = 0
+	}
+	for messageNumber < serviceState.skychatDirectState.messageCount {
+		var messageIndex i32 = messageNumber % skychatdirect.MessageCountMax
+		var statusCode i32 = serviceState.skychatDirectState.messageDefs[messageIndex].messageStatusCode
+		if messageNumber >= serviceState.skychatServiceShownMessageCount {
+			serviceState.skychatServiceShownMessageCount = messageNumber + 1
+			serviceState.skychatServiceShownStatusCodes[messageIndex] = skychatdirect.MessageStatusWaiting
+		}
+		if statusCode != serviceState.skychatServiceShownStatusCodes[messageIndex] {
+			serviceState.skychatServiceShownStatusCodes[messageIndex] = statusCode
+			var messageFrame cxosskychatlink.SkychatLinkFrame
+			messageFrame.skychatLinkFramePublicKeyText = disc.HexOfBytes(serviceState.skychatDirectState.messageDefs[messageIndex].messagePeerPublicKey)
+			if statusCode == skychatdirect.MessageStatusArrived {
+				messageFrame.skychatLinkFrameCode = cxosskychatlink.SkychatLinkFrameCodeMessageArrived
+				messageFrame.skychatLinkFrameText = serviceState.skychatDirectState.messageDefs[messageIndex].messageBodyText
+			} else {
+				messageFrame.skychatLinkFrameCode = cxosskychatlink.SkychatLinkFrameCodeMessageStatus
+				messageFrame.skychatLinkFrameStatusCode = statusCode
+				messageFrame.skychatLinkFrameMessageNumber = serviceState.skychatServiceWindowMessageNumbers[messageIndex]
+				messageFrame.skychatLinkFrameErrorCode = ui64.i32(serviceState.skychatDirectState.messageDefs[messageIndex].messageErrorCode)
+			}
+			cxosskychatlink.SkychatLinkFrameSendFon(socketState, messageFrame)
+		}
+		messageNumber++
+	}
+}

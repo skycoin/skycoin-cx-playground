@@ -1,0 +1,16 @@
+package main
+
+import "cxosskychatlink"
+import "dmsglink"
+
+func SkychatConnectionCodeFof(serviceState *SkychatServiceState) (connectionCode i32) {
+	if serviceState.skychatServiceKeyFileConnectionCode != cxosskychatlink.SkychatConnectionCodeStarting {
+		connectionCode = serviceState.skychatServiceKeyFileConnectionCode
+	} else if serviceState.linkState.linkStatusCode != dmsglink.LinkStatusEstablished {
+		connectionCode = cxosskychatlink.SkychatConnectionCodeConnecting
+	} else if !serviceState.registrationState.registrationCurrent {
+		connectionCode = cxosskychatlink.SkychatConnectionCodeRegistering
+	} else {
+		connectionCode = cxosskychatlink.SkychatConnectionCodeReady
+	}
+}

@@ -1,0 +1,49 @@
+package cxosskychat
+
+import "cxostext"
+import "cxosrender"
+import "cxoswindow"
+import "cxosskychatlink"
+import "sys/string"
+
+// SkychatMessageListDrawFon draws the messages with the peer from the newest at
+// the bottom up. A message is a small row, who and what became of it, and its
+// text below.
+func SkychatMessageListDrawFon(renderState *cxosrender.RenderState, skychatState *SkychatState, windowDef *cxoswindow.WindowDef) {
+	var listBottom i32 = windowDef.windowHeight - SkychatInputFieldHeight - SkychatNoticeHeight - 18
+	var columnCount i32 = (windowDef.windowWidth - 2 * SkychatContentLeft) / 12
+	var rowTop i32 = listBottom + skychatState.skychatScrolledRowCount * 17
+	var messageNumber i32 = skychatState.skychatMessageCount - 1
+	for messageNumber >= 0 && skychatState.skychatMessageCount - messageNumber <= len(skychatState.skychatMessages) && rowTop > SkychatMessageListTop {
+		var message SkychatMessage = skychatState.skychatMessages[messageNumber % len(skychatState.skychatMessages)]
+		if string.EqualityByByteValue(message.skychatMessagePeerPublicKeyText, skychatState.skychatPeerPublicKeyText) {
+			var messageArrived bool = message.skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeArrived
+			var rowLines []cxostext.TextLine = SkychatTextRowsFof(message.skychatMessageText, columnCount)
+			for rowIndex := len(rowLines) - 1; rowIndex >= 0; rowIndex-- {
+				rowTop = rowTop - 17
+				if rowTop >= SkychatMessageListTop && rowTop + 17 <= listBottom {
+					if messageArrived {
+						cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+					} else {
+						cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
+					}
+					cxosrender.RenderTextWholePixelsDrawFon(renderState, rowLines[rowIndex].textLineText, SkychatContentLeft, rowTop, 2)
+				}
+			}
+			rowTop = rowTop - 17
+			if rowTop >= SkychatMessageListTop && rowTop + 17 <= listBottom {
+				var headText str = "PEER"
+				cxosrender.RenderColorSetFon(0.3, 0.7, 0.6, 1.0)
+				if !messageArrived {
+					headText = sprintf("YOU  %s", SkychatMessageStatusTextFof(message))
+					cxosrender.RenderColorSetFon(0.35, 0.6, 0.8, 1.0)
+					if message.skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeFailed || message.skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeUnconfirmed {
+						cxosrender.RenderColorSetFon(1.0, 0.45, 0.5, 1.0)
+					}
+				}
+				cxosrender.RenderTextWholePixelsDrawFon(renderState, headText, SkychatContentLeft, rowTop + 7, 1)
+			}
+		}
+		messageNumber--
+	}
+}

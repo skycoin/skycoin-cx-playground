@@ -1,0 +1,46 @@
+package cxosskychat
+
+import "cxoswindow"
+import "cxosskychatlink"
+import "sys/net"
+
+// SkychatSystemUpdateFon keeps the connection to the chat process from the
+// first time that the window opens. A closed window still receives.
+func SkychatSystemUpdateFon(skychatState *SkychatState, windowState *cxoswindow.WindowState, tickTimeSeconds f64) {
+	if !skychatState.skychatProcessAllowed {
+		return
+	}
+	if skychatState.skychatSocketState.skychatLinkSocketHandle == 0 {
+		if windowState.windowMgn.windowDefs[windowState.windowAppGids[cxoswindow.AppIndexSkychat].windowIndex].windowOpenCount > 0 && tickTimeSeconds >= skychatState.skychatDialTimeSeconds {
+			skychatState.skychatSocketState.skychatLinkSocketHandle = net.TCPDial("127.0.0.1", cxosskychatlink.SkychatLinkPort)
+		}
+		return
+	}
+	var arrivalCount i32 = net.Update(0)
+	for arrivalIndex := 0; arrivalIndex < arrivalCount; arrivalIndex++ {
+		var socketHandle i32
+		var triggerCode i32
+		var arrivalIdentifier i32
+		var triggerDetail i32
+		socketHandle, triggerCode, arrivalIdentifier, triggerDetail = net.ReadyNext()
+		if socketHandle == skychatState.skychatSocketState.skychatLinkSocketHandle {
+			if triggerCode == net.TriggerConnected {
+				skychatState.skychatSocketConnected = true
+			} else if triggerCode == net.TriggerData {
+				cxosskychatlink.SkychatLinkArrivalReadFon(&skychatState.skychatSocketState, arrivalIdentifier)
+			} else if triggerCode == net.TriggerClosed || triggerCode == net.TriggerError {
+				SkychatConnectionEndFon(skychatState, tickTimeSeconds)
+				cxoswindow.WindowAppRedrawRequestFon(windowState, cxoswindow.AppIndexSkychat)
+			}
+		}
+	}
+	var frame cxosskychatlink.SkychatLinkFrame = cxosskychatlink.SkychatLinkFrameReceiveFon(&skychatState.skychatSocketState)
+	for frame.skychatLinkFrameCode != cxosskychatlink.SkychatLinkFrameCodeNone {
+		SkychatFrameReceiveFon(skychatState, frame)
+		cxoswindow.WindowAppRedrawRequestFon(windowState, cxoswindow.AppIndexSkychat)
+		frame = cxosskychatlink.SkychatLinkFrameReceiveFon(&skychatState.skychatSocketState)
+	}
+	if skychatState.skychatSocketConnected {
+		cxosskychatlink.SkychatLinkSocketFlushFon(&skychatState.skychatSocketState)
+	}
+}

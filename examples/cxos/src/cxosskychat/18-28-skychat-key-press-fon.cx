@@ -1,0 +1,55 @@
+package cxosskychat
+
+import "cxostext"
+import "cxoswindow"
+import "sys/string"
+
+func SkychatKeyPressFon(skychatState *SkychatState, windowState *cxoswindow.WindowState, keyCode i32, modifierKeyBits i32) {
+	cxoswindow.WindowAppRedrawRequestFon(windowState, cxoswindow.AppIndexSkychat)
+	var messageFieldFocused bool = skychatState.skychatFocusedFieldCode == SkychatFieldCodeMessage
+	if modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl {
+		if keyCode == cxostext.KeyCodeLetterC {
+			SkychatOwnPublicKeyCopyFon(skychatState)
+		} else if keyCode == cxostext.KeyCodeLetterU && messageFieldFocused {
+			skychatState.skychatInputText = ""
+		} else if keyCode == cxostext.KeyCodeLetterU {
+			skychatState.skychatPeerPublicKeyText = ""
+		}
+		return
+	}
+	if keyCode == cxostext.KeyCodeArrowLeft {
+		skychatState.skychatFocusedFieldCode = SkychatFieldCodePeerPublicKey
+		return
+	}
+	if keyCode == cxostext.KeyCodeArrowRight {
+		skychatState.skychatFocusedFieldCode = SkychatFieldCodeMessage
+		return
+	}
+	if !messageFieldFocused {
+		SkychatPeerFieldKeyPressFon(skychatState, keyCode, modifierKeyBits)
+		return
+	}
+	var inputLength i32 = string.ByteLength(skychatState.skychatInputText)
+	if keyCode == cxostext.KeyCodeEnter {
+		SkychatMessageSendFon(skychatState)
+	} else if keyCode == cxostext.KeyCodeArrowUp {
+		skychatState.skychatScrolledRowCount = skychatState.skychatScrolledRowCount + 3
+	} else if keyCode == cxostext.KeyCodeArrowDown {
+		skychatState.skychatScrolledRowCount = skychatState.skychatScrolledRowCount - 3
+		if skychatState.skychatScrolledRowCount < 0 {
+			skychatState.skychatScrolledRowCount = 0
+		}
+	} else if keyCode == cxostext.KeyCodeBackspace {
+		if inputLength > 0 {
+			skychatState.skychatInputText = string.SubstringByByteRange(skychatState.skychatInputText, 0, inputLength - 1)
+		}
+	} else {
+		var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
+		if characterCode > 0 && inputLength >= SkychatInputSizeMax {
+			SkychatNoticeSetFon(skychatState, "A message can have 1000 characters.", true)
+		} else if characterCode > 0 {
+			skychatState.skychatInputText = sprintf("%s%s", skychatState.skychatInputText, cxostext.CharacterStringFof(characterCode))
+			SkychatNoticeSetFon(skychatState, "", false)
+		}
+	}
+}

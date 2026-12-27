@@ -1,0 +1,6 @@
+package cxosskychat
+
+func SkychatNoticeSetFon(skychatState *SkychatState, noticeText str, noticeWarning bool) {
+	skychatState.skychatNoticeText = noticeText
+	skychatState.skychatNoticeWarning = noticeWarning
+}

@@ -1,0 +1,12 @@
+package cxosskychatlink
+
+// The connection of the chat process to the dmsg network. KeyFileDamaged is
+// final, the user has to repair or delete the file.
+const (
+	SkychatConnectionCodeStarting = iota
+	SkychatConnectionCodeConnecting
+	SkychatConnectionCodeRegistering
+	SkychatConnectionCodeReady
+	SkychatConnectionCodeKeyFileDamaged
+	SkychatConnectionCodeKeyFileNotWritten
+)

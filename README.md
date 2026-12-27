@@ -88,7 +88,7 @@ to main.
 `os.html` runs DEEPLINE, a desktop of windows written in CX, from the files of
 `examples/cxos`. The page copies the sources to `/home/cx/deepline` and the
 files under `examples/cxos/home` to `/home/cx`, then runs cx with
-`--enable=file,clock,graphics` on a canvas the size of the page. It has its own
+`--enable=file,clock,graphics,net` on a canvas the size of the page. It has its own
 page rather than an entry of the example list because it is a program of many
 files that wants the whole page, and the list loads one file into the editor.
 
@@ -113,10 +113,17 @@ of `cxoswindow`, which runs the commands in its next update.
 | TRACE | a world map of relays: click relays to bounce a link through them, LINK, then DROP before the trace runs back to HOME |
 | BEVELDESK | a demo of a grey bevelled 1990s style desktop with its own icons, task bar, Open App menu and windows: Jotter, a note pad, Sketch, a paint grid with a SAVE button, and This Machine |
 | ABOUT | what DEEPLINE is and its keys |
+| SKYCHAT | messages to a Skychat user of the skywire network by public key, with receipts |
 
 Files that TERM or Sketch write under `/home/cx` are kept in IndexedDB and are
 there after a reload. `/home/cx/deepline`, the program itself, comes new with each
 visit.
+
+SKYCHAT shows your public key with a COPY button. Paste the key of the other
+person, type a message and press Enter. The key is made at the first start and
+kept in `/home/cx/skychat/secret-key.txt`. Anyone who can use this browser
+profile, and any script of the same web address, can read that file. The last 64
+messages are shown until the page is closed, none are stored.
 
 The keys are `` ` `` for the APPS menu, Tab to focus the next window,
 Escape to close the focused window and Ctrl with an arrow to move it. The
@@ -190,12 +197,14 @@ folder and the skycoin-cx-playground-android files.
 | `cxos-window-two` | `new vault` in TERM opens a second VAULT window, which shows another folder and closes alone |
 | `cxos-console` | commands typed into TERM run, and a file it writes is in bottle's filesystem |
 | `cxos-files-kept` | a file written in TERM and a picture saved in Sketch are there after a reload |
+| `cxos-skychat` | SKYCHAT makes a key, exchanges messages with the Go code of skywire through a local dmsg server, answers wrong and unknown keys in words, starts its program again when it ends, and has the same key after a reload. No frame takes a second |
 | `cxos-replay` | DEEPLINE runs recorded events in a Worker without drawing, twice with the same state at the end, and a file that is no recording ends it with status 1. It needs no graphics card and runs in CI |
 | `cxos-apps` | TRACE links through four relays, BevelDesk opens Jotter from its menu, Sketch paints with a drag, and PULSE shows the frame rate |
 | `cx-stdin-typed-lines` | lines typed into the input box reach CX `read()` of a running program, in order |
 | `cx-ir-build-and-run` | `cx build` in the browser and on the host, and `cxcorefile` runs both IR files in the browser |
 | `cx-net-tcp-loopback`, `cx-net-udp-loopback` | the TCP and UDP tests of skycoin-cx run live on loopback and from their replay records |
 | `cx-net-websocket-dmsg` | a CX dmsg client on the DEEPLINE page registers and exchanges Skychat messages with the Go code of skywire through the WebSocket of a local dmsg server |
+| `cx-skychat-service` | the chat program of SKYCHAT runs in a Worker and exchanges a message through a local dmsg server, with a small CX program in place of the window. It needs no graphics card and runs in CI |
 | `forth-repl-typed-lines` | lines typed into the cx-forth REPL, ARROWUP history, and `CX-RUN fib` equal to the host cxforth |
 | `microagent-<agent>-replay` | two replays of the femtoclaw, mimiclaw and zclaw CX ports print their expected output |
 | `codingbench-<agent>-<task>` | the scripted-stub tape of each codingbench task replays with `++apply=1`, and `codingbench -mode judge` accepts the files |
@@ -248,6 +257,15 @@ reads `/home/cx/dmsg-servers.txt`, one line `PUBLIC-KEY PORT` per server, and
 dials that port with `net.TCPDial`. `sys/net` reaches no other address on the
 internet. The CX side of dmsg is in
 [skywire-cx](https://github.com/skycoin/skywire-cx).
+
+SKYCHAT uses this for the chat program in `examples/cxosskychatservice`, a cx
+process of its own in a Worker. A dmsg handshake takes up to 3.5 seconds of
+computation in CX, and on the page the picture would stop for that time. A Worker
+has no loopback of its own, so `dist/js/vnet-link.js` joins it to the one of the
+page. `dist/js/skychat-service.js` starts the program when the window first
+connects to port 30070. The packages `dmsg`, `skychatdirect` and the ones they
+import come from [skywire-cx](https://github.com/skycoin/skywire-cx) at the commit
+`SKYWIRE_CX_COMMIT` in the Makefile.
 
 # Server
 

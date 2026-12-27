@@ -1,0 +1,14 @@
+package main
+
+import "dmsglink"
+
+// SkychatNetworkLinkCloseFon ends the link to a dmsg server. A server that never
+// answered is given up for the next one of the list.
+func SkychatNetworkLinkCloseFon(serviceState *SkychatServiceState, tickTimeMilliseconds i64) {
+	var serverAnswered bool = serviceState.linkState.linkStatusCode == dmsglink.LinkStatusEstablished
+	dmsglink.LinkCloseFon(&serviceState.linkState, tickTimeMilliseconds)
+	if !serverAnswered {
+		serviceState.skychatServerList.skychatServerIndex = (serviceState.skychatServerList.skychatServerIndex + 1) % serviceState.skychatServerList.skychatServerCount
+		SkychatServerUseFon(serviceState)
+	}
+}

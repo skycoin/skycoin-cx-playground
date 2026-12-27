@@ -1,0 +1,40 @@
+package cxosskychat
+
+import "sys/string"
+
+// SkychatPeerNextFon puts the key of another peer of the message list into the
+// field, the one after the present key or before it.
+func SkychatPeerNextFon(skychatState *SkychatState, stepDirection i32) {
+	var peerPublicKeyTexts []str
+	var presentPeerIndex i32 = -1
+	var messageNumber i32 = skychatState.skychatMessageCount - len(skychatState.skychatMessages)
+	if messageNumber < 0 {
+		messageNumber = 0
+	}
+	for messageNumber < skychatState.skychatMessageCount {
+		var messagePeerText str = skychatState.skychatMessages[messageNumber % len(skychatState.skychatMessages)].skychatMessagePeerPublicKeyText
+		var peerKnown bool = false
+		for peerIndex := 0; peerIndex < len(peerPublicKeyTexts); peerIndex++ {
+			if string.EqualityByByteValue(peerPublicKeyTexts[peerIndex], messagePeerText) {
+				peerKnown = true
+			}
+		}
+		if !peerKnown {
+			if string.EqualityByByteValue(messagePeerText, skychatState.skychatPeerPublicKeyText) {
+				presentPeerIndex = len(peerPublicKeyTexts)
+			}
+			peerPublicKeyTexts = append(peerPublicKeyTexts, messagePeerText)
+		}
+		messageNumber++
+	}
+	var peerCount i32 = len(peerPublicKeyTexts)
+	if peerCount == 0 {
+		return
+	}
+	if presentPeerIndex < 0 && stepDirection < 0 {
+		presentPeerIndex = 0
+	}
+	skychatState.skychatPeerPublicKeyText = peerPublicKeyTexts[(presentPeerIndex + stepDirection + peerCount) % peerCount]
+	skychatState.skychatScrolledRowCount = 0
+	SkychatNoticeSetFon(skychatState, "", false)
+}

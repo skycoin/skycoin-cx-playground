@@ -8,4 +8,5 @@ const RenderIconIndexPulse = 2
 const RenderIconIndexTrace = 3
 const RenderIconIndexBevelDesk = 4
 const RenderIconIndexAbout = 5
-const RenderIconIndexRelay = 6
+const RenderIconIndexSkychat = 6
+const RenderIconIndexRelay = 7

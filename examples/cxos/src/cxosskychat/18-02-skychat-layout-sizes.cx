@@ -1,0 +1,22 @@
+package cxosskychat
+
+// The places of the window, in pixels from its top left corner. A public key
+// takes two rows of 33 digits.
+const SkychatContentLeft = 12
+
+const SkychatStatusTop = 32
+const SkychatOwnPublicKeyTop = 72
+const SkychatCopyButtonLeft = 430
+const SkychatCopyButtonWidth = 76
+const SkychatCopyButtonHeight = 26
+const SkychatPeerFieldTop = 126
+const SkychatPeerFieldHeight = 42
+const SkychatPeerFieldWidth = 410
+const SkychatMessageListTop = 180
+const SkychatInputFieldHeight = 24
+const SkychatNoticeHeight = 22
+
+const SkychatPublicKeyRowColumnCount = 33
+
+// SkychatInputSizeMax is the most that the message field takes, in bytes.
+const SkychatInputSizeMax = 1000

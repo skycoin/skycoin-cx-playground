@@ -1,0 +1,18 @@
+package cxosskychatlink
+
+// What a SkychatLinkFrame says. The window sends MessageSend, the chat process
+// sends the others.
+const (
+	SkychatLinkFrameCodeNone = iota
+	// MessageSend: send skychatLinkFrameText to the peer.
+	SkychatLinkFrameCodeMessageSend
+	// OwnPublicKey: the key of this user is skychatLinkFramePublicKeyText.
+	SkychatLinkFrameCodeOwnPublicKey
+	// Connection: skychatLinkFrameStatusCode is a SkychatConnectionCode.
+	SkychatLinkFrameCodeConnection
+	// MessageArrived: the peer sent skychatLinkFrameText.
+	SkychatLinkFrameCodeMessageArrived
+	// MessageStatus: a sent message has the SkychatMessageStatusCode
+	// skychatLinkFrameStatusCode now.
+	SkychatLinkFrameCodeMessageStatus
+)

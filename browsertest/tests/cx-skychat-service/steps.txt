@@ -1,0 +1,15 @@
+# The chat program of CX OS runs in a Worker and reaches a local Go dmsg server
+# through the loopback network of the page. A small CX program takes the place of
+# the SKYCHAT window, so this test runs without a graphics card.
+host start . $test/../cx-net-websocket-dmsg/dmsg-network.sh 28ec2000a31ba3c578b416f138a8a92b37e4ea66
+open /os.html
+files $results/program /home/cx/dmsg-test
+files $test /home/cx/skychat-test
+files ../../../examples/cxos/src/cxosskychatlink /home/cx/skychat-test/src/cxosskychatlink
+eval window.go = (name) => new TextDecoder().decode(jsfs.readFile("/home/cx/dmsg-test/go.log")).match(new RegExp("^" + name + " (.*)$", "m"))[1]
+eval dmsgBridge.serversServe([{publicKey: go("server"), url: go("websocket")}]); skychatService.discoveryPublicKey = go("discovery")
+wait-eval jsfs.readFile("/home/cx/deepline/src/cxostext/01-04-text-line.cx") && jsfs.readFile("/home/cx/deepline/src/cxosskychatlink/17-15-skychat-link-socket-close-fon.cx")
+eval window.output = ""; const decoder = new TextDecoder(); const sink = (bytes) => { window.output += decoder.decode(bytes); }; proc.spawn({argv: ["cx", "--enable=net", "skychat-window-stand-in.cx", "++" + go("echo")], cwd: "/home/cx/skychat-test", env: {PATH: "/bin", HOME: "/home/cx", CXPATH: "/home/cx/skychat-test"}, stdout: sink, stderr: sink}).exited.then((code) => { window.ended = "exit " + code; })
+wait-eval window.ended
+eval-save output ended + "\n" + output
+host stop . cp program/go.log . && rm running oracle

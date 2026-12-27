@@ -1,0 +1,39 @@
+package main
+
+import "cxosskychatlink"
+import "dmsglink"
+import "sys/net"
+
+// SkychatArrivalsReceiveFon hands each arrival of the network to the link or to
+// the connection of the window. A new window takes the place of the old one.
+func SkychatArrivalsReceiveFon(serviceState *SkychatServiceState, arrivalCount i32, tickTimeMilliseconds i64) {
+	for arrivalIndex := 0; arrivalIndex < arrivalCount; arrivalIndex++ {
+		var socketHandle i32
+		var triggerCode i32
+		var arrivalIdentifier i32
+		var triggerDetail i32
+		socketHandle, triggerCode, arrivalIdentifier, triggerDetail = net.ReadyNext()
+		if socketHandle == serviceState.skychatServiceListenerHandle && triggerCode == net.TriggerAccepted {
+			cxosskychatlink.SkychatLinkSocketCloseFon(&serviceState.skychatServiceSocketState)
+			serviceState.skychatServiceSocketState.skychatLinkSocketHandle = triggerDetail
+			serviceState.skychatServiceShownConnectionCode = -1
+			var frame cxosskychatlink.SkychatLinkFrame
+			frame.skychatLinkFrameCode = cxosskychatlink.SkychatLinkFrameCodeOwnPublicKey
+			frame.skychatLinkFramePublicKeyText = serviceState.skychatServiceOwnPublicKeyText
+			cxosskychatlink.SkychatLinkFrameSendFon(&serviceState.skychatServiceSocketState, frame)
+		} else if socketHandle == serviceState.linkState.linkSocketHandle {
+			if triggerCode == net.TriggerData {
+				dmsglink.LinkArrivalReadFon(&serviceState.linkState, arrivalIdentifier)
+				serviceState.linkState.linkArrivalTimeMilliseconds = tickTimeMilliseconds
+			} else if triggerCode == net.TriggerClosed || triggerCode == net.TriggerError {
+				SkychatNetworkLinkCloseFon(serviceState, tickTimeMilliseconds)
+			}
+		} else if socketHandle == serviceState.skychatServiceSocketState.skychatLinkSocketHandle {
+			if triggerCode == net.TriggerData {
+				cxosskychatlink.SkychatLinkArrivalReadFon(&serviceState.skychatServiceSocketState, arrivalIdentifier)
+			} else if triggerCode == net.TriggerClosed || triggerCode == net.TriggerError {
+				cxosskychatlink.SkychatLinkSocketCloseFon(&serviceState.skychatServiceSocketState)
+			}
+		}
+	}
+}

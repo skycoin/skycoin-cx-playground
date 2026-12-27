@@ -1,0 +1,7 @@
+package cxosskychat
+
+// The fields of the window that take the keys.
+const (
+	SkychatFieldCodePeerPublicKey = iota
+	SkychatFieldCodeMessage
+)

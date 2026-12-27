@@ -1,0 +1,12 @@
+package cxosskychatlink
+
+import "sys/net"
+
+func SkychatLinkSocketCloseFon(socketState *SkychatLinkSocketState) {
+	if socketState.skychatLinkSocketHandle != 0 {
+		var closed bool = net.Close(socketState.skychatLinkSocketHandle)
+	}
+	socketState.skychatLinkSocketHandle = 0
+	socketState.skychatLinkArrivedBytes = []ui8{}
+	socketState.skychatLinkUnsentBytes = []ui8{}
+}

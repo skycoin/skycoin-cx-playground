@@ -36,6 +36,8 @@ frame rate 60 per second, work 10 tenths of a millisecond
 frame rate 60 per second, work 10 tenths of a millisecond
 trace caught
 focus vault
+open skychat
+focus skychat
 state after tick 1281
 boot screen no
 clock 01:47:01 UTC, BevelDesk 01:47, 60 frames per second
@@ -51,6 +53,7 @@ window beveldesk open yes at 110 44
 window sketch open yes at 230 96
 window pulse open yes at 590 52
 window vault open yes at 230 110
+window skychat open yes at 160 56
 term 3 DEEPLINE term. type help for the commands.
 term 0 
 term 1 cx@deepline:~$ write note.txt Typed in a replay.
@@ -76,6 +79,7 @@ jotter Welcome to BevelDesk.
 jotter Type here, Enter starts
 jotter a new line.
 jotter Hello from a replay
+skychat Starting the chat program. peer a input , 0 messages
 sketch color 2, saved ~/sketch.txt
 0000000000000000000000000000000000
 0000000000000000000000000000000000

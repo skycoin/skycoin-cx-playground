@@ -1,4 +1,4 @@
 package cxosdesktop
 
 // The label of the icon of each app, by its app index.
-var DesktopIconLabelTexts []str = []str{"TERM", "VAULT", "PULSE", "TRACE", "BEVELDESK", "ABOUT"}
+var DesktopIconLabelTexts []str = []str{"TERM", "VAULT", "PULSE", "TRACE", "BEVELDESK", "ABOUT", "SKYCHAT"}

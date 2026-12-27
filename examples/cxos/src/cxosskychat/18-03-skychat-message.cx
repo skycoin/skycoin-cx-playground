@@ -1,0 +1,10 @@
+package cxosskychat
+
+// SkychatMessage is one line of the talk. skychatMessageStatusCode is a
+// SkychatMessageStatusCode of cxosskychatlink.
+type SkychatMessage struct {
+	skychatMessagePeerPublicKeyText str
+	skychatMessageText str
+	skychatMessageStatusCode i32
+	skychatMessageErrorCode i32
+}

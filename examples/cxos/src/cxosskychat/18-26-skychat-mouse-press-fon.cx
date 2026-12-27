@@ -1,0 +1,15 @@
+package cxosskychat
+
+import "cxoswindow"
+
+func SkychatMousePressFon(skychatState *SkychatState, windowState *cxoswindow.WindowState, contentX i32, contentY i32) {
+	var windowY i32 = contentY + cxoswindow.WindowTitleBarHeight
+	if contentX >= SkychatCopyButtonLeft && contentX < SkychatCopyButtonLeft + SkychatCopyButtonWidth && windowY >= SkychatOwnPublicKeyTop && windowY < SkychatOwnPublicKeyTop + SkychatCopyButtonHeight {
+		SkychatOwnPublicKeyCopyFon(skychatState)
+	} else if windowY >= SkychatPeerFieldTop && windowY < SkychatPeerFieldTop + SkychatPeerFieldHeight {
+		skychatState.skychatFocusedFieldCode = SkychatFieldCodePeerPublicKey
+	} else if windowY >= SkychatMessageListTop {
+		skychatState.skychatFocusedFieldCode = SkychatFieldCodeMessage
+	}
+	cxoswindow.WindowAppRedrawRequestFon(windowState, cxoswindow.AppIndexSkychat)
+}

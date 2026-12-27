@@ -1,0 +1,27 @@
+package cxosskychat
+
+import "cxosskychatlink"
+
+// SkychatMessageStatusTextFof says in words what became of a sent message. The
+// error codes are those of pkg/dmsg/dmsg/errors.go in skywire.
+func SkychatMessageStatusTextFof(message SkychatMessage) (statusText str) {
+	if message.skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeWaiting {
+		statusText = "sending"
+	} else if message.skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeSent {
+		statusText = "sent, no receipt yet"
+	} else if message.skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeReceived {
+		statusText = "received"
+	} else if message.skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeRead {
+		statusText = "read"
+	} else if message.skychatMessageStatusCode == cxosskychatlink.SkychatMessageStatusCodeUnconfirmed {
+		statusText = "sent, but the peer did not confirm it"
+	} else if message.skychatMessageErrorCode == 306 {
+		statusText = "not sent: the peer is online but runs no Skychat"
+	} else if message.skychatMessageErrorCode == 307 || message.skychatMessageErrorCode == 100 {
+		statusText = "not sent: nobody with this key is online"
+	} else if message.skychatMessageErrorCode != 0 {
+		statusText = sprintf("not sent: the network answered with error %d", message.skychatMessageErrorCode)
+	} else {
+		statusText = "not sent: the peer could not be reached, check the key"
+	}
+}

@@ -9,6 +9,7 @@ import "cxostrace"
 import "cxosjotter"
 import "cxossketch"
 import "cxosbeveldesk"
+import "cxosskychat"
 import "cxosdesktop"
 import "cxosbootscreen"
 
@@ -34,4 +35,5 @@ type CxosState struct {
 	bevelDeskState cxosbeveldesk.BevelDeskState
 	jotterState cxosjotter.JotterState
 	sketchState cxossketch.SketchState
+	skychatState cxosskychat.SkychatState
 }

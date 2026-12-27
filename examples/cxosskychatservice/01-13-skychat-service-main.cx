@@ -1,0 +1,57 @@
+// The chat process of CX OS. It is a cx process of its own in a Worker, so the
+// page does not stand still while it computes a handshake.
+//
+//	cx --enable=cipher,net,clock,file FILES ++DISCOVERY-PUBLIC-KEY
+//
+// It runs in the home folder. dist/js/skychat-service.js starts it, and the
+// package cxosskychat is its window.
+package main
+
+import "cxosskychatlink"
+import "cxostext"
+import "disc"
+import "dmsg"
+import "dmsglink"
+import "dmsgregistration"
+import "skychatdirect"
+import "sys/net"
+import "sys/os"
+import "sys/time"
+
+func main() {
+	var serviceState SkychatServiceState
+	var argumentBytes [256]ui8
+	var argumentSize i32 = os.ArgRead(0, argumentBytes)
+	var discoveryPublicKeyText []ui8
+	for byteIndex := 0; byteIndex < argumentSize; byteIndex++ {
+		discoveryPublicKeyText = append(discoveryPublicKeyText, argumentBytes[byteIndex])
+	}
+	var discoveryKeyDecoded bool
+	serviceState.registrationState.registrationDiscoveryPublicKey, discoveryKeyDecoded = disc.PubKeyOfHex(discoveryPublicKeyText)
+	var discoveryKeyChecked bool = assert(discoveryKeyDecoded, true, "the first argument is the public key of the discovery")
+	SkychatServerListReadFon(&serviceState.skychatServerList, cxostext.FilePath{filePathText: "dmsg-servers.txt"})
+	var serverListChecked bool = assert(serviceState.skychatServerList.skychatServerCount > 0, true, "dmsg-servers.txt names a server")
+	SkychatIdentityLoadFon(&serviceState)
+	// Any server will do. The clock spreads the users over them.
+	serviceState.skychatServerList.skychatServerIndex = i64.i32(time.UnixMilli() % i32.i64(serviceState.skychatServerList.skychatServerCount))
+	SkychatServerUseFon(&serviceState)
+	dmsg.StreamListen(skychatdirect.SkychatPort)
+	serviceState.skychatServiceListenerHandle = net.TCPListen("127.0.0.1", cxosskychatlink.SkychatLinkPort)
+	for true {
+		var arrivalCount i32 = net.Update(50)
+		var tickTimeMilliseconds i64 = net.Clock()
+		var tickTimeUnixNanoseconds i64 = time.UnixNano()
+		SkychatArrivalsReceiveFon(&serviceState, arrivalCount, tickTimeMilliseconds)
+		SkychatWindowRequestsRunFon(&serviceState, tickTimeUnixNanoseconds)
+		if serviceState.skychatServiceKeyFileConnectionCode == cxosskychatlink.SkychatConnectionCodeStarting {
+			SkychatNetworkLinkUpdateFon(&serviceState, tickTimeMilliseconds)
+		}
+		if serviceState.linkState.linkStatusCode == dmsglink.LinkStatusEstablished {
+			dmsgregistration.RegistrationSystemUpdateFon(&serviceState.registrationState, serviceState.linkState.linkEstablishedCount, tickTimeUnixNanoseconds, tickTimeMilliseconds)
+			skychatdirect.SkychatDirectSystemUpdateFon(&serviceState.skychatDirectState, serviceState.linkState.linkEstablishedCount, tickTimeUnixNanoseconds, tickTimeMilliseconds)
+		}
+		SkychatChangesShowFon(&serviceState)
+		dmsglink.LinkSystemSendFon(&serviceState.linkState)
+		cxosskychatlink.SkychatLinkSocketFlushFon(&serviceState.skychatServiceSocketState)
+	}
+}

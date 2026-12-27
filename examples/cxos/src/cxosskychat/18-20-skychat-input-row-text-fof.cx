@@ -1,0 +1,14 @@
+package cxosskychat
+
+import "cxoswindow"
+import "sys/string"
+
+// SkychatInputRowTextFof is the end of the message text that fits the field.
+func SkychatInputRowTextFof(skychatState *SkychatState, windowDef *cxoswindow.WindowDef) (inputRowText str) {
+	var columnCount i32 = (windowDef.windowWidth - 2 * SkychatContentLeft) / 12 - 2
+	var inputLength i32 = string.ByteLength(skychatState.skychatInputText)
+	inputRowText = skychatState.skychatInputText
+	if inputLength > columnCount {
+		inputRowText = string.SubstringByByteRange(inputRowText, inputLength - columnCount, inputLength)
+	}
+}

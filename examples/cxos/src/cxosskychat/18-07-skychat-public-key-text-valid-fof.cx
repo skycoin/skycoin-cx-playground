@@ -1,0 +1,19 @@
+package cxosskychat
+
+import "cxosskychatlink"
+import "sys/string"
+
+// SkychatPublicKeyTextValidFof checks the form of a key. Whether it is a point
+// of the curve is left to the chat process, it takes a computation.
+func SkychatPublicKeyTextValidFof(publicKeyText str) (valid bool) {
+	var digitBytes []ui8 = string.BytesOfString(publicKeyText)
+	if len(digitBytes) != cxosskychatlink.SkychatPublicKeyTextSize {
+		return
+	}
+	for digitIndex := 0; digitIndex < len(digitBytes); digitIndex++ {
+		if !SkychatPublicKeyDigitFof(ui8.i32(digitBytes[digitIndex])) {
+			return
+		}
+	}
+	valid = digitBytes[0] == 48UB && (digitBytes[1] == 50UB || digitBytes[1] == 51UB)
+}

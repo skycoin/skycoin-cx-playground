@@ -1,0 +1,34 @@
+package cxosskychatlink
+
+import "sys/string"
+
+// SkychatLinkFrameFirstFof returns the first whole frame of streamBytes and its
+// size, 0 while it is incomplete and -1 when the bytes are no frame.
+func SkychatLinkFrameFirstFof(streamBytes []ui8) (frame SkychatLinkFrame, frameSize i32) {
+	if len(streamBytes) < SkychatLinkFrameHeadSize {
+		return
+	}
+	var wholeSize i32 = SkychatLinkFrameHeadSize + SkychatLinkNumberFof(streamBytes, 0)
+	if wholeSize < SkychatLinkFrameTextStart || wholeSize > SkychatLinkFrameSizeMax {
+		frameSize = -1
+		return
+	}
+	if len(streamBytes) < wholeSize {
+		return
+	}
+	frame.skychatLinkFrameCode = SkychatLinkNumberFof(streamBytes, 4)
+	frame.skychatLinkFrameStatusCode = SkychatLinkNumberFof(streamBytes, 8)
+	frame.skychatLinkFrameMessageNumber = SkychatLinkNumberFof(streamBytes, 12)
+	frame.skychatLinkFrameErrorCode = SkychatLinkNumberFof(streamBytes, 16)
+	var publicKeyTextBytes []ui8
+	for byteIndex := 20; byteIndex < SkychatLinkFrameTextStart; byteIndex++ {
+		publicKeyTextBytes = append(publicKeyTextBytes, streamBytes[byteIndex])
+	}
+	frame.skychatLinkFramePublicKeyText = string.TrimSurroundingWhitespace(string.StringOfBytes(publicKeyTextBytes))
+	var textBytes []ui8
+	for byteIndex := SkychatLinkFrameTextStart; byteIndex < wholeSize; byteIndex++ {
+		textBytes = append(textBytes, streamBytes[byteIndex])
+	}
+	frame.skychatLinkFrameText = string.StringOfBytes(textBytes)
+	frameSize = wholeSize
+}

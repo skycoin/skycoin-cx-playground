@@ -1,0 +1,13 @@
+package cxosskychat
+
+import "cxostext"
+import "sys/string"
+
+// SkychatOwnPublicKeyCopyFon asks the page to copy the key. The canvas has no
+// clipboard of its own, dist/js/clipboard.js reads the line.
+func SkychatOwnPublicKeyCopyFon(skychatState *SkychatState) {
+	if !string.EqualityByByteValue(skychatState.skychatOwnPublicKeyText, "") {
+		cxostext.PageLogLinePrintFon(sprintf("clipboard %s", skychatState.skychatOwnPublicKeyText))
+		SkychatNoticeSetFon(skychatState, "Your key is copied. Send it to your peer.", false)
+	}
+}

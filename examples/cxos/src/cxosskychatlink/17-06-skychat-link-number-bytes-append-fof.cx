@@ -1,0 +1,8 @@
+package cxosskychatlink
+
+func SkychatLinkNumberBytesAppendFof(bytes []ui8, number i32) (longerBytes []ui8) {
+	longerBytes = append(bytes, i32.ui8(number / 16777216))
+	longerBytes = append(longerBytes, i32.ui8(number / 65536 % 256))
+	longerBytes = append(longerBytes, i32.ui8(number / 256 % 256))
+	longerBytes = append(longerBytes, i32.ui8(number % 256))
+}

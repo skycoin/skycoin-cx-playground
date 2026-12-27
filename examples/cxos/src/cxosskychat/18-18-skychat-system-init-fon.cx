@@ -1,0 +1,5 @@
+package cxosskychat
+
+func SkychatSystemInitFon(skychatState *SkychatState) {
+	skychatState.skychatFocusedFieldCode = SkychatFieldCodePeerPublicKey
+}

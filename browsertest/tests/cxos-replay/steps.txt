@@ -1,6 +1,7 @@
 # DEEPLINE runs the recorded events of home/replay.txt with a fixed time for each
 # tick, and prints the state at the end. It draws nothing, so this test runs
-# without a graphics card. The two runs have a home folder each. The names of the
+# without a graphics card. SKYCHAT opens but must not dial, a failed dial would print
+# "skychat process ended". The two runs have a home folder each. The names of the
 # main files start with a 1, and cx gets them in a folder without src: given a
 # folder with src in it, cx starts some tables with zeros.
 open /
@@ -9,7 +10,7 @@ files ../../../examples/cxos/src /home/cx/cx/src
 files-flat ../../../examples/cxos/1 /home/cx/deepline
 files home /home/cx/one
 files home /home/cx/two
-spawn one /home/cx/one cx --file-system=os --enable=file,clock,graphics /home/cx/deepline ++1024 ++768 ++replay ++replay.txt
-spawn two /home/cx/two cx --file-system=os --enable=file,clock,graphics /home/cx/deepline ++1024 ++768 ++replay ++replay.txt
-spawn broken /home/cx/two cx --file-system=os --enable=file,clock,graphics /home/cx/deepline ++1024 ++768 ++replay ++readme.txt
+spawn one /home/cx/one cx --file-system=os --enable=file,clock,graphics,net /home/cx/deepline ++1024 ++768 ++replay ++replay.txt
+spawn two /home/cx/two cx --file-system=os --enable=file,clock,graphics,net /home/cx/deepline ++1024 ++768 ++replay ++replay.txt
+spawn broken /home/cx/two cx --file-system=os --enable=file,clock,graphics,net /home/cx/deepline ++1024 ++768 ++replay ++readme.txt
 pull /home/cx/one one

@@ -3,9 +3,13 @@
 build: ## Build the playground server into ./bin
 	go build -o ./bin/cxplayground .
 
+# The dmsg and Skychat packages for the chat program of CX OS.
+SKYWIRE_CX_COMMIT = 28ec2000a31ba3c578b416f138a8a92b37e4ea66
+SKYWIRE_CX_DIR = $$(cd web && GOPRIVATE=github.com/skycoin/skywire-cx go mod download -json github.com/skycoin/skywire-cx@$(SKYWIRE_CX_COMMIT) | sed -n 's/.*"Dir": "\(.*\)",/\1/p')
+
 site: ## Build the in-browser playground into ./_site
 	rm -rf ./_site
-	cd web && go run ./cmd/site .. ../_site
+	skywirecx="$(SKYWIRE_CX_DIR)" && cd web && go run ./cmd/site .. ../_site "$$skywirecx"
 	cd web && GOOS=js GOARCH=wasm go build -tags cxfx -o ../_site/cx.wasm ./cmd/cx
 	cd web && GOOS=js GOARCH=wasm go build -o ../_site/cxcorefile.wasm ./cmd/cxcorefile
 	cd web && GOOS=js GOARCH=wasm go build -o ../_site/cx-core.wasm github.com/skycoin/skycoin-cx/t6-cx-command-core

@@ -11,6 +11,7 @@ const log = $("log");
 proc.registerURL("/bin/cx", "cx.wasm");
 jsfs.mkdirp("/home/cx");
 dmsgBridge.serversServe(dmsgBridge.serversPublic);
+skychatService.serve();
 const env = {PATH: "/bin", HOME: "/home/cx", USER: "cx", CXPATH: "/home/cx/deepline"};
 
 // The canvas is the size of the page, kept within what the program draws
@@ -82,10 +83,12 @@ async function boot() {
     canvas.style.width = width + "px";
     canvas.style.height = height + "px";
     globalThis.cxfxCanvas = canvas;
+    clipboard.pasteServe(canvas);
     const dec = new TextDecoder();
     const sink = (b) => {
         const text = dec.decode(b, {stream: true});
         log.textContent += text;
+        clipboard.outputRead(text);
         if (!loader.hidden && log.textContent.includes("boot ")) {
             loader.hidden = true;
         }

@@ -1,0 +1,33 @@
+package main
+
+import "dmsg"
+import "dmsglink"
+import "sys/net"
+
+// SkychatConnectMillisecondsMax is the wait for the answer of a dmsg server.
+const SkychatConnectMillisecondsMax i64 = 15000L
+
+// SkychatNetworkLinkUpdateFon dials the dmsg server and ends a silent link. It
+// does what LinkSystemUpdateFon of dmsglink does, which would take the arrivals
+// of the window too, as a program has one net.Update.
+func SkychatNetworkLinkUpdateFon(serviceState *SkychatServiceState, tickTimeMilliseconds i64) {
+	var linkState *dmsglink.LinkState = &serviceState.linkState
+	if linkState.linkStatusCode == dmsglink.LinkStatusClosed {
+		if tickTimeMilliseconds >= linkState.linkDialTimeMilliseconds {
+			dmsg.SessionClientStart(linkState.linkLocalSecretKey, linkState.linkServerPublicKey)
+			linkState.linkSocketHandle = net.TCPDial(linkState.linkServerHost, linkState.linkServerPort)
+			linkState.linkStatusCode = dmsglink.LinkStatusConnecting
+			linkState.linkArrivalTimeMilliseconds = tickTimeMilliseconds
+		}
+		return
+	}
+	var silenceMilliseconds i64 = tickTimeMilliseconds - linkState.linkArrivalTimeMilliseconds
+	if dmsg.SessionFailed() || silenceMilliseconds > dmsglink.LinkSilenceMillisecondsMax || (linkState.linkStatusCode == dmsglink.LinkStatusConnecting && silenceMilliseconds > SkychatConnectMillisecondsMax) {
+		SkychatNetworkLinkCloseFon(serviceState, tickTimeMilliseconds)
+		return
+	}
+	if linkState.linkStatusCode == dmsglink.LinkStatusConnecting && dmsg.SessionEstablished() {
+		linkState.linkStatusCode = dmsglink.LinkStatusEstablished
+		linkState.linkEstablishedCount++
+	}
+}

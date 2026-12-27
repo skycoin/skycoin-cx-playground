@@ -1,0 +1,10 @@
+package cxosskychat
+
+// SkychatMessageAddFon takes the place of the oldest message when the list is
+// full.
+func SkychatMessageAddFon(skychatState *SkychatState, message SkychatMessage) (messageNumber i32) {
+	messageNumber = skychatState.skychatMessageCount
+	skychatState.skychatMessages[messageNumber % len(skychatState.skychatMessages)] = message
+	skychatState.skychatMessageCount++
+	skychatState.skychatScrolledRowCount = 0
+}

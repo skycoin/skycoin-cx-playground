@@ -8,6 +8,7 @@ import "cxostrace"
 import "cxosjotter"
 import "cxossketch"
 import "cxosbeveldesk"
+import "cxosskychat"
 import "cxosdesktop"
 import "cxosbootscreen"
 
@@ -26,4 +27,5 @@ func CxosSystemsInitFon(cxosState *CxosState, screenWidth i32, screenHeight i32)
 	cxosbeveldesk.BevelDeskSystemInitFon(renderState, &cxosState.bevelDeskState, &cxosState.windowState)
 	cxosjotter.JotterSystemInitFon(&cxosState.jotterState)
 	cxossketch.SketchSystemInitFon(&cxosState.sketchState)
+	cxosskychat.SkychatSystemInitFon(&cxosState.skychatState)
 }

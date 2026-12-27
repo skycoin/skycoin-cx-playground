@@ -1,0 +1,38 @@
+package cxosskychat
+
+import "cxostext"
+import "cxosskychatlink"
+import "sys/string"
+
+// SkychatFrameReceiveFon takes in what the chat process says.
+func SkychatFrameReceiveFon(skychatState *SkychatState, frame cxosskychatlink.SkychatLinkFrame) {
+	if frame.skychatLinkFrameCode == cxosskychatlink.SkychatLinkFrameCodeOwnPublicKey {
+		skychatState.skychatOwnPublicKeyText = frame.skychatLinkFramePublicKeyText
+		cxostext.PageLogLinePrintFon(sprintf("skychat key %s", frame.skychatLinkFramePublicKeyText))
+	} else if frame.skychatLinkFrameCode == cxosskychatlink.SkychatLinkFrameCodeConnection {
+		skychatState.skychatConnectionCode = frame.skychatLinkFrameStatusCode
+		cxostext.PageLogLinePrintFon(sprintf("skychat connection %d", frame.skychatLinkFrameStatusCode))
+	} else if frame.skychatLinkFrameCode == cxosskychatlink.SkychatLinkFrameCodeMessageArrived {
+		var message SkychatMessage
+		message.skychatMessagePeerPublicKeyText = frame.skychatLinkFramePublicKeyText
+		message.skychatMessageText = SkychatPrintableTextFof(frame.skychatLinkFrameText)
+		message.skychatMessageStatusCode = cxosskychatlink.SkychatMessageStatusCodeArrived
+		var messageNumber i32 = SkychatMessageAddFon(skychatState, message)
+		if string.EqualityByByteValue(skychatState.skychatPeerPublicKeyText, "") {
+			skychatState.skychatPeerPublicKeyText = frame.skychatLinkFramePublicKeyText
+			SkychatNoticeSetFon(skychatState, "A message came from a new peer.", false)
+		} else if !string.EqualityByByteValue(skychatState.skychatPeerPublicKeyText, frame.skychatLinkFramePublicKeyText) {
+			SkychatNoticeSetFon(skychatState, "Message from another peer. LEFT, then UP.", false)
+		}
+		cxostext.PageLogLinePrintFon(sprintf("skychat message %d arrived, %d bytes", messageNumber, string.ByteLength(frame.skychatLinkFrameText)))
+	} else if frame.skychatLinkFrameCode == cxosskychatlink.SkychatLinkFrameCodeMessageStatus {
+		var messageNumber i32 = frame.skychatLinkFrameMessageNumber
+		// An older message has left the list.
+		if messageNumber >= 0 && messageNumber < skychatState.skychatMessageCount && skychatState.skychatMessageCount - messageNumber <= len(skychatState.skychatMessages) {
+			var messageIndex i32 = messageNumber % len(skychatState.skychatMessages)
+			skychatState.skychatMessages[messageIndex].skychatMessageStatusCode = frame.skychatLinkFrameStatusCode
+			skychatState.skychatMessages[messageIndex].skychatMessageErrorCode = frame.skychatLinkFrameErrorCode
+			cxostext.PageLogLinePrintFon(sprintf("skychat message %d %s", messageNumber, SkychatMessageStatusTextFof(skychatState.skychatMessages[messageIndex])))
+		}
+	}
+}

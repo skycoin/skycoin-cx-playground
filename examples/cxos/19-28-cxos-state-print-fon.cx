@@ -5,6 +5,7 @@ import "cxoswindow"
 import "cxosvault"
 import "cxossketch"
 import "cxostrace"
+import "cxosskychat"
 
 // CxosStatePrintFon prints the state that the user can see, as text.
 func CxosStatePrintFon(cxosState *CxosState) {
@@ -33,5 +34,6 @@ func CxosStatePrintFon(cxosState *CxosState) {
 	for lineIndex := 0; lineIndex < len(cxosState.jotterState.jotterLines); lineIndex++ {
 		printf("jotter %s\n", cxosState.jotterState.jotterLines[lineIndex].textLineText)
 	}
+	printf("skychat %s peer %s input %s, %d messages\n", cxosskychat.SkychatConnectionTextFof(&cxosState.skychatState), cxosState.skychatState.skychatPeerPublicKeyText, cxosState.skychatState.skychatInputText, cxosState.skychatState.skychatMessageCount)
 	printf("sketch color %d, %s\n%s", cxosState.sketchState.sketchSelectedPaletteIndex, cxosState.sketchState.sketchStatusText, cxossketch.SketchPictureTextFof(&cxosState.sketchState))
 }

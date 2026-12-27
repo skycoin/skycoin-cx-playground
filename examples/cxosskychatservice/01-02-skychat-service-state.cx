@@ -1,0 +1,25 @@
+package main
+
+import "cxosskychatlink"
+import "dmsglink"
+import "dmsgregistration"
+import "skychatdirect"
+
+// SkychatServiceState is all state of the chat process, one struct per system.
+type SkychatServiceState struct {
+	linkState dmsglink.LinkState
+	registrationState dmsgregistration.RegistrationState
+	skychatDirectState skychatdirect.SkychatDirectState
+	skychatServerList SkychatServerList
+	skychatServiceListenerHandle i32
+	skychatServiceSocketState cxosskychatlink.SkychatLinkSocketState
+	skychatServiceOwnPublicKeyText str
+	// The keys file is damaged or could not be written, or Starting.
+	skychatServiceKeyFileConnectionCode i32
+	// What the window knows already.
+	skychatServiceShownConnectionCode i32
+	skychatServiceShownMessageCount i32
+	skychatServiceShownStatusCodes [256]i32
+	// The number the window gave a message, by the place of the message.
+	skychatServiceWindowMessageNumbers [256]i32
+}

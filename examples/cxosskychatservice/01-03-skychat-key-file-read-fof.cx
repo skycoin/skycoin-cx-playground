@@ -1,0 +1,38 @@
+package main
+
+import "cxostext"
+import "sys/os"
+import "sys/string"
+
+// SkychatKeyFileReadFof returns the secret key in a file of 64 hexadecimal
+// digits. fileFound without keyValid means that the file is damaged.
+func SkychatKeyFileReadFof(keyFilePath cxostext.FilePath) (secretKey []ui8, fileFound bool, keyValid bool) {
+	var fileHandle i32 = os.Open(keyFilePath.filePathText)
+	if fileHandle < 0 {
+		return
+	}
+	fileFound = true
+	var fileClosed bool = os.Close(fileHandle)
+	var readResult cxostext.FileResult = cxostext.FileReadFof(keyFilePath)
+	var digitBytes []ui8 = string.BytesOfString(string.TrimSurroundingWhitespace(readResult.fileText))
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone || len(digitBytes) != 64 {
+		return
+	}
+	for digitIndex := 0; digitIndex < 64; digitIndex++ {
+		var digitByte ui8 = digitBytes[digitIndex]
+		var digitValue ui8
+		if digitByte >= 48UB && digitByte <= 57UB {
+			digitValue = digitByte - 48UB
+		} else if digitByte >= 97UB && digitByte <= 102UB {
+			digitValue = digitByte - 87UB
+		} else {
+			return
+		}
+		if digitIndex % 2 == 0 {
+			secretKey = append(secretKey, digitValue * 16UB)
+		} else {
+			secretKey[digitIndex / 2] = secretKey[digitIndex / 2] + digitValue
+		}
+	}
+	keyValid = true
+}
