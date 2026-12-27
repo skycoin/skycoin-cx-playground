@@ -17,8 +17,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      # The runner has no GPU, so the opengl and webgl tests, which draw with
-      # WebGL, run only locally.
+      # The runner has no GPU, so the opengl, webgl, games and cxos tests, which
+      # draw with WebGL, run only locally. DEEPLINE does not start there.
       - run: make browser-test BROWSERTEST_FLAGS="-browser $(command -v google-chrome) -run 'cx-*,ui-*,forth-*,microagent-*,codingbench-*,workstation-*'"
       - if: failure()
         uses: actions/upload-artifact@v4
