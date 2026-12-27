@@ -5,6 +5,13 @@
 open /desk.html
 wait-eval window.cxdeskReady === true
 screenshot desk
+# The + of the terminal window opens a second shell in the window, and its x
+# closes that one.
+eval document.querySelector(`[title="new terminal"]`).click()
+wait-eval [...document.querySelectorAll("span")].filter((s) => s.textContent === "×").length === 3
+screenshot new-tab
+eval [...document.querySelectorAll("span")].filter((s) => s.textContent === "×")[2].click()
+wait-eval [...document.querySelectorAll("span")].filter((s) => s.textContent === "×").length === 2
 shell project /home/user/demo cx project
 shell project-files /home/user/demo cx project/main.cx project/greeting/hello.cx project/greeting/count.cx
 shell pipe /home/user/demo seq 3 | cx echo.cx

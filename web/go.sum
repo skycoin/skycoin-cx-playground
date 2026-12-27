@@ -2,8 +2,8 @@ github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992 h1:pZAOYtc0bq6O2b
 github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992/go.mod h1:NSftFi+9304TBnW2Le6Vd3q19YrVL3CbErMOMDmPxmU=
 github.com/0magnet/bottle v0.0.1-0.20261128194400-933074d2002b h1:SafvZwqmc60/QoAgyMy8UIc8opEp2reGv8tenbxKsXw=
 github.com/0magnet/bottle v0.0.1-0.20261128194400-933074d2002b/go.mod h1:02z8sWzqF3QH4SjMxnx5bnysFUqsw9CdUTtIj+CIxkw=
-github.com/0magnet/desk v0.0.3-0.20261130171522-dcd47363e628 h1:MWJQm/t/ZLhIWrGOOySzKomjgoYGv7UEnFKQD0DOPbY=
-github.com/0magnet/desk v0.0.3-0.20261130171522-dcd47363e628/go.mod h1:79D7AG6U8xqPBB0xgvP2FfuYUzsFp9nKlQ9Zn1V0zMQ=
+github.com/0magnet/desk v0.0.3-0.20261227115428-e4200d723af9 h1:9KQ/3ta4zBBX2qTNKvfyYBxyEmhgDGupCMa3QkVdSL8=
+github.com/0magnet/desk v0.0.3-0.20261227115428-e4200d723af9/go.mod h1:79D7AG6U8xqPBB0xgvP2FfuYUzsFp9nKlQ9Zn1V0zMQ=
 github.com/0magnet/desk/panes v0.0.1-0.20261202211005-06b6a62c963f h1:JHMeJLEp6acphEgNPiTz9ECW0y/fmO5YjwJQ2dSg+Vs=
 github.com/0magnet/desk/panes v0.0.1-0.20261202211005-06b6a62c963f/go.mod h1:FswDkoLkw3LFNSk4FIp7JuNNF6o9fVf1SK1K8A/DMPk=
 github.com/0magnet/netscrape v0.0.1-0.20261202205836-c7163fdaf4cd h1:Q1rqFyP53j8YeIvHTEeTs8vUsCFMB5XEOl9DqSGxUx4=

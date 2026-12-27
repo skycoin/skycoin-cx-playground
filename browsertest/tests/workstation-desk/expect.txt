@@ -13,6 +13,7 @@ same image.stdout example.stdout
 exit client 0
 contains client.stdout Hello from CX
 png desk
+png new-tab
 png browser
 exit zip 0
 contains zip.stdout Hello, CX!
