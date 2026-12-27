@@ -10,7 +10,7 @@ const log = $("log");
 
 proc.registerURL("/bin/cx", "cx.wasm");
 jsfs.mkdirp("/home/cx");
-const env = {PATH: "/bin", HOME: "/home/cx", USER: "cx", CXPATH: "/home/cx/cx"};
+const env = {PATH: "/bin", HOME: "/home/cx", USER: "cx", CXPATH: "/home/cx/deepline"};
 
 // The canvas is the size of the page, kept within what the program draws
 // at a good frame rate.
@@ -22,7 +22,8 @@ async function fetchJSON(url) {
     return r.json();
 }
 
-// filesCopy writes the program to /home/cx/deepline and the files under
+// filesCopy writes the program to /home/cx/deepline, its packages to src/ in
+// there, where cx resolves imports, and the files under
 // home/ of the example to /home/cx.
 async function filesCopy() {
     const [sources, assets] = await Promise.all([
@@ -31,8 +32,13 @@ async function filesCopy() {
     const paths = [];
     await Promise.all(sources.map(async (name) => {
         const text = await (await fetch("examples/cxos/" + name)).text();
-        jsfs.writeFile("/home/cx/deepline/" + name, text);
-        paths.push("/home/cx/deepline/" + name);
+        const target = "/home/cx/deepline/" + name;
+        jsfs.mkdirp(target.split("/").slice(0, -1).join("/"));
+        jsfs.writeFile(target, text);
+        // cx reads the files of a package itself.
+        if (!name.includes("/")) {
+            paths.push(target);
+        }
     }));
     await Promise.all(assets.filter((a) => a.startsWith("home/")).map(async (name) => {
         const bytes = new Uint8Array(await (await fetch("examples/cxos/" + name)).arrayBuffer());

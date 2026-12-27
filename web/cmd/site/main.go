@@ -96,7 +96,7 @@ func build(out string) error {
 }
 
 // exampleFolderCopy copies the folder examples/name to the site, with an
-// index.json of its programs and an assets.json of the other files, the
+// index.json of its CX files and an assets.json of the other files, the
 // textures and fonts the programs load, which the page copies into bottle's
 // filesystem beside the program.
 func exampleFolderCopy(name, out string) error {
@@ -115,9 +115,9 @@ func exampleFolderCopy(name, out string) error {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
-		if strings.HasSuffix(rel, ".cx") && !strings.Contains(rel, "/") {
+		if strings.HasSuffix(rel, ".cx") {
 			names = append(names, rel)
-		} else if !strings.HasSuffix(rel, ".cx") {
+		} else {
 			assets = append(assets, rel)
 		}
 		return nil

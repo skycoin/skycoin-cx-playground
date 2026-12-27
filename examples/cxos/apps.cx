@@ -1,5 +1,6 @@
 package main
 
+import "cxostext"
 import "sys/os"
 import "sys/string"
 
@@ -298,9 +299,9 @@ func termKey(key i32, mods i32) {
 		}
 		return
 	}
-	var c i32 = keyCharacter(key, mods)
+	var c i32 = cxostext.KeyCharacterFof(key, mods)
 	if c > 0 && n < 120 {
-		termInput = sprintf("%s%s", termInput, characterString(c))
+		termInput = sprintf("%s%s", termInput, cxostext.CharacterStringFof(c))
 		windowDirty(AppTerm)
 	}
 }

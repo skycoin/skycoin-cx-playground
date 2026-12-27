@@ -1,5 +1,6 @@
 package main
 
+import "cxostext"
 import "sys/gl"
 import "sys/string"
 import "sys/time"
@@ -417,11 +418,11 @@ func jotterKey(key i32, mods i32) {
 			jotterLines = kept
 		}
 	} else {
-		var c i32 = keyCharacter(key, mods)
+		var c i32 = cxostext.KeyCharacterFof(key, mods)
 		if c <= 0 {
 			return
 		}
-		jotterLines[last] = sprintf("%s%s", line, characterString(c))
+		jotterLines[last] = sprintf("%s%s", line, cxostext.CharacterStringFof(c))
 	}
 	windowDirty(AppJotter)
 }

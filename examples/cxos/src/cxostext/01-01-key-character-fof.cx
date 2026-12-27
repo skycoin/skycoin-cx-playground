@@ -1,0 +1,32 @@
+package cxostext
+
+import "sys/string"
+
+// KeyCharacterFof returns the character a key types with the modifiers, or 0.
+func KeyCharacterFof(key i32, mods i32) (c i32) {
+	var shift bool = mods & 1 == 1
+	if key >= 65 && key <= 90 {
+		c = key + 32
+		if shift {
+			c = key
+		}
+		return
+	}
+	if key == 32 {
+		c = 32
+		return
+	}
+	var plain str = "',-./0123456789;=[\\]`"
+	var shifted str = "\"<_>?)!@#$%^&*(:+{|}~"
+	var keys []i32 = []i32{39, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 59, 61, 91, 92, 93, 96}
+	for i := 0; i < len(keys); i++ {
+		if keys[i] == key {
+			var table []ui8 = string.BytesOfString(plain)
+			if shift {
+				table = string.BytesOfString(shifted)
+			}
+			c = ui8.i32(table[i])
+			return
+		}
+	}
+}
