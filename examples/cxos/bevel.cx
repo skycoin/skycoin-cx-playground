@@ -423,9 +423,9 @@ func jotterContentDrawFon(renderState *RenderState, jotterState *JotterState, ap
 func jotterKeyPressFon(jotterState *JotterState, windowState *WindowState, keyCode i32, modifierKeyBits i32) {
 	var lastLineIndex i32 = len(jotterState.jotterLineTexts) - 1
 	var lineText str = jotterState.jotterLineTexts[lastLineIndex]
-	if keyCode == 257 {
+	if keyCode == cxostext.KeyCodeEnter {
 		jotterState.jotterLineTexts = append(jotterState.jotterLineTexts, "")
-	} else if keyCode == 259 {
+	} else if keyCode == cxostext.KeyCodeBackspace {
 		var lineLength i32 = string.ByteLength(lineText)
 		if lineLength > 0 {
 			jotterState.jotterLineTexts[lastLineIndex] = string.SubstringByByteRange(lineText, 0, lineLength - 1)

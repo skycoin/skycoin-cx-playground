@@ -263,7 +263,7 @@ func termKeyPressFon(cxosState *CxosState, keyCode i32, modifierKeyBits i32) {
 	var windowState *WindowState = &cxosState.windowState
 	var termState *TermState = &cxosState.termState
 	var inputLength i32 = string.ByteLength(termState.termInputText)
-	if keyCode == 257 {
+	if keyCode == cxostext.KeyCodeEnter {
 		var commandLineText str = termState.termInputText
 		termOutputPrintFon(termState, windowState, sprintf("%s%s", termPromptTextFof(termState), commandLineText), TermLineStyleCodeEcho)
 		termState.termInputText = ""
@@ -271,17 +271,17 @@ func termKeyPressFon(cxosState *CxosState, keyCode i32, modifierKeyBits i32) {
 		windowRedrawRequestFon(windowState, AppIndexTerm)
 		return
 	}
-	if keyCode == 259 {
+	if keyCode == cxostext.KeyCodeBackspace {
 		if inputLength > 0 {
 			termState.termInputText = string.SubstringByByteRange(termState.termInputText, 0, inputLength - 1)
 			windowRedrawRequestFon(windowState, AppIndexTerm)
 		}
 		return
 	}
-	if modifierKeyBits & 2 == 2 {
-		if keyCode == 76 {
+	if modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl {
+		if keyCode == cxostext.KeyCodeLetterL {
 			termOutputClearFon(termState, windowState)
-		} else if keyCode == 85 {
+		} else if keyCode == cxostext.KeyCodeLetterU {
 			termState.termInputText = ""
 			windowRedrawRequestFon(windowState, AppIndexTerm)
 		}
@@ -583,13 +583,13 @@ func vaultMousePressFon(vaultState *VaultState, windowState *WindowState, appWin
 }
 
 func vaultKeyPressFon(vaultState *VaultState, windowState *WindowState, keyCode i32) {
-	if keyCode == 265 {
+	if keyCode == cxostext.KeyCodeArrowUp {
 		vaultEntrySelectFon(vaultState, windowState, vaultState.vaultSelectedEntryIndex - 1)
-	} else if keyCode == 264 {
+	} else if keyCode == cxostext.KeyCodeArrowDown {
 		vaultEntrySelectFon(vaultState, windowState, vaultState.vaultSelectedEntryIndex + 1)
-	} else if keyCode == 257 {
+	} else if keyCode == cxostext.KeyCodeEnter {
 		vaultSelectedFolderOpenFon(vaultState, windowState)
-	} else if keyCode == 259 {
+	} else if keyCode == cxostext.KeyCodeBackspace {
 		vaultFolderOpenFon(vaultState, windowState, filePathJoinedFof(vaultState.vaultFolderPathText, ".."))
 	}
 }

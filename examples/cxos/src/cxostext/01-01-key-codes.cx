@@ -1,0 +1,26 @@
+package cxostext
+
+// The key numbers of glfw. A letter, digit or sign has its ASCII number.
+const (
+	KeyCodeSpace = 32
+	KeyCodeLetterA = 65
+	KeyCodeLetterC = 67
+	KeyCodeLetterL = 76
+	KeyCodeLetterU = 85
+	KeyCodeLetterZ = 90
+	KeyCodeGraveAccent = 96
+	KeyCodeEscape = 256
+	KeyCodeEnter = 257
+	KeyCodeTab = 258
+	KeyCodeBackspace = 259
+	KeyCodeArrowRight = 262
+	KeyCodeArrowLeft = 263
+	KeyCodeArrowDown = 264
+	KeyCodeArrowUp = 265
+)
+
+// The bits of the modifier keys of glfw that DEEPLINE reads.
+const (
+	ModifierKeyBitShift = 1
+	ModifierKeyBitControl = 2
+)

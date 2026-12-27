@@ -1,0 +1,32 @@
+package cxostext
+
+import "sys/string"
+
+// KeyCharacterFof returns the character code a key types with the modifiers,
+// or 0.
+func KeyCharacterFof(keyCode i32, modifierKeyBits i32) (characterCode i32) {
+	var shiftPressed bool = modifierKeyBits & ModifierKeyBitShift == ModifierKeyBitShift
+	if keyCode >= KeyCodeLetterA && keyCode <= KeyCodeLetterZ {
+		characterCode = keyCode + 32
+		if shiftPressed {
+			characterCode = keyCode
+		}
+		return
+	}
+	if keyCode == KeyCodeSpace {
+		characterCode = 32
+		return
+	}
+	// The number of a sign key is the number of the character it types.
+	var plainCharacterBytes []ui8 = string.BytesOfString("',-./0123456789;=[\\]`")
+	for characterIndex := 0; characterIndex < len(plainCharacterBytes); characterIndex++ {
+		if ui8.i32(plainCharacterBytes[characterIndex]) == keyCode {
+			characterCode = keyCode
+			if shiftPressed {
+				var shiftedCharacterBytes []ui8 = string.BytesOfString("\"<_>?)!@#$%^&*(:+{|}~")
+				characterCode = ui8.i32(shiftedCharacterBytes[characterIndex])
+			}
+			return
+		}
+	}
+}

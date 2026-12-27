@@ -1,5 +1,6 @@
 package main
 
+import "cxostext"
 import "sys/gl"
 import "sys/string"
 
@@ -376,15 +377,15 @@ func traceMousePressFon(traceState *TraceState, windowState *WindowState, tickTi
 }
 
 func traceKeyPressFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64, keyCode i32) {
-	if keyCode == 257 {
+	if keyCode == cxostext.KeyCodeEnter {
 		if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
 			traceLinkDropFon(traceState, windowState, tickTimeSeconds)
 		} else {
 			traceLinkStartFon(traceState, windowState, tickTimeSeconds)
 		}
-	} else if keyCode == 259 && len(traceState.traceRouteRelayIndexes) > 1 {
+	} else if keyCode == cxostext.KeyCodeBackspace && len(traceState.traceRouteRelayIndexes) > 1 {
 		traceRouteRelayToggleFon(traceState, windowState, traceState.traceRouteRelayIndexes[len(traceState.traceRouteRelayIndexes) - 1])
-	} else if keyCode == 67 {
+	} else if keyCode == cxostext.KeyCodeLetterC {
 		traceRouteClearFon(traceState, windowState)
 	}
 }

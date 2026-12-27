@@ -1,5 +1,6 @@
 package main
 
+import "cxostext"
 import "sys/string"
 
 // The apps, one window each. The window of an app has the index of its app.
@@ -666,45 +667,45 @@ func desktopKeyPressFon(cxosState *CxosState, keyCode i32, modifierKeyBits i32) 
 	var screenState *ScreenState = &cxosState.screenState
 	var windowState *WindowState = &cxosState.windowState
 	var desktopState *DesktopState = &cxosState.desktopState
-	if keyCode == 96 {
+	if keyCode == cxostext.KeyCodeGraveAccent {
 		desktopLaunchMenuToggleFon(desktopState)
 		return
 	}
 	if desktopState.desktopLaunchMenuOpen {
-		if keyCode == 265 {
+		if keyCode == cxostext.KeyCodeArrowUp {
 			desktopState.desktopLaunchMenuHoverEntryIndex = (desktopState.desktopLaunchMenuHoverEntryIndex + len(desktopLaunchMenuEntryTexts) - 1) % len(desktopLaunchMenuEntryTexts)
 			desktopState.desktopLaunchMenuRedrawNeeded = true
-		} else if keyCode == 264 {
+		} else if keyCode == cxostext.KeyCodeArrowDown {
 			desktopState.desktopLaunchMenuHoverEntryIndex = (desktopState.desktopLaunchMenuHoverEntryIndex + 1) % len(desktopLaunchMenuEntryTexts)
 			desktopState.desktopLaunchMenuRedrawNeeded = true
-		} else if keyCode == 257 && desktopState.desktopLaunchMenuHoverEntryIndex >= 0 {
+		} else if keyCode == cxostext.KeyCodeEnter && desktopState.desktopLaunchMenuHoverEntryIndex >= 0 {
 			desktopLaunchMenuEntryChooseFon(cxosState, desktopState.desktopLaunchMenuHoverEntryIndex)
-		} else if keyCode == 256 {
+		} else if keyCode == cxostext.KeyCodeEscape {
 			desktopState.desktopLaunchMenuOpen = false
 		}
 		return
 	}
 	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
-	if keyCode == 258 {
+	if keyCode == cxostext.KeyCodeTab {
 		windowFocusCycleFon(windowState)
 		return
 	}
 	if focusedAppIndex < 0 {
 		return
 	}
-	if keyCode == 256 {
+	if keyCode == cxostext.KeyCodeEscape {
 		windowCloseFon(windowState, focusedAppIndex)
 		return
 	}
-	if modifierKeyBits & 2 == 2 && keyCode >= 262 && keyCode <= 265 {
+	if modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl && keyCode >= cxostext.KeyCodeArrowRight && keyCode <= cxostext.KeyCodeArrowUp {
 		var appWindow Window = windowState.windows[focusedAppIndex]
 		var moveX i32
 		var moveY i32
-		if keyCode == 262 {
+		if keyCode == cxostext.KeyCodeArrowRight {
 			moveX = 16
-		} else if keyCode == 263 {
+		} else if keyCode == cxostext.KeyCodeArrowLeft {
 			moveX = -16
-		} else if keyCode == 264 {
+		} else if keyCode == cxostext.KeyCodeArrowDown {
 			moveY = 16
 		} else {
 			moveY = -16
