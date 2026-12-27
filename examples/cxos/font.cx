@@ -229,8 +229,8 @@ var fontIcons []str = []str{
 
 // atlasBuild draws the glyphs and icons into the pixels of the atlas and
 // uploads them, and keeps the texture coordinate of each glyph.
-func atlasBuild() {
-	global fontGlyphs, fontIcons, atlasTexture, glyphU, glyphV, solidU, solidV
+func atlasBuild(render *RenderState) {
+	global fontGlyphs, fontIcons
 	var pixels []ui32
 	for i := 0; i < AtlasWidth * AtlasHeight; i++ {
 		pixels = append(pixels, 0U)
@@ -240,8 +240,8 @@ func atlasBuild() {
 	for g := 0; g < len(fontGlyphs); g++ {
 		var cellX i32 = (g % 16) * 8
 		var cellY i32 = (g / 16) * 8
-		glyphU = append(glyphU, i32.f32(cellX) / 128.0)
-		glyphV = append(glyphV, i32.f32(cellY) / 80.0)
+		render.glyphU[g] = i32.f32(cellX) / 128.0
+		render.glyphV[g] = i32.f32(cellY) / 80.0
 		var rows []ui8 = string.BytesOfString(fontGlyphs[g])
 		var row i32
 		var column i32
@@ -259,15 +259,15 @@ func atlasBuild() {
 		}
 	}
 	// Glyph 127, the solid cell that flat rectangles sample.
-	glyphU = append(glyphU, 120.0 / 128.0)
-	glyphV = append(glyphV, 40.0 / 80.0)
+	render.glyphU[95] = 120.0 / 128.0
+	render.glyphV[95] = 40.0 / 80.0
 	for y := 40; y < 48; y++ {
 		for x := 120; x < 128; x++ {
 			pixels[y * AtlasWidth + x] = lit
 		}
 	}
-	solidU = 124.0 / 128.0
-	solidV = 44.0 / 80.0
+	render.solidU = 124.0 / 128.0
+	render.solidV = 44.0 / 80.0
 	for line := 0; line < len(fontIcons); line++ {
 		var icon i32 = line / 16
 		var iconX i32 = (icon % 8) * 16
@@ -282,13 +282,12 @@ func atlasBuild() {
 			}
 		}
 	}
-	atlasTexture = textureNew(AtlasWidth, AtlasHeight, pixels, gl.CLAMP_TO_EDGE)
+	render.atlasTexture = textureNew(AtlasWidth, AtlasHeight, pixels, gl.CLAMP_TO_EDGE)
 }
 
 // scanlinesBuild makes the 4 by 4 texture of the scan lines, its last row
 // dark.
-func scanlinesBuild() {
-	global scanlineTexture
+func scanlinesBuild(render *RenderState) {
 	var pixels []ui32
 	for i := 0; i < 16; i++ {
 		if i >= 12 {
@@ -297,5 +296,5 @@ func scanlinesBuild() {
 			pixels = append(pixels, 0U)
 		}
 	}
-	scanlineTexture = textureNew(4, 4, pixels, gl.REPEAT)
+	render.scanlineTexture = textureNew(4, 4, pixels, gl.REPEAT)
 }
