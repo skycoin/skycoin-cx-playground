@@ -1,0 +1,9 @@
+package cxostext
+
+func ClockTwoDigitTextFof(number i32) (digitsText str) {
+	if number < 10 {
+		digitsText = sprintf("0%d", number)
+	} else {
+		digitsText = sprintf("%d", number)
+	}
+}

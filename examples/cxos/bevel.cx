@@ -166,7 +166,7 @@ func bevelDeskBackgroundSurfaceRedrawFon(renderState *RenderState, bevelDeskStat
 	for iconIndex := 0; iconIndex < len(bevelDeskIconLabelTexts); iconIndex++ {
 		var iconTop f32 = 16.0 + i32.f32(iconIndex * 84)
 		bevelDeskIconDrawFon(renderState, iconIndex, 26.0, iconTop)
-		var labelLineTexts []str = textLinesFof(bevelDeskIconLabelTexts[iconIndex])
+		var labelLineTexts []str = cxostext.TextLinesFof(bevelDeskIconLabelTexts[iconIndex])
 		for lineIndex := 0; lineIndex < len(labelLineTexts); lineIndex++ {
 			var labelText str = labelLineTexts[lineIndex]
 			var labelTop f32 = iconTop + 44.0 + i32.f32(lineIndex * 16)
@@ -242,7 +242,7 @@ func bevelDeskContentDrawFon(renderState *RenderState, bevelDeskState *BevelDesk
 	}
 	bevelDeskBeveledBoxDrawFon(renderState, windowWidth - 84.0, taskBarTop + 3.0, 80.0, 23.0, false)
 	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
-	renderTextDrawFon(renderState, string.SubstringByByteRange(clockTimeOfDayTextFof(), 0, 5), windowWidth - 74.0, taskBarTop + 7.0, 2.0)
+	renderTextDrawFon(renderState, string.SubstringByByteRange(cxostext.ClockTimeOfDayTextFof(), 0, 5), windowWidth - 74.0, taskBarTop + 7.0, 2.0)
 	if bevelDeskState.bevelDeskLaunchMenuOpen {
 		var menuHeight f32 = i32.f32(len(bevelDeskLaunchMenuEntryTexts) * BevelDeskLaunchMenuEntryHeight + 8)
 		var menuTop f32 = taskBarTop - menuHeight
@@ -283,7 +283,7 @@ func bevelDeskLaunchMenuEntryChooseFon(windowState *WindowState, entryIndex i32)
 	if appIndex >= 0 {
 		windowCommandAddFon(windowState, WindowCommandCodeOpen, appIndex, 0, 0)
 	} else if appIndex == -2 {
-		pageLogLinePrintFon("bevel log off")
+		cxostext.PageLogLinePrintFon("bevel log off")
 		windowCommandAddFon(windowState, WindowCommandCodeClose, AppIndexBevelDesk, 0, 0)
 	}
 }
@@ -309,7 +309,7 @@ func bevelDeskMousePressFon(bevelDeskState *BevelDeskState, windowState *WindowS
 	if contentY >= contentHeight - BevelDeskTaskBarHeight {
 		if contentX >= 4 && contentX < 4 + BevelDeskLaunchMenuButtonWidth {
 			bevelDeskState.bevelDeskLaunchMenuOpen = true
-			pageLogLinePrintFon("bevel launch menu")
+			cxostext.PageLogLinePrintFon("bevel launch menu")
 			return
 		}
 		var tabLeft i32 = BevelDeskLaunchMenuButtonWidth + 10
@@ -352,7 +352,7 @@ func bevelDeskMousePressFon(bevelDeskState *BevelDeskState, windowState *WindowS
 			windowCommandAddFon(windowState, WindowCommandCodeOpen, AppIndexSketch, 0, 0)
 		} else if iconIndex == 3 {
 			bevelDeskState.bevelDeskBinEmptyNoteShown = true
-			pageLogLinePrintFon("bevel bin")
+			cxostext.PageLogLinePrintFon("bevel bin")
 		}
 	}
 }

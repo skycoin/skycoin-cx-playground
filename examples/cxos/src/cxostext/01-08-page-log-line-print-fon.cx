@@ -1,0 +1,9 @@
+package cxostext
+
+import "sys/string"
+
+// PageLogLinePrintFon prints a line, which the page adds to its element #log.
+// The browser tests read it.
+func PageLogLinePrintFon(lineText str) {
+	string.PrintLine(lineText)
+}

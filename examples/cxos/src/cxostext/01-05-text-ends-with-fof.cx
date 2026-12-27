@@ -1,0 +1,9 @@
+package cxostext
+
+import "sys/string"
+
+func TextEndsWithFof(text str, suffix str) (suffixFound bool) {
+	var textLength i32 = string.ByteLength(text)
+	var suffixLength i32 = string.ByteLength(suffix)
+	suffixFound = textLength >= suffixLength && string.EqualityByByteValue(string.SubstringByByteRange(text, textLength - suffixLength, textLength), suffix)
+}

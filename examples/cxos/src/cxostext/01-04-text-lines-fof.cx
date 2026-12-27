@@ -1,0 +1,17 @@
+package cxostext
+
+import "sys/string"
+
+// TextLinesFof splits text at its new lines.
+func TextLinesFof(text str) (lineTexts []str) {
+	var remainingText str = text
+	var lineEndIndex i32 = string.ByteIndexOfFirstSubstring(remainingText, "\n")
+	for lineEndIndex >= 0 {
+		lineTexts = append(lineTexts, string.SubstringByByteRange(remainingText, 0, lineEndIndex))
+		remainingText = string.SubstringByByteRange(remainingText, lineEndIndex + 1, string.ByteLength(remainingText))
+		lineEndIndex = string.ByteIndexOfFirstSubstring(remainingText, "\n")
+	}
+	if string.ByteLength(remainingText) > 0 {
+		lineTexts = append(lineTexts, remainingText)
+	}
+}

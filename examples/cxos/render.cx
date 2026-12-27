@@ -8,6 +8,7 @@ import "sys/string"
 // Glyph 127 is solid, and every flat rectangle samples its centre, so a
 // whole frame draws from one texture.
 const RenderAtlasWidth = 128
+
 const RenderAtlasHeight = 80
 const RenderAtlasIconTop = 48
 const RenderGlyphWidth = 6

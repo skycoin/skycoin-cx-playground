@@ -105,6 +105,7 @@ var renderGlyphRowTexts []str = []str{
 
 // The icons of DEEPLINE, 16 by 16: # is lit, + is half lit.
 const RenderIconIndexTerm = 0
+
 const RenderIconIndexVault = 1
 const RenderIconIndexPulse = 2
 const RenderIconIndexTrace = 3

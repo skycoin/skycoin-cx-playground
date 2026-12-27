@@ -46,7 +46,7 @@ type Window struct {
 // windowCommandAddFon adds a command for the next windowSystemUpdateFon.
 func windowCommandAddFon(windowState *WindowState, commandCode i32, appIndex i32, commandX i32, commandY i32) {
 	if windowState.windowCommandCount == len(windowState.windowCommands) {
-		pageLogLinePrintFon("window command lost, too many in one update")
+		cxostext.PageLogLinePrintFon("window command lost, too many in one update")
 		return
 	}
 	var windowCommand WindowCommand
@@ -211,20 +211,20 @@ func windowOpenFon(windowState *WindowState, appIndex i32) {
 		windowState.windows[appIndex].windowOpen = true
 		windowState.windows[appIndex].windowOpenCount++
 		windowState.windows[appIndex].windowRedrawNeeded = true
-		pageLogLinePrintFon(sprintf("open %s", windowState.windows[appIndex].windowAppName))
+		cxostext.PageLogLinePrintFon(sprintf("open %s", windowState.windows[appIndex].windowAppName))
 	}
 	windowRaiseFon(windowState, appIndex)
 	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
 		windowRaiseFon(windowState, AppIndexBevelDesk)
 		windowRedrawRequestFon(windowState, appIndex)
 	}
-	pageLogLinePrintFon(sprintf("focus %s", windowState.windows[appIndex].windowAppName))
+	cxostext.PageLogLinePrintFon(sprintf("focus %s", windowState.windows[appIndex].windowAppName))
 }
 
 // windowMoveByFon moves a window by an offset and logs the new position.
 func windowMoveByFon(windowState *WindowState, screenState *ScreenState, appIndex i32, offsetX i32, offsetY i32) {
 	windowMoveFon(windowState, screenState, appIndex, windowState.windows[appIndex].windowPositionX + offsetX, windowState.windows[appIndex].windowPositionY + offsetY)
-	pageLogLinePrintFon(sprintf("move %s %d %d", windowState.windows[appIndex].windowAppName, windowState.windows[appIndex].windowPositionX, windowState.windows[appIndex].windowPositionY))
+	cxostext.PageLogLinePrintFon(sprintf("move %s %d %d", windowState.windows[appIndex].windowAppName, windowState.windows[appIndex].windowPositionX, windowState.windows[appIndex].windowPositionY))
 }
 
 // windowDragMoveFon takes the dragged window to a point of the screen.
@@ -244,7 +244,7 @@ func windowDragMoveFon(windowState *WindowState, screenState *ScreenState, scree
 func windowDragStopFon(windowState *WindowState) {
 	if windowState.windowDragAppIndex >= 0 {
 		var appWindow Window = windowState.windows[windowState.windowDragAppIndex]
-		pageLogLinePrintFon(sprintf("move %s %d %d", appWindow.windowAppName, appWindow.windowPositionX, appWindow.windowPositionY))
+		cxostext.PageLogLinePrintFon(sprintf("move %s %d %d", appWindow.windowAppName, appWindow.windowPositionX, appWindow.windowPositionY))
 		windowState.windowDragAppIndex = -1
 	}
 }
@@ -284,7 +284,7 @@ func windowCloseFon(windowState *WindowState, appIndex i32) {
 	if windowState.windows[appIndex].windowDeskCode == DeskCodeBevelDesk {
 		windowState.windows[AppIndexBevelDesk].windowRedrawNeeded = true
 	}
-	pageLogLinePrintFon(sprintf("close %s", windowState.windows[appIndex].windowAppName))
+	cxostext.PageLogLinePrintFon(sprintf("close %s", windowState.windows[appIndex].windowAppName))
 }
 
 func windowAllCloseFon(windowState *WindowState) {
@@ -334,7 +334,7 @@ func windowFocusCycleFon(windowState *WindowState) {
 		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
 		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == DeskCodeDeepline {
 			windowRaiseFon(windowState, stackAppIndex)
-			pageLogLinePrintFon(sprintf("focus %s", windowState.windows[stackAppIndex].windowAppName))
+			cxostext.PageLogLinePrintFon(sprintf("focus %s", windowState.windows[stackAppIndex].windowAppName))
 			return
 		}
 	}
@@ -578,7 +578,7 @@ func desktopLaunchMenuToggleFon(desktopState *DesktopState) {
 	desktopState.desktopLaunchMenuRedrawNeeded = true
 	desktopState.desktopLaunchMenuHoverEntryIndex = -1
 	if desktopState.desktopLaunchMenuOpen {
-		pageLogLinePrintFon("apps menu open")
+		cxostext.PageLogLinePrintFon("apps menu open")
 	}
 }
 

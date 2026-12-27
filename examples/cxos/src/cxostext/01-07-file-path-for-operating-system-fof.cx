@@ -1,0 +1,10 @@
+package cxostext
+
+import "sys/string"
+
+func FilePathForOperatingSystemFof(homePathText str) (operatingSystemPathText str) {
+	operatingSystemPathText = homePathText
+	if string.ByteLength(homePathText) == 0 {
+		operatingSystemPathText = "."
+	}
+}

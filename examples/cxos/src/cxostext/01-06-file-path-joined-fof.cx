@@ -1,0 +1,27 @@
+package cxostext
+
+import "sys/string"
+
+// FilePathJoinedFof resolves entryName against a folder. "" is the home folder,
+// the root of what the program sees.
+func FilePathJoinedFof(folderPathText str, entryName str) (joinedPathText str) {
+	if string.ByteLength(entryName) == 0 || string.EqualityByByteValue(entryName, ".") {
+		joinedPathText = folderPathText
+	} else if string.EqualityByByteValue(entryName, "~") || string.EqualityByByteValue(entryName, "/") {
+		joinedPathText = ""
+	} else if string.EqualityByByteValue(entryName, "..") {
+		var lastSlashIndex i32 = string.ByteIndexOfLastSubstring(folderPathText, "/")
+		if lastSlashIndex < 0 {
+			joinedPathText = ""
+		} else {
+			joinedPathText = string.SubstringByByteRange(folderPathText, 0, lastSlashIndex)
+		}
+	} else if string.ByteLength(folderPathText) == 0 {
+		joinedPathText = entryName
+	} else {
+		joinedPathText = sprintf("%s/%s", folderPathText, entryName)
+	}
+	if TextEndsWithFof(joinedPathText, "/") {
+		joinedPathText = string.SubstringByByteRange(joinedPathText, 0, string.ByteLength(joinedPathText) - 1)
+	}
+}

@@ -1,5 +1,6 @@
 package main
 
+import "cxostext"
 import "sys/gl"
 import "sys/glfw"
 import "sys/os"
@@ -78,12 +79,6 @@ func commandLineArgumentNumberFof(argumentIndex i32, fallbackNumber i32) (parsed
 	}
 }
 
-// pageLogLinePrintFon prints a line, which the page adds to its element #log.
-// The browser tests read it.
-func pageLogLinePrintFon(lineText str) {
-	string.PrintLine(lineText)
-}
-
 func inputKeyEventReceiveFon(glfwWindowIdentifier i32, keyCode i32, keyScanCode i32, keyActionCode i32, modifierKeyBits i32) {
 	global cxosStateGlobal
 	if keyActionCode == glfw.Release {
@@ -135,32 +130,13 @@ func inputMousePositionEventReceiveFon(glfwWindowIdentifier i32, mouseX f64, mou
 	}
 }
 
-func clockTwoDigitTextFof(number i32) (digitsText str) {
-	if number < 10 {
-		digitsText = sprintf("0%d", number)
-	} else {
-		digitsText = sprintf("%d", number)
-	}
-}
-
-// clockTimeOfDayTextFof returns the time of day in UTC.
-func clockTimeOfDayTextFof() (timeOfDayText str) {
-	var secondsOfDay i32 = i64.i32((time.UnixMilli() / 1000L) % 86400L)
-	timeOfDayText = sprintf("%s:%s:%s UTC", clockTwoDigitTextFof(secondsOfDay / 3600), clockTwoDigitTextFof(secondsOfDay / 60 % 60), clockTwoDigitTextFof(secondsOfDay % 60))
-}
-
-func clockUptimeTextFof(uptimeSeconds f64) (uptimeClockText str) {
-	var uptimeWholeSeconds i32 = f64.i32(uptimeSeconds)
-	uptimeClockText = sprintf("%s:%s:%s", clockTwoDigitTextFof(uptimeWholeSeconds / 3600), clockTwoDigitTextFof(uptimeWholeSeconds / 60 % 60), clockTwoDigitTextFof(uptimeWholeSeconds % 60))
-}
-
 // desktopClockDrawFon draws the time at the right of the top bar. The text is
 // made again only when the second changes.
 func desktopClockDrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
 	var clockUnixSeconds i64 = time.UnixMilli() / 1000L
 	if clockUnixSeconds != desktopState.desktopClockUnixSeconds {
 		desktopState.desktopClockUnixSeconds = clockUnixSeconds
-		desktopState.desktopClockText = clockTimeOfDayTextFof()
+		desktopState.desktopClockText = cxostext.ClockTimeOfDayTextFof()
 	}
 	renderColorSetFon(0.5, 0.92, 1.0, 1.0)
 	renderTextDrawFon(renderState, desktopState.desktopClockText, i32.f32(screenState.screenWidth - renderTextWidthFof(desktopState.desktopClockText, 2) - 12), 6.0, 2.0)
@@ -238,14 +214,14 @@ func bootScreenRestartFon(bootScreenState *BootScreenState, tickTimeSeconds f64)
 	bootScreenState.bootScreenActive = true
 	bootScreenState.bootScreenStartSeconds = tickTimeSeconds
 	bootScreenState.bootScreenShownLineCount = -1
-	pageLogLinePrintFon("boot restart")
+	cxostext.PageLogLinePrintFon("boot restart")
 }
 
 // cxosDesktopShowFon ends the boot screen.
 func cxosDesktopShowFon(cxosState *CxosState) {
 	cxosState.bootScreenState.bootScreenActive = false
 	desktopBackgroundRedrawRequestFon(&cxosState.desktopState)
-	pageLogLinePrintFon("desktop ready")
+	cxostext.PageLogLinePrintFon("desktop ready")
 }
 
 // cxosSystemsUpdateFon updates each system once. It runs in each frame and
@@ -313,7 +289,7 @@ func frameStatisticsAddFon(frameStatisticsState *FrameStatisticsState, tickTimeS
 		frameStatisticsState.frameRateFrameCount = 0
 		frameStatisticsState.frameRateStartSeconds = tickTimeSeconds
 		if f64.i32(tickTimeSeconds) % 5 == 0 {
-			pageLogLinePrintFon(sprintf("frame rate %d per second, work %d tenths of a millisecond", frameStatisticsState.frameRatePerSecond, f32.i32(workMilliseconds * 10.0)))
+			cxostext.PageLogLinePrintFon(sprintf("frame rate %d per second, work %d tenths of a millisecond", frameStatisticsState.frameRatePerSecond, f32.i32(workMilliseconds * 10.0)))
 		}
 	}
 	frameStatisticsState.frameWorkMilliseconds[frameStatisticsState.frameWorkNextIndex] = workMilliseconds
@@ -354,7 +330,7 @@ func main() {
 	glfw.SetCursorPosCallback(glfwWindowIdentifier, inputMousePositionEventReceiveFon)
 	cxosState.tickTimeSeconds = glfw.GetTime()
 	cxosState.bootScreenState.bootScreenStartSeconds = cxosState.tickTimeSeconds
-	pageLogLinePrintFon(sprintf("boot %d %d", screenWidth, screenHeight))
+	cxostext.PageLogLinePrintFon(sprintf("boot %d %d", screenWidth, screenHeight))
 	for !glfw.ShouldClose(glfwWindowIdentifier) {
 		cxosState.tickTimeSeconds = glfw.GetTime()
 		glfw.PollEvents()
@@ -375,5 +351,5 @@ func main() {
 	windowSystemTeardownFon(&cxosState.windowState)
 	bootScreenSystemTeardownFon(&cxosState.bootScreenState)
 	renderSystemTeardownFon(&cxosState.renderState)
-	pageLogLinePrintFon("desktop halt")
+	cxostext.PageLogLinePrintFon("desktop halt")
 }

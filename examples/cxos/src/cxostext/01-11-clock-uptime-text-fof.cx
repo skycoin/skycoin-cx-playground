@@ -1,0 +1,6 @@
+package cxostext
+
+func ClockUptimeTextFof(uptimeSeconds f64) (uptimeClockText str) {
+	var uptimeWholeSeconds i32 = f64.i32(uptimeSeconds)
+	uptimeClockText = sprintf("%s:%s:%s", ClockTwoDigitTextFof(uptimeWholeSeconds / 3600), ClockTwoDigitTextFof(uptimeWholeSeconds / 60 % 60), ClockTwoDigitTextFof(uptimeWholeSeconds % 60))
+}

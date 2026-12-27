@@ -40,15 +40,17 @@ var traceWorldMapRowTexts []str = []str{
 }
 
 var traceRelayNames []str = []str{"HOME", "OSLO", "MOSCOW", "CAIRO", "LAGOS", "NAIROBI", "MUMBAI", "SINGAPORE", "TOKYO", "SYDNEY", "SANTIAGO", "SAO PAULO", "NEW YORK", "VANCOUVER", "ANCHORAGE"}
+
 var traceRelayAddressTexts []str = []str{"10.0.0.1", "10.44.2.7", "10.71.9.3", "10.12.5.40", "10.88.1.2", "10.19.7.77", "10.63.4.18", "10.27.0.9", "10.95.3.31", "10.50.8.6", "10.33.6.12", "10.41.2.90", "10.16.9.5", "10.72.3.3", "10.81.4.44"}
+
 var traceRelayLongitudeDegrees []f32 = []f32{-22.0, 10.7, 37.6, 31.2, 3.4, 36.8, 72.9, 103.8, 139.7, 151.2, -70.7, -46.6, -74.0, -123.1, -149.9}
+
 var traceRelayLatitudeDegrees []f32 = []f32{64.1, 59.9, 55.8, 30.0, 6.5, -1.3, 19.1, 1.35, 35.7, -33.9, -33.4, -23.5, 40.7, 49.3, 61.2}
 
 const TraceWorldMapLeft = 18
 const TraceWorldMapTop = 34
 const TraceWorldMapWidth = 576
 const TraceWorldMapHeight = 240
-
 const TraceLinkPhaseCodeIdle = 0
 const TraceLinkPhaseCodeLinked = 1
 const TraceLinkPhaseCodeCaught = 2
@@ -281,7 +283,7 @@ func traceLinkAnimationDrawFon(renderState *RenderState, traceState *TraceState,
 	renderColorSetFon(0.02, 0.06, 0.12, 1.0)
 	renderRectangleFillFon(renderState, windowLeft + 16.0, timerTop - 4.0, 300.0, 40.0)
 	renderColorSetFon(1.0, 0.35, 0.5, 1.0)
-	renderTextDrawFon(renderState, sprintf("TRACE %s.%d", clockTwoDigitTextFof(remainingTenthsOfSecond / 10), remainingTenthsOfSecond % 10), windowLeft + 18.0, timerTop, 4.0)
+	renderTextDrawFon(renderState, sprintf("TRACE %s.%d", cxostext.ClockTwoDigitTextFof(remainingTenthsOfSecond / 10), remainingTenthsOfSecond % 10), windowLeft + 18.0, timerTop, 4.0)
 	renderColorSetFon(1.0, 0.35, 0.5, 0.6)
 	renderRectangleFillFon(renderState, windowLeft + 18.0, timerTop + 34.0, 290.0 * (1.0 - traceProgressFraction), 3.0)
 }
@@ -289,7 +291,7 @@ func traceLinkAnimationDrawFon(renderState *RenderState, traceState *TraceState,
 func traceSystemUpdateFon(traceState *TraceState, windowState *WindowState, tickTimeSeconds f64) {
 	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked && tickTimeSeconds - traceState.traceLinkStartSeconds >= traceState.traceLinkDurationSeconds {
 		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeCaught
-		pageLogLinePrintFon("trace caught")
+		cxostext.PageLogLinePrintFon("trace caught")
 		windowRedrawRequestFon(windowState, AppIndexTrace)
 	}
 }
@@ -302,7 +304,7 @@ func traceLinkStartFon(traceState *TraceState, windowState *WindowState, tickTim
 	traceState.traceLinkStartSeconds = tickTimeSeconds
 	traceState.traceLinkDurationSeconds = traceLinkDurationSecondsFof(len(traceState.traceRouteRelayIndexes) - 1)
 	traceRouteMeasureFon(traceState)
-	pageLogLinePrintFon(sprintf("trace link %s", traceRouteTextFof(traceState)))
+	cxostext.PageLogLinePrintFon(sprintf("trace link %s", traceRouteTextFof(traceState)))
 	windowRedrawRequestFon(windowState, AppIndexTrace)
 }
 
@@ -310,7 +312,7 @@ func traceLinkDropFon(traceState *TraceState, windowState *WindowState, tickTime
 	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
 		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeCleanExit
 		traceState.traceLinkDropSeconds = tickTimeSeconds
-		pageLogLinePrintFon("trace drop clean")
+		cxostext.PageLogLinePrintFon("trace drop clean")
 		windowRedrawRequestFon(windowState, AppIndexTrace)
 	}
 }

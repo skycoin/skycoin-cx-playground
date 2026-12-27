@@ -104,57 +104,6 @@ func appIndexByNameFof(windowState *WindowState, appName str) (appIndex i32) {
 	}
 }
 
-// textLinesFof splits text at its new lines.
-func textLinesFof(text str) (lineTexts []str) {
-	var remainingText str = text
-	var lineEndIndex i32 = string.ByteIndexOfFirstSubstring(remainingText, "\n")
-	for lineEndIndex >= 0 {
-		lineTexts = append(lineTexts, string.SubstringByByteRange(remainingText, 0, lineEndIndex))
-		remainingText = string.SubstringByByteRange(remainingText, lineEndIndex + 1, string.ByteLength(remainingText))
-		lineEndIndex = string.ByteIndexOfFirstSubstring(remainingText, "\n")
-	}
-	if string.ByteLength(remainingText) > 0 {
-		lineTexts = append(lineTexts, remainingText)
-	}
-}
-
-func textEndsWithFof(text str, suffix str) (suffixFound bool) {
-	var textLength i32 = string.ByteLength(text)
-	var suffixLength i32 = string.ByteLength(suffix)
-	suffixFound = textLength >= suffixLength && string.EqualityByByteValue(string.SubstringByByteRange(text, textLength - suffixLength, textLength), suffix)
-}
-
-// filePathJoinedFof resolves entryName against a folder. "" is the home folder,
-// the root of what the program sees.
-func filePathJoinedFof(folderPathText str, entryName str) (joinedPathText str) {
-	if string.ByteLength(entryName) == 0 || string.EqualityByByteValue(entryName, ".") {
-		joinedPathText = folderPathText
-	} else if string.EqualityByByteValue(entryName, "~") || string.EqualityByByteValue(entryName, "/") {
-		joinedPathText = ""
-	} else if string.EqualityByByteValue(entryName, "..") {
-		var lastSlashIndex i32 = string.ByteIndexOfLastSubstring(folderPathText, "/")
-		if lastSlashIndex < 0 {
-			joinedPathText = ""
-		} else {
-			joinedPathText = string.SubstringByByteRange(folderPathText, 0, lastSlashIndex)
-		}
-	} else if string.ByteLength(folderPathText) == 0 {
-		joinedPathText = entryName
-	} else {
-		joinedPathText = sprintf("%s/%s", folderPathText, entryName)
-	}
-	if textEndsWithFof(joinedPathText, "/") {
-		joinedPathText = string.SubstringByByteRange(joinedPathText, 0, string.ByteLength(joinedPathText) - 1)
-	}
-}
-
-func filePathForOperatingSystemFof(homePathText str) (operatingSystemPathText str) {
-	operatingSystemPathText = homePathText
-	if string.ByteLength(homePathText) == 0 {
-		operatingSystemPathText = "."
-	}
-}
-
 // TermState is the state of TERM, the console.
 type TermState struct {
 	termOutputLineTexts []str
@@ -308,7 +257,7 @@ func termCommandLineRunFon(termState *TermState, windowState *WindowState, frame
 	if string.ByteLength(commandLineText) == 0 {
 		return
 	}
-	pageLogLinePrintFon(sprintf("term> %s", commandLineText))
+	cxostext.PageLogLinePrintFon(sprintf("term> %s", commandLineText))
 	var commandName str = commandLineText
 	var argumentText str = ""
 	var firstSpaceIndex i32 = string.ByteIndexOfFirstSubstring(commandLineText, " ")
@@ -338,16 +287,16 @@ func termCommandLineRunFon(termState *TermState, windowState *WindowState, frame
 	} else if string.EqualityByByteValue(commandName, "uname") {
 		termOutputPrintFon(termState, windowState, "DEEPLINE 1.0 cx wasm32 webgl2", TermLineStyleCodeText)
 	} else if string.EqualityByByteValue(commandName, "date") {
-		termOutputPrintFon(termState, windowState, clockTimeOfDayTextFof(), TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, cxostext.ClockTimeOfDayTextFof(), TermLineStyleCodeText)
 	} else if string.EqualityByByteValue(commandName, "uptime") {
-		termOutputPrintFon(termState, windowState, sprintf("up %s, %d fps", clockUptimeTextFof(tickTimeSeconds), frameStatisticsState.frameRatePerSecond), TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, sprintf("up %s, %d fps", cxostext.ClockUptimeTextFof(tickTimeSeconds), frameStatisticsState.frameRatePerSecond), TermLineStyleCodeText)
 	} else if string.EqualityByByteValue(commandName, "ls") {
-		termFolderPrintFon(termState, windowState, filePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
+		termFolderPrintFon(termState, windowState, cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
 	} else if string.EqualityByByteValue(commandName, "cd") {
-		var targetFolderPathText str = filePathJoinedFof(termState.termCurrentFolderPathText, argumentText)
+		var targetFolderPathText str = cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText)
 		var entryNamesText str
 		var folderListed bool
-		entryNamesText, folderListed = os.DirectoryList(filePathForOperatingSystemFof(targetFolderPathText))
+		entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(targetFolderPathText))
 		if folderListed {
 			termState.termCurrentFolderPathText = targetFolderPathText
 		} else {
@@ -356,9 +305,9 @@ func termCommandLineRunFon(termState *TermState, windowState *WindowState, frame
 	} else if string.EqualityByByteValue(commandName, "cat") {
 		var fileText str
 		var fileRead bool
-		fileText, fileRead = os.ReadAllText(filePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
+		fileText, fileRead = os.ReadAllText(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
 		if fileRead {
-			var lineTexts []str = textLinesFof(fileText)
+			var lineTexts []str = cxostext.TextLinesFof(fileText)
 			for lineIndex := 0; lineIndex < len(lineTexts); lineIndex++ {
 				termOutputPrintFon(termState, windowState, lineTexts[lineIndex], TermLineStyleCodeText)
 			}
@@ -368,13 +317,13 @@ func termCommandLineRunFon(termState *TermState, windowState *WindowState, frame
 	} else if string.EqualityByByteValue(commandName, "write") {
 		termFileWriteFon(termState, windowState, argumentText)
 	} else if string.EqualityByByteValue(commandName, "mkdir") {
-		if os.DirectoryCreate(filePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
+		if os.DirectoryCreate(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
 			termOutputPrintFon(termState, windowState, sprintf("made %s", argumentText), TermLineStyleCodeText)
 		} else {
 			termOutputPrintFon(termState, windowState, sprintf("mkdir: %s: failed", argumentText), TermLineStyleCodeError)
 		}
 	} else if string.EqualityByByteValue(commandName, "rm") {
-		if string.ByteLength(argumentText) > 0 && os.Remove(filePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
+		if string.ByteLength(argumentText) > 0 && os.Remove(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
 			termOutputPrintFon(termState, windowState, sprintf("removed %s", argumentText), TermLineStyleCodeText)
 		} else {
 			termOutputPrintFon(termState, windowState, sprintf("rm: %s: failed", argumentText), TermLineStyleCodeError)
@@ -412,17 +361,17 @@ func termCommandLineRunFon(termState *TermState, windowState *WindowState, frame
 func termFolderPrintFon(termState *TermState, windowState *WindowState, folderPathText str) {
 	var entryNamesText str
 	var folderListed bool
-	entryNamesText, folderListed = os.DirectoryList(filePathForOperatingSystemFof(folderPathText))
+	entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(folderPathText))
 	if !folderListed {
 		termOutputPrintFon(termState, windowState, sprintf("ls: %s: no such folder", folderPathText), TermLineStyleCodeError)
 		return
 	}
-	var entryNames []str = textLinesFof(entryNamesText)
+	var entryNames []str = cxostext.TextLinesFof(entryNamesText)
 	if len(entryNames) == 0 {
 		termOutputPrintFon(termState, windowState, "(empty)", TermLineStyleCodeText)
 	}
 	for entryIndex := 0; entryIndex < len(entryNames); entryIndex++ {
-		if textEndsWithFof(entryNames[entryIndex], "/") {
+		if cxostext.TextEndsWithFof(entryNames[entryIndex], "/") {
 			termOutputPrintFon(termState, windowState, entryNames[entryIndex], TermLineStyleCodeAccent)
 		} else {
 			termOutputPrintFon(termState, windowState, entryNames[entryIndex], TermLineStyleCodeText)
@@ -439,7 +388,7 @@ func termFileWriteFon(termState *TermState, windowState *WindowState, argumentTe
 	}
 	var fileName str = string.SubstringByByteRange(argumentText, 0, firstSpaceIndex)
 	var lineText str = sprintf("%s\n", string.SubstringByByteRange(argumentText, firstSpaceIndex + 1, string.ByteLength(argumentText)))
-	var fileHandleIdentifier i32 = os.Create(filePathJoinedFof(termState.termCurrentFolderPathText, fileName))
+	var fileHandleIdentifier i32 = os.Create(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, fileName))
 	if fileHandleIdentifier < 0 {
 		termOutputPrintFon(termState, windowState, sprintf("write: %s: cannot create", fileName), TermLineStyleCodeError)
 		return
@@ -478,7 +427,7 @@ const VaultShownRowCount = 19
 func vaultFolderOpenFon(vaultState *VaultState, windowState *WindowState, folderPathText str) {
 	var entryNamesText str
 	var folderListed bool
-	entryNamesText, folderListed = os.DirectoryList(filePathForOperatingSystemFof(folderPathText))
+	entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(folderPathText))
 	if !folderListed {
 		return
 	}
@@ -486,7 +435,7 @@ func vaultFolderOpenFon(vaultState *VaultState, windowState *WindowState, folder
 	if string.ByteLength(folderPathText) > 0 {
 		entryNames = append(entryNames, "../")
 	}
-	var listedEntryNames []str = textLinesFof(entryNamesText)
+	var listedEntryNames []str = cxostext.TextLinesFof(entryNamesText)
 	for entryIndex := 0; entryIndex < len(listedEntryNames); entryIndex++ {
 		entryNames = append(entryNames, listedEntryNames[entryIndex])
 	}
@@ -495,25 +444,25 @@ func vaultFolderOpenFon(vaultState *VaultState, windowState *WindowState, folder
 	vaultState.vaultSelectedEntryIndex = 0
 	vaultState.vaultFirstShownEntryIndex = 0
 	vaultPreviewLoadFon(vaultState, windowState)
-	pageLogLinePrintFon(sprintf("vault folder ~/%s, %d entries", folderPathText, len(entryNames)))
+	cxostext.PageLogLinePrintFon(sprintf("vault folder ~/%s, %d entries", folderPathText, len(entryNames)))
 }
 
 func vaultPreviewLoadFon(vaultState *VaultState, windowState *WindowState) {
 	var previewLineTexts []str
 	if vaultState.vaultSelectedEntryIndex < len(vaultState.vaultEntryNames) {
 		var entryName str = vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex]
-		if textEndsWithFof(entryName, "/") {
+		if cxostext.TextEndsWithFof(entryName, "/") {
 			var entryNamesText str
 			var folderListed bool
-			entryNamesText, folderListed = os.DirectoryList(filePathForOperatingSystemFof(filePathJoinedFof(vaultState.vaultFolderPathText, entryName)))
-			previewLineTexts = append(previewLineTexts, sprintf("folder, %d entries", len(textLinesFof(entryNamesText))))
+			entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, entryName)))
+			previewLineTexts = append(previewLineTexts, sprintf("folder, %d entries", len(cxostext.TextLinesFof(entryNamesText))))
 			previewLineTexts = append(previewLineTexts, "click again or Enter opens it")
 		} else {
 			var fileText str
 			var fileRead bool
-			fileText, fileRead = os.ReadAllText(filePathJoinedFof(vaultState.vaultFolderPathText, entryName))
+			fileText, fileRead = os.ReadAllText(cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, entryName))
 			if fileRead {
-				previewLineTexts = textLinesFof(fileText)
+				previewLineTexts = cxostext.TextLinesFof(fileText)
 			} else {
 				previewLineTexts = append(previewLineTexts, "(cannot read)")
 			}
@@ -541,7 +490,7 @@ func vaultContentDrawFon(renderState *RenderState, vaultState *VaultState, appWi
 			renderRectangleHorizontalGradientFillFon(renderState, 8.0, rowTop, 248.0, 18.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.12, 0.22, 1.0)
 		}
 		var entryName str = vaultState.vaultEntryNames[entryIndex]
-		if textEndsWithFof(entryName, "/") {
+		if cxostext.TextEndsWithFof(entryName, "/") {
 			renderColorSetFon(0.35, 1.0, 0.8, 1.0)
 		} else {
 			renderColorSetFon(0.65, 0.9, 1.0, 1.0)
@@ -570,8 +519,8 @@ func vaultEntrySelectFon(vaultState *VaultState, windowState *WindowState, entry
 }
 
 func vaultSelectedFolderOpenFon(vaultState *VaultState, windowState *WindowState) {
-	if vaultState.vaultSelectedEntryIndex < len(vaultState.vaultEntryNames) && textEndsWithFof(vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex], "/") {
-		vaultFolderOpenFon(vaultState, windowState, filePathJoinedFof(vaultState.vaultFolderPathText, vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex]))
+	if vaultState.vaultSelectedEntryIndex < len(vaultState.vaultEntryNames) && cxostext.TextEndsWithFof(vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex], "/") {
+		vaultFolderOpenFon(vaultState, windowState, cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex]))
 	}
 }
 
@@ -596,7 +545,7 @@ func vaultKeyPressFon(vaultState *VaultState, windowState *WindowState, keyCode 
 	} else if keyCode == cxostext.KeyCodeEnter {
 		vaultSelectedFolderOpenFon(vaultState, windowState)
 	} else if keyCode == cxostext.KeyCodeBackspace {
-		vaultFolderOpenFon(vaultState, windowState, filePathJoinedFof(vaultState.vaultFolderPathText, ".."))
+		vaultFolderOpenFon(vaultState, windowState, cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, ".."))
 	}
 }
 
@@ -625,7 +574,7 @@ func pulseContentDrawFon(renderState *RenderState, frameStatisticsState *FrameSt
 	var newestWorkMilliseconds f32 = frameStatisticsState.frameWorkMilliseconds[(frameStatisticsState.frameWorkNextIndex + len(frameStatisticsState.frameWorkMilliseconds) - 1) % len(frameStatisticsState.frameWorkMilliseconds)]
 	renderColorSetFon(0.6, 0.9, 1.0, 1.0)
 	renderTextDrawFon(renderState, sprintf("frame work %d.%d ms", f32.i32(newestWorkMilliseconds), f32.i32(newestWorkMilliseconds * 10.0) % 10), 170.0, 36.0, 2.0)
-	renderTextDrawFon(renderState, sprintf("uptime %s", clockUptimeTextFof(tickTimeSeconds)), 170.0, 54.0, 2.0)
+	renderTextDrawFon(renderState, sprintf("uptime %s", cxostext.ClockUptimeTextFof(tickTimeSeconds)), 170.0, 54.0, 2.0)
 	// The work of the last 60 frames, 25 ms to the top.
 	var graphLeft f32 = 12.0
 	var graphTop f32 = 80.0
