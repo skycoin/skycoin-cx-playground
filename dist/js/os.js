@@ -10,6 +10,7 @@ const log = $("log");
 
 proc.registerURL("/bin/cx", "cx.wasm");
 jsfs.mkdirp("/home/cx");
+dmsgBridge.serversServe(dmsgBridge.serversPublic);
 const env = {PATH: "/bin", HOME: "/home/cx", USER: "cx", CXPATH: "/home/cx/deepline"};
 
 // The canvas is the size of the page, kept within what the program draws
@@ -73,7 +74,7 @@ async function boot() {
         }
     };
     const h = proc.spawn({
-        argv: ["cx", "--file-system=os", "--enable=file,clock,graphics", ...paths, "++" + width, "++" + height],
+        argv: ["cx", "--file-system=os", "--enable=file,clock,graphics,net", ...paths, "++" + width, "++" + height],
         env, cwd: "/home/cx", stdout: sink, stderr: errorSink,
     });
     const code = await h.exited;

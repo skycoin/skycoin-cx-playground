@@ -177,6 +177,7 @@ folder and the skycoin-cx-playground-android files.
 | `cx-stdin-typed-lines` | lines typed into the input box reach CX `read()` of a running program, in order |
 | `cx-ir-build-and-run` | `cx build` in the browser and on the host, and `cxcorefile` runs both IR files in the browser |
 | `cx-net-tcp-loopback`, `cx-net-udp-loopback` | the TCP and UDP tests of skycoin-cx run live on loopback and from their replay records |
+| `cx-net-websocket-dmsg` | a CX dmsg client on the DEEPLINE page registers and exchanges Skychat messages with the Go code of skywire through the WebSocket of a local dmsg server |
 | `forth-repl-typed-lines` | lines typed into the cx-forth REPL, ARROWUP history, and `CX-RUN fib` equal to the host cxforth |
 | `microagent-<agent>-replay` | two replays of the femtoclaw, mimiclaw and zclaw CX ports print their expected output |
 | `codingbench-<agent>-<task>` | the scripted-stub tape of each codingbench task replays with `++apply=1`, and `codingbench -mode judge` accepts the files |
@@ -219,6 +220,16 @@ cx and its cores run in a Worker, so a program that never ends leaves the
 page working and Ctrl+C stops it. Lines typed into the terminal and pipes
 reach its stdin. A run with `--enable=net` runs on the page thread instead,
 where vnet is, and a net program that never waits there holds the page.
+
+# dmsg in the browser
+
+A browser cannot open TCP connections, but dmsg servers also take a WebSocket.
+`dist/js/dmsg-bridge.js` gives each public dmsg server a port on 127.0.0.1 of
+vnet and pipes connections to its `wss` address. A CX program on `os.html`
+reads `/home/cx/dmsg-servers.txt`, one line `PUBLIC-KEY PORT` per server, and
+dials that port with `net.TCPDial`. `sys/net` reaches no other address on the
+internet. The CX side of dmsg is in
+[skywire-cx](https://github.com/skycoin/skywire-cx).
 
 # Server
 

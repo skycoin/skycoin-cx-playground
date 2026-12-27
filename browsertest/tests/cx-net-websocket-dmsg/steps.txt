@@ -1,0 +1,15 @@
+# A CX dmsg client on the DEEPLINE page reaches a local Go dmsg server over
+# its WebSocket. It is the Skychat interop test of skywire-cx: it registers in
+# the discovery and exchanges messages with the Go code of a skywire visor.
+host start . $test/dmsg-network.sh 58141f1aa0ab6b3fbe3266e9bfc35ed379c1ef17
+open /os.html
+files $results/program /home/cx/dmsg-test
+eval window.read = (path) => new TextDecoder().decode(jsfs.readFile(path)).trim(); window.go = (name) => read("/home/cx/dmsg-test/go.log").match(new RegExp("^" + name + " (.*)$", "m"))[1]
+eval dmsgBridge.serversServe([{publicKey: go("server"), url: go("websocket")}])
+eval window.port = read(dmsgBridge.listPath).split(" ")[1]
+eval window.sources = read("/home/cx/dmsg-test/sources.txt").split("\n")
+eval window.output = ""; const decoder = new TextDecoder(); const sink = (bytes) => { window.output += decoder.decode(bytes); }; proc.spawn({argv: ["cx", "--enable=cipher,net,clock,terminal", ...sources, "++" + go("server"), "++127.0.0.1", "++" + port, "++" + go("discovery"), "++" + go("echo"), "++" + go("caller")], cwd: "/home/cx/dmsg-test", env: {PATH: "/bin", HOME: "/home/cx"}, stdout: sink, stderr: sink}).exited.then((code) => { window.ended = "exit " + code; })
+wait-eval window.ended
+eval-save output ended + "\n" + output
+eval-save refused (() => { try { dmsgBridge.serversServe([{publicKey: "", url: "ws://example.com/dmsg"}]); } catch (error) { return error.message; } return "served"; })()
+host stop . cp program/go.log . && rm running oracle

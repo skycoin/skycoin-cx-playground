@@ -1,0 +1,8 @@
+exit start 0
+contains output.txt exit 0
+contains output.txt registered after a new dial
+contains output.txt text 3 ok 8192 bytes
+contains output.txt dialed by the caller
+contains output.txt exchange ok
+contains go.log go caller sent "hello from a peer you never dialed" receipt true error <nil>
+contains refused.txt not a wss address: ws://example.com/dmsg
