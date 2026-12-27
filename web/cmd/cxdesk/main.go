@@ -280,6 +280,9 @@ func main() {
 		Width:    760,
 		Height:   520,
 		Open: func(args []string) (desk.Pane, error) {
+			if len(args) == 0 {
+				return nil, errors.New("editor: no file")
+			}
 			pane := &terminalPane{command: "edit " + shellQuote(args[0]) + "; exit"}
 			editorPaneOpening = pane
 			return pane, nil

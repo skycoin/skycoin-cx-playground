@@ -19,5 +19,6 @@ exit zip 0
 contains zip.stdout Hello, CX!
 png editor
 contains reload.stdout kept across a reload
+contains editor-no-file.stdout the desk still works
 contains edited.stdout // edited in the browser
 contains edited.stdout 2: 2

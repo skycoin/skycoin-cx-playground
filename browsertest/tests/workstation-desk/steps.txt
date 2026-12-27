@@ -12,6 +12,9 @@ wait-eval [...document.querySelectorAll("span")].filter((s) => s.textContent ===
 screenshot new-tab
 eval [...document.querySelectorAll("span")].filter((s) => s.textContent === "×")[2].click()
 wait-eval [...document.querySelectorAll("span")].filter((s) => s.textContent === "×").length === 2
+# The editor without a file is refused, and the desk goes on working.
+eval __cxdeskOpen("editor-window")
+shell editor-no-file /home/user echo the desk still works
 shell project /home/user/demo cx project
 shell project-files /home/user/demo cx project/main.cx project/greeting/hello.cx project/greeting/count.cx
 shell pipe /home/user/demo seq 3 | cx echo.cx
