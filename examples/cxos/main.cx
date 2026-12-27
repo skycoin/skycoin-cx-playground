@@ -6,11 +6,6 @@ import "sys/os"
 import "sys/string"
 import "sys/time"
 
-// DEEPLINE is a desktop written in CX. It draws with sys/gl, which the
-// browser build of cx runs on WebGL2, and reads files with sys/os. Every
-// window draws into its own surface only when it changes, and each frame
-// composes the surfaces, so a frame costs a few quads.
-
 type ScreenState struct {
 	screenWidth i32
 	screenHeight i32
@@ -95,10 +90,14 @@ func inputKeyEventReceiveFon(glfwWindowIdentifier i32, keyCode i32, keyScanCode 
 		return
 	}
 	if cxosStateGlobal.bootScreenState.bootScreenActive {
-		bootScreenFinishFon(&cxosStateGlobal)
+		cxosDesktopShowFon(&cxosStateGlobal)
 		return
 	}
-	desktopKeyPressFon(&cxosStateGlobal, keyCode, modifierKeyBits)
+	var appIndex i32 = desktopKeyPressFon(&cxosStateGlobal.desktopState, &cxosStateGlobal.windowState, keyCode, modifierKeyBits)
+	if appIndex >= 0 {
+		appKeyPressFon(&cxosStateGlobal, appIndex, keyCode, modifierKeyBits)
+	}
+	cxosSystemsUpdateFon(&cxosStateGlobal)
 }
 
 func inputMouseButtonEventReceiveFon(glfwWindowIdentifier i32, mouseButtonCode i32, mouseButtonActionCode i32, modifierKeyBits i32) {
@@ -108,13 +107,21 @@ func inputMouseButtonEventReceiveFon(glfwWindowIdentifier i32, mouseButtonCode i
 	}
 	if mouseButtonActionCode == glfw.Press {
 		if cxosStateGlobal.bootScreenState.bootScreenActive {
-			bootScreenFinishFon(&cxosStateGlobal)
+			cxosDesktopShowFon(&cxosStateGlobal)
 			return
 		}
-		desktopMousePressFon(&cxosStateGlobal, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
+		var appIndex i32
+		var contentX i32
+		var contentY i32
+		appIndex, contentX, contentY = desktopMousePressFon(&cxosStateGlobal.desktopState, &cxosStateGlobal.windowState, &cxosStateGlobal.screenState, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
+		if appIndex >= 0 {
+			appMousePressFon(&cxosStateGlobal, appIndex, contentX, contentY)
+		}
 	} else {
-		desktopMouseReleaseFon(&cxosStateGlobal)
+		desktopMouseReleaseFon(&cxosStateGlobal.windowState)
+		sketchMouseReleaseFon(&cxosStateGlobal.sketchState)
 	}
+	cxosSystemsUpdateFon(&cxosStateGlobal)
 }
 
 func inputMousePositionEventReceiveFon(glfwWindowIdentifier i32, mouseX f64, mouseY f64) {
@@ -122,7 +129,9 @@ func inputMousePositionEventReceiveFon(glfwWindowIdentifier i32, mouseX f64, mou
 	cxosStateGlobal.screenState.screenMouseX = f64.i32(mouseX)
 	cxosStateGlobal.screenState.screenMouseY = f64.i32(mouseY)
 	if !cxosStateGlobal.bootScreenState.bootScreenActive {
-		desktopMouseMoveFon(&cxosStateGlobal, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
+		desktopMouseMoveFon(&cxosStateGlobal.desktopState, &cxosStateGlobal.windowState, &cxosStateGlobal.screenState, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
+		sketchMouseMoveFon(&cxosStateGlobal.sketchState, &cxosStateGlobal.windowState, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
+		cxosSystemsUpdateFon(&cxosStateGlobal)
 	}
 }
 
@@ -193,12 +202,11 @@ func bootScreenSurfaceRedrawFon(renderState *RenderState, bootScreenState *BootS
 	renderSurfaceTargetEndFon()
 }
 
-func bootScreenFrameDrawFon(cxosState *CxosState) {
+// bootScreenFrameDrawFon draws one frame of the boot screen and returns true
+// when its time is over.
+func bootScreenFrameDrawFon(renderState *RenderState, bootScreenState *BootScreenState, screenState *ScreenState, tickTimeSeconds f64) (finished bool) {
 	global bootScreenLineTexts
-	var renderState *RenderState = &cxosState.renderState
-	var screenState *ScreenState = &cxosState.screenState
-	var bootScreenState *BootScreenState = &cxosState.bootScreenState
-	var shownLineCount i32 = f64.i32((cxosState.tickTimeSeconds - bootScreenState.bootScreenStartSeconds) / 0.2D)
+	var shownLineCount i32 = f64.i32((tickTimeSeconds - bootScreenState.bootScreenStartSeconds) / 0.2D)
 	if shownLineCount > len(bootScreenLineTexts) {
 		shownLineCount = len(bootScreenLineTexts)
 	}
@@ -210,41 +218,92 @@ func bootScreenFrameDrawFon(cxosState *CxosState) {
 	renderSurfaceDrawFon(renderState, bootScreenState.bootScreenSurface, 0, 0, 1.0)
 	var screenWidth f32 = i32.f32(screenState.screenWidth)
 	var screenHeight f32 = i32.f32(screenState.screenHeight)
-	var progressFraction f64 = (cxosState.tickTimeSeconds - bootScreenState.bootScreenStartSeconds) / (0.2D * i32.f64(len(bootScreenLineTexts)) + 0.6D)
+	var progressFraction f64 = (tickTimeSeconds - bootScreenState.bootScreenStartSeconds) / (0.2D * i32.f64(len(bootScreenLineTexts)) + 0.6D)
 	if progressFraction > 1.0D {
 		progressFraction = 1.0D
 	}
 	renderColorSetFon(0.1, 0.35, 0.55, 1.0)
 	renderRectangleOutlineDrawFon(renderState, screenWidth / 2.0 - 300.0, screenHeight / 2.0 + 190.0, 600.0, 10.0, 1.0)
 	renderRectangleHorizontalGradientFillFon(renderState, screenWidth / 2.0 - 298.0, screenHeight / 2.0 + 192.0, 596.0 * f64.f32(progressFraction), 6.0, 0.1, 0.4, 1.0, 1.0, 0.3, 0.95, 1.0, 1.0)
-	if f64.i32(cxosState.tickTimeSeconds * 3.0D) % 2 == 0 {
+	if f64.i32(tickTimeSeconds * 3.0D) % 2 == 0 {
 		renderColorSetFon(0.4, 0.9, 1.0, 1.0)
 		renderRectangleFillFon(renderState, screenWidth / 2.0 - 300.0, screenHeight / 2.0 - 50.0 + i32.f32(bootScreenState.bootScreenShownLineCount * 18) + 2.0, 12.0, 14.0)
 	}
 	renderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
 	renderScreenTargetEndFon()
-	if progressFraction >= 1.0D {
-		bootScreenFinishFon(cxosState)
-	}
+	finished = progressFraction >= 1.0D
 }
 
-func bootScreenFinishFon(cxosState *CxosState) {
-	var bootScreenState *BootScreenState = &cxosState.bootScreenState
-	if !bootScreenState.bootScreenActive {
-		return
-	}
-	bootScreenState.bootScreenActive = false
+func bootScreenRestartFon(bootScreenState *BootScreenState, tickTimeSeconds f64) {
+	bootScreenState.bootScreenActive = true
+	bootScreenState.bootScreenStartSeconds = tickTimeSeconds
+	bootScreenState.bootScreenShownLineCount = -1
+	pageLogLinePrintFon("boot restart")
+}
+
+// cxosDesktopShowFon ends the boot screen.
+func cxosDesktopShowFon(cxosState *CxosState) {
+	cxosState.bootScreenState.bootScreenActive = false
 	desktopBackgroundRedrawRequestFon(&cxosState.desktopState)
 	pageLogLinePrintFon("desktop ready")
 }
 
-func bootScreenRestartFon(cxosState *CxosState) {
-	var bootScreenState *BootScreenState = &cxosState.bootScreenState
-	windowAllCloseFon(&cxosState.windowState)
-	bootScreenState.bootScreenActive = true
-	bootScreenState.bootScreenStartSeconds = cxosState.tickTimeSeconds
-	bootScreenState.bootScreenShownLineCount = -1
-	pageLogLinePrintFon("boot restart")
+// cxosSystemsUpdateFon updates each system once. It runs in each frame and
+// after each input event, so that an event finds the windows as the one before
+// it left them.
+func cxosSystemsUpdateFon(cxosState *CxosState) {
+	var windowState *WindowState = &cxosState.windowState
+	windowSystemUpdateFon(windowState, &cxosState.screenState)
+	if cxosState.termState.termRestartRequested || cxosState.desktopState.desktopRestartRequested {
+		cxosState.termState.termRestartRequested = false
+		cxosState.desktopState.desktopRestartRequested = false
+		windowAllCloseFon(windowState)
+		bootScreenRestartFon(&cxosState.bootScreenState, cxosState.tickTimeSeconds)
+		return
+	}
+	vaultSystemUpdateFon(&cxosState.vaultState, windowState)
+	pulseSystemUpdateFon(&cxosState.pulseState, windowState, cxosState.tickTimeSeconds)
+	traceSystemUpdateFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds)
+	bevelDeskSystemUpdateFon(&cxosState.renderState, &cxosState.bevelDeskState, windowState)
+}
+
+// cxosDeskWindowSurfacesRedrawFon draws the open windows of a desk that changed.
+func cxosDeskWindowSurfacesRedrawFon(cxosState *CxosState, deskCode i32) {
+	var windowState *WindowState = &cxosState.windowState
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowDeskCode == deskCode && windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowRedrawNeeded {
+			appWindowSurfaceRedrawFon(cxosState, stackAppIndex)
+		}
+	}
+}
+
+// cxosDesktopFrameDrawFon redraws the surfaces that changed and composes the
+// screen. The windows of BevelDesk come first, as its own window shows them.
+func cxosDesktopFrameDrawFon(cxosState *CxosState) {
+	var renderState *RenderState = &cxosState.renderState
+	var screenState *ScreenState = &cxosState.screenState
+	var windowState *WindowState = &cxosState.windowState
+	var desktopState *DesktopState = &cxosState.desktopState
+	cxosDeskWindowSurfacesRedrawFon(cxosState, DeskCodeBevelDesk)
+	cxosDeskWindowSurfacesRedrawFon(cxosState, DeskCodeDeepline)
+	desktopSurfacesRedrawFon(renderState, desktopState, windowState, screenState)
+	renderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	desktopBackgroundDrawFon(renderState, desktopState, screenState)
+	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
+	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
+		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
+		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == DeskCodeDeepline {
+			var appWindow Window = windowState.windows[stackAppIndex]
+			desktopWindowDrawFon(renderState, appWindow, stackAppIndex == focusedAppIndex)
+			appAnimationDrawFon(cxosState, stackAppIndex, appWindow)
+		}
+	}
+	desktopTaskBarDrawFon(renderState, desktopState, screenState)
+	pulseTaskBarFrameRateDrawFon(renderState, &cxosState.pulseState, &cxosState.frameStatisticsState, screenState)
+	desktopLaunchMenuDrawFon(renderState, desktopState, screenState)
+	renderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	renderScreenTargetEndFon()
 }
 
 func frameStatisticsAddFon(frameStatisticsState *FrameStatisticsState, tickTimeSeconds f64, workMilliseconds f32) {
@@ -261,6 +320,8 @@ func frameStatisticsAddFon(frameStatisticsState *FrameStatisticsState, tickTimeS
 	frameStatisticsState.frameWorkNextIndex = (frameStatisticsState.frameWorkNextIndex + 1) % len(frameStatisticsState.frameWorkMilliseconds)
 }
 
+// main runs DEEPLINE, a desktop in CX. Each window has its own surface, drawn
+// only when it changes, and each frame puts the surfaces together.
 func main() {
 	global cxosStateGlobal
 	var cxosState *CxosState = &cxosStateGlobal
@@ -298,10 +359,12 @@ func main() {
 		cxosState.tickTimeSeconds = glfw.GetTime()
 		glfw.PollEvents()
 		if cxosState.bootScreenState.bootScreenActive {
-			bootScreenFrameDrawFon(cxosState)
+			if bootScreenFrameDrawFon(&cxosState.renderState, &cxosState.bootScreenState, &cxosState.screenState, cxosState.tickTimeSeconds) {
+				cxosDesktopShowFon(cxosState)
+			}
 		} else {
-			appSystemsUpdateFon(cxosState)
-			desktopFrameDrawFon(cxosState)
+			cxosSystemsUpdateFon(cxosState)
+			cxosDesktopFrameDrawFon(cxosState)
 		}
 		frameStatisticsAddFon(&cxosState.frameStatisticsState, cxosState.tickTimeSeconds, f64.f32((glfw.GetTime() - cxosState.tickTimeSeconds) * 1000.0D))
 		glfw.SwapBuffers(glfwWindowIdentifier)

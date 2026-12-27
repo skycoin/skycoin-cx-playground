@@ -4,27 +4,8 @@ import "cxostext"
 import "sys/os"
 import "sys/string"
 
-// CX has no function values, so the window manager reaches each app
-// through these choices on the app index.
-
-func appOpenPrepareFon(cxosState *CxosState, appIndex i32) {
-	if appIndex == AppIndexVault {
-		vaultFolderOpenFon(&cxosState.vaultState, &cxosState.windowState, cxosState.vaultState.vaultFolderPathText)
-	} else if appIndex == AppIndexBevelDesk {
-		bevelDeskOpenPrepareFon(&cxosState.renderState, &cxosState.bevelDeskState, &cxosState.windowState)
-	}
-}
-
-// appSystemsUpdateFon runs once a frame and requests a redraw of the windows
-// that changed.
-func appSystemsUpdateFon(cxosState *CxosState) {
-	pulseSystemUpdateFon(&cxosState.pulseState, &cxosState.windowState, cxosState.tickTimeSeconds)
-	traceSystemUpdateFon(&cxosState.traceState, &cxosState.windowState, cxosState.tickTimeSeconds)
-	bevelDeskSystemUpdateFon(&cxosState.bevelDeskState, &cxosState.windowState)
-}
-
-// appContentDrawFon draws the content of an app below the title bar of its
-// window.
+// appContentDrawFon draws the content of an app below its title bar. CX has no
+// function values, so main finds each app by its index.
 func appContentDrawFon(cxosState *CxosState, appIndex i32, appWindow Window) {
 	if appIndex == AppIndexTerm {
 		termContentDrawFon(&cxosState.renderState, &cxosState.termState, appWindow)
@@ -57,36 +38,56 @@ func appAnimationDrawFon(cxosState *CxosState, appIndex i32, appWindow Window) {
 }
 
 // appMousePressFon gets a press at a point of the content of a window.
-func appMousePressFon(cxosState *CxosState, appIndex i32, appWindow Window, contentX i32, contentY i32) {
+func appMousePressFon(cxosState *CxosState, appIndex i32, contentX i32, contentY i32) {
+	var windowState *WindowState = &cxosState.windowState
+	var appWindow Window = windowState.windows[appIndex]
 	if appIndex == AppIndexVault {
-		vaultMousePressFon(&cxosState.vaultState, &cxosState.windowState, appWindow, contentX, contentY)
+		vaultMousePressFon(&cxosState.vaultState, windowState, contentX, contentY)
 	} else if appIndex == AppIndexTrace {
-		traceMousePressFon(&cxosState.traceState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow, contentX, contentY)
+		traceMousePressFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds, appWindow, contentX, contentY)
 	} else if appIndex == AppIndexBevelDesk {
-		bevelDeskMousePressFon(cxosState, appWindow, contentX, contentY)
+		var innerAppIndex i32
+		var innerWindowX i32
+		var innerWindowY i32
+		innerAppIndex, innerWindowX, innerWindowY = bevelDeskMousePressFon(&cxosState.bevelDeskState, windowState, contentX, contentY)
+		if innerAppIndex == AppIndexSketch {
+			sketchMousePressFon(&cxosState.sketchState, windowState, innerWindowX, innerWindowY)
+		} else if innerAppIndex == AppIndexThisMachine {
+			thisMachineMousePressFon(windowState, windowState.windows[innerAppIndex], innerWindowX, innerWindowY)
+		}
 	} else if appIndex == AppIndexAbout {
-		aboutMousePressFon(cxosState, contentX, contentY)
+		aboutMousePressFon(windowState, contentX, contentY)
 	}
-}
-
-func appMouseReleaseFon(cxosState *CxosState) {
-	sketchMouseReleaseFon(&cxosState.sketchState)
-}
-
-func appMouseMoveFon(cxosState *CxosState, screenX i32, screenY i32) {
-	sketchMouseMoveFon(&cxosState.sketchState, &cxosState.windowState, screenX, screenY)
 }
 
 func appKeyPressFon(cxosState *CxosState, appIndex i32, keyCode i32, modifierKeyBits i32) {
+	var windowState *WindowState = &cxosState.windowState
 	if appIndex == AppIndexTerm {
-		termKeyPressFon(cxosState, keyCode, modifierKeyBits)
+		termKeyPressFon(&cxosState.termState, windowState, &cxosState.frameStatisticsState, cxosState.tickTimeSeconds, keyCode, modifierKeyBits)
 	} else if appIndex == AppIndexVault {
-		vaultKeyPressFon(&cxosState.vaultState, &cxosState.windowState, keyCode)
+		vaultKeyPressFon(&cxosState.vaultState, windowState, keyCode)
 	} else if appIndex == AppIndexTrace {
-		traceKeyPressFon(&cxosState.traceState, &cxosState.windowState, cxosState.tickTimeSeconds, keyCode)
-	} else if appIndex == AppIndexBevelDesk {
-		bevelDeskKeyPressFon(&cxosState.jotterState, &cxosState.windowState, keyCode, modifierKeyBits)
+		traceKeyPressFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds, keyCode)
+	} else if appIndex == AppIndexBevelDesk && windowFocusedAppIndexFof(windowState, DeskCodeBevelDesk) == AppIndexJotter {
+		jotterKeyPressFon(&cxosState.jotterState, windowState, keyCode, modifierKeyBits)
 	}
+}
+
+// appWindowSurfaceRedrawFon draws the decoration and content of a window into
+// its surface.
+func appWindowSurfaceRedrawFon(cxosState *CxosState, appIndex i32) {
+	var renderState *RenderState = &cxosState.renderState
+	var windowState *WindowState = &cxosState.windowState
+	var appWindow Window = windowState.windows[appIndex]
+	renderSurfaceTargetBeginFon(renderState, appWindow.windowSurface)
+	if appWindow.windowDeskCode == DeskCodeDeepline {
+		windowDecorationDrawFon(renderState, appWindow)
+	} else {
+		bevelDeskWindowDecorationDrawFon(renderState, windowState, appWindow)
+	}
+	appContentDrawFon(cxosState, appIndex, appWindow)
+	renderSurfaceTargetEndFon()
+	windowState.windows[appIndex].windowRedrawNeeded = false
 }
 
 // appIndexByNameFof returns the app whose name starts with appName, or -1.
@@ -154,13 +155,14 @@ func filePathForOperatingSystemFof(homePathText str) (operatingSystemPathText st
 	}
 }
 
-// TERM, the console.
-
+// TermState is the state of TERM, the console.
 type TermState struct {
 	termOutputLineTexts []str
 	termOutputLineStyleCodes []i32
 	termInputText str
 	termCurrentFolderPathText str
+	// True after the command reboot, until main restarts the desktop.
+	termRestartRequested bool
 }
 
 const TermLineStyleCodeText = 0
@@ -259,15 +261,13 @@ func termCursorDrawFon(renderState *RenderState, termState *TermState, windowSta
 	renderRectangleWholePixelsFillFon(renderState, cursorLeft, appWindow.windowPositionY + 30 + cursorRowIndex * 16, 10, 15)
 }
 
-func termKeyPressFon(cxosState *CxosState, keyCode i32, modifierKeyBits i32) {
-	var windowState *WindowState = &cxosState.windowState
-	var termState *TermState = &cxosState.termState
+func termKeyPressFon(termState *TermState, windowState *WindowState, frameStatisticsState *FrameStatisticsState, tickTimeSeconds f64, keyCode i32, modifierKeyBits i32) {
 	var inputLength i32 = string.ByteLength(termState.termInputText)
 	if keyCode == cxostext.KeyCodeEnter {
 		var commandLineText str = termState.termInputText
 		termOutputPrintFon(termState, windowState, sprintf("%s%s", termPromptTextFof(termState), commandLineText), TermLineStyleCodeEcho)
 		termState.termInputText = ""
-		termCommandLineRunFon(cxosState, string.TrimSurroundingWhitespace(commandLineText))
+		termCommandLineRunFon(termState, windowState, frameStatisticsState, tickTimeSeconds, string.TrimSurroundingWhitespace(commandLineText))
 		windowRedrawRequestFon(windowState, AppIndexTerm)
 		return
 	}
@@ -303,11 +303,8 @@ func termOutputClearFon(termState *TermState, windowState *WindowState) {
 }
 
 // termCommandLineRunFon runs a command line.
-func termCommandLineRunFon(cxosState *CxosState, commandLineText str) {
+func termCommandLineRunFon(termState *TermState, windowState *WindowState, frameStatisticsState *FrameStatisticsState, tickTimeSeconds f64, commandLineText str) {
 	global traceRelayNames, traceRelayAddressTexts
-	var frameStatisticsState *FrameStatisticsState = &cxosState.frameStatisticsState
-	var windowState *WindowState = &cxosState.windowState
-	var termState *TermState = &cxosState.termState
 	if string.ByteLength(commandLineText) == 0 {
 		return
 	}
@@ -343,7 +340,7 @@ func termCommandLineRunFon(cxosState *CxosState, commandLineText str) {
 	} else if string.EqualityByByteValue(commandName, "date") {
 		termOutputPrintFon(termState, windowState, clockTimeOfDayTextFof(), TermLineStyleCodeText)
 	} else if string.EqualityByByteValue(commandName, "uptime") {
-		termOutputPrintFon(termState, windowState, sprintf("up %s, %d fps", clockUptimeTextFof(cxosState.tickTimeSeconds), frameStatisticsState.frameRatePerSecond), TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, sprintf("up %s, %d fps", clockUptimeTextFof(tickTimeSeconds), frameStatisticsState.frameRatePerSecond), TermLineStyleCodeText)
 	} else if string.EqualityByByteValue(commandName, "ls") {
 		termFolderPrintFon(termState, windowState, filePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
 	} else if string.EqualityByByteValue(commandName, "cd") {
@@ -385,7 +382,7 @@ func termCommandLineRunFon(cxosState *CxosState, commandLineText str) {
 	} else if string.EqualityByByteValue(commandName, "open") {
 		var appIndex i32 = appIndexByNameFof(windowState, argumentText)
 		if appIndex >= 0 {
-			windowOpenFon(cxosState, appIndex)
+			windowCommandAddFon(windowState, WindowCommandCodeOpen, appIndex, 0, 0)
 		} else {
 			termOutputPrintFon(termState, windowState, sprintf("open: no app %s", argumentText), TermLineStyleCodeError)
 		}
@@ -404,9 +401,9 @@ func termCommandLineRunFon(cxosState *CxosState, commandLineText str) {
 			termOutputPrintFon(termState, windowState, sprintf("  %s %s  port 7 open", renderTextCutToColumnsFof(sprintf("%s          ", traceRelayNames[relayIndex]), 9), traceRelayAddressTexts[relayIndex]), TermLineStyleCodeText)
 		}
 	} else if string.EqualityByByteValue(commandName, "exit") {
-		windowCloseFon(windowState, AppIndexTerm)
+		windowCommandAddFon(windowState, WindowCommandCodeClose, AppIndexTerm, 0, 0)
 	} else if string.EqualityByByteValue(commandName, "reboot") {
-		bootScreenRestartFon(cxosState)
+		termState.termRestartRequested = true
 	} else {
 		termOutputPrintFon(termState, windowState, sprintf("%s: command not found, try help", commandName), TermLineStyleCodeError)
 	}
@@ -456,14 +453,23 @@ func termFileWriteFon(termState *TermState, windowState *WindowState, argumentTe
 	termOutputPrintFon(termState, windowState, sprintf("wrote %d bytes to %s", string.ByteLength(lineText), fileName), TermLineStyleCodeText)
 }
 
-// VAULT, the file browser.
-
+// VaultState is the state of VAULT, the file browser.
 type VaultState struct {
+	// The windowOpenCount of VAULT when it last read its folder.
+	vaultWindowOpenCount i32
 	vaultFolderPathText str
 	vaultEntryNames []str
 	vaultSelectedEntryIndex i32
 	vaultFirstShownEntryIndex i32
 	vaultPreviewLineTexts []str
+}
+
+// vaultSystemUpdateFon reads the folder again when the window opened.
+func vaultSystemUpdateFon(vaultState *VaultState, windowState *WindowState) {
+	if vaultState.vaultWindowOpenCount != windowState.windows[AppIndexVault].windowOpenCount {
+		vaultState.vaultWindowOpenCount = windowState.windows[AppIndexVault].windowOpenCount
+		vaultFolderOpenFon(vaultState, windowState, vaultState.vaultFolderPathText)
+	}
 }
 
 const VaultFirstRowTop = 54
@@ -569,7 +575,7 @@ func vaultSelectedFolderOpenFon(vaultState *VaultState, windowState *WindowState
 	}
 }
 
-func vaultMousePressFon(vaultState *VaultState, windowState *WindowState, appWindow Window, contentX i32, contentY i32) {
+func vaultMousePressFon(vaultState *VaultState, windowState *WindowState, contentX i32, contentY i32) {
 	var firstRowTop i32 = VaultFirstRowTop - WindowTitleBarHeight
 	if contentX < 8 || contentX > 256 || contentY < firstRowTop {
 		return
@@ -594,8 +600,7 @@ func vaultKeyPressFon(vaultState *VaultState, windowState *WindowState, keyCode 
 	}
 }
 
-// PULSE, the system monitor.
-
+// PulseState is the state of PULSE, the system monitor.
 type PulseState struct {
 	pulseLastRedrawSeconds f64
 	pulseTaskBarFrameRateText str
@@ -671,8 +676,6 @@ func pulseTaskBarFrameRateDrawFon(renderState *RenderState, pulseState *PulseSta
 	renderTextDrawFon(renderState, pulseState.pulseTaskBarFrameRateText, i32.f32(screenState.screenWidth - renderTextWidthFof(pulseState.pulseTaskBarFrameRateText, 2) - 12), i32.f32(screenState.screenHeight - 24), 2.0)
 }
 
-// ABOUT.
-
 func aboutContentDrawFon(renderState *RenderState, appWindow Window) {
 	renderTextGlowDrawFon(renderState, "DEEPLINE", 20.0, 40.0, 6.0, 0.3, 0.85, 1.0)
 	renderColorSetFon(0.6, 0.9, 1.0, 1.0)
@@ -690,8 +693,8 @@ func aboutContentDrawFon(renderState *RenderState, appWindow Window) {
 	renderTextDrawFon(renderState, "OPEN TERM", 41.0, 245.0, 2.0)
 }
 
-func aboutMousePressFon(cxosState *CxosState, contentX i32, contentY i32) {
+func aboutMousePressFon(windowState *WindowState, contentX i32, contentY i32) {
 	if contentX >= 20 && contentX < 170 && contentY >= 240 - WindowTitleBarHeight && contentY < 266 - WindowTitleBarHeight {
-		windowOpenFon(cxosState, AppIndexTerm)
+		windowCommandAddFon(windowState, WindowCommandCodeOpen, AppIndexTerm, 0, 0)
 	}
 }

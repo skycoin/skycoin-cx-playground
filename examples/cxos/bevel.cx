@@ -5,18 +5,16 @@ import "sys/gl"
 import "sys/string"
 import "sys/time"
 
-// BEVELDESK, a demo app: a small desktop in the style of the grey,
-// bevelled desktops of the 1990s, with its own windows, icons, task bar
-// and Launch menu. Its windows are on DeskCodeBevelDesk, drawn into
-// the surface of the BevelDesk window.
-
 const BevelDeskTaskBarHeight = 30
 const BevelDeskLaunchMenuWidth = 200
 
 // BevelDeskLaunchMenuButtonWidth is the width of the button that opens the menu.
 const BevelDeskLaunchMenuButtonWidth = 128
+
 const BevelDeskLaunchMenuEntryHeight = 24
 
+// BevelDeskState is the state of BevelDesk, a small desktop in the style of the
+// 1990s. Its windows are on DeskCodeBevelDesk, drawn into its own window.
 type BevelDeskState struct {
 	bevelDeskBackgroundSurface RenderSurface
 	bevelDeskBackgroundDrawn bool
@@ -26,10 +24,12 @@ type BevelDeskState struct {
 	bevelDeskBinEmptyNoteShown bool
 }
 
+// JotterState is the state of Jotter, a note pad.
 type JotterState struct {
 	jotterLineTexts []str
 }
 
+// SketchState is the state of Sketch, a paint grid.
 type SketchState struct {
 	sketchCellPaletteIndexes [646]i32
 	sketchSelectedPaletteIndex i32
@@ -39,10 +39,15 @@ type SketchState struct {
 }
 
 var bevelDeskLaunchMenuEntryTexts []str = []str{"Jotter", "Sketch", "This Machine", "", "Log off"}
+
 var bevelDeskLaunchMenuEntryAppIndexes []i32 = []i32{AppIndexJotter, AppIndexSketch, AppIndexThisMachine, -1, -2}
+
 var bevelDeskIconLabelTexts []str = []str{"This\nMachine", "Jotter", "Sketch", "Bin"}
+
 var sketchPaletteRed []f32 = []f32{1.0, 0.0, 0.8, 0.1, 0.1, 0.95, 0.9, 0.55}
+
 var sketchPaletteGreen []f32 = []f32{1.0, 0.0, 0.15, 0.6, 0.3, 0.8, 0.5, 0.35}
+
 var sketchPaletteBlue []f32 = []f32{1.0, 0.0, 0.2, 0.25, 0.8, 0.2, 0.1, 0.65}
 
 const SketchGridColumnCount = 34
@@ -175,13 +180,6 @@ func bevelDeskBackgroundSurfaceRedrawFon(renderState *RenderState, bevelDeskStat
 	renderSurfaceTargetEndFon()
 }
 
-func bevelDeskOpenPrepareFon(renderState *RenderState, bevelDeskState *BevelDeskState, windowState *WindowState) {
-	if !bevelDeskState.bevelDeskBackgroundDrawn {
-		bevelDeskBackgroundSurfaceRedrawFon(renderState, bevelDeskState, windowState)
-		bevelDeskState.bevelDeskBackgroundDrawn = true
-	}
-}
-
 // bevelDeskWindowDecorationDrawFon draws the frame of a BevelDesk window: grey
 // face, bevel, a plum title bar when focused and a close button.
 func bevelDeskWindowDecorationDrawFon(renderState *RenderState, windowState *WindowState, appWindow Window) {
@@ -279,23 +277,22 @@ func bevelDeskLaunchMenuAtPointEntryIndexFof(windowState *WindowState, contentX 
 	entryIndex = (contentY - menuTop - 4) / BevelDeskLaunchMenuEntryHeight
 }
 
-func bevelDeskLaunchMenuEntryChooseFon(cxosState *CxosState, entryIndex i32) {
+func bevelDeskLaunchMenuEntryChooseFon(windowState *WindowState, entryIndex i32) {
 	global bevelDeskLaunchMenuEntryAppIndexes
-	var windowState *WindowState = &cxosState.windowState
 	var appIndex i32 = bevelDeskLaunchMenuEntryAppIndexes[entryIndex]
 	if appIndex >= 0 {
-		windowOpenFon(cxosState, appIndex)
+		windowCommandAddFon(windowState, WindowCommandCodeOpen, appIndex, 0, 0)
 	} else if appIndex == -2 {
 		pageLogLinePrintFon("bevel log off")
-		windowCloseFon(windowState, AppIndexBevelDesk)
+		windowCommandAddFon(windowState, WindowCommandCodeClose, AppIndexBevelDesk, 0, 0)
 	}
 }
 
-// bevelDeskMousePressFon gets a press at a point of the BevelDesk content.
-func bevelDeskMousePressFon(cxosState *CxosState, appWindow Window, contentX i32, contentY i32) {
-	var windowState *WindowState = &cxosState.windowState
-	var bevelDeskState *BevelDeskState = &cxosState.bevelDeskState
-	var sketchState *SketchState = &cxosState.sketchState
+// bevelDeskMousePressFon gets a press at a point of the BevelDesk content. When
+// it hits the inside of a window, it returns the app and the point in the
+// window, which main passes on. The app is -1 otherwise.
+func bevelDeskMousePressFon(bevelDeskState *BevelDeskState, windowState *WindowState, contentX i32, contentY i32) (innerAppIndex i32, innerWindowX i32, innerWindowY i32) {
+	innerAppIndex = -1
 	var contentHeight i32 = bevelDeskContentHeightFof(windowState)
 	windowRedrawRequestFon(windowState, AppIndexBevelDesk)
 	if bevelDeskState.bevelDeskBinEmptyNoteShown {
@@ -305,7 +302,7 @@ func bevelDeskMousePressFon(cxosState *CxosState, appWindow Window, contentX i32
 		bevelDeskState.bevelDeskLaunchMenuOpen = false
 		var entryIndex i32 = bevelDeskLaunchMenuAtPointEntryIndexFof(windowState, contentX, contentY)
 		if entryIndex >= 0 {
-			bevelDeskLaunchMenuEntryChooseFon(cxosState, entryIndex)
+			bevelDeskLaunchMenuEntryChooseFon(windowState, entryIndex)
 			return
 		}
 	}
@@ -319,7 +316,7 @@ func bevelDeskMousePressFon(cxosState *CxosState, appWindow Window, contentX i32
 		for tabAppIndex := AppIndexJotter; tabAppIndex < AppCount; tabAppIndex++ {
 			if windowState.windows[tabAppIndex].windowOpen {
 				if contentX >= tabLeft && contentX < tabLeft + 128 {
-					windowOpenFon(cxosState, tabAppIndex)
+					windowCommandAddFon(windowState, WindowCommandCodeOpen, tabAppIndex, 0, 0)
 					return
 				}
 				tabLeft = tabLeft + 132
@@ -330,33 +327,29 @@ func bevelDeskMousePressFon(cxosState *CxosState, appWindow Window, contentX i32
 	var appIndex i32 = windowAtPointAppIndexFof(windowState, DeskCodeBevelDesk, contentX, contentY)
 	if appIndex >= 0 {
 		var innerWindow Window = windowState.windows[appIndex]
-		windowRaiseFon(windowState, appIndex)
+		windowCommandAddFon(windowState, WindowCommandCodeRaise, appIndex, 0, 0)
 		bevelDeskWindowsRedrawRequestFon(windowState)
-		var innerWindowX i32 = contentX - innerWindow.windowPositionX
-		var innerWindowY i32 = contentY - innerWindow.windowPositionY
+		innerWindowX = contentX - innerWindow.windowPositionX
+		innerWindowY = contentY - innerWindow.windowPositionY
 		if innerWindowY < 24 {
 			if innerWindowX >= innerWindow.windowWidth - 24 {
-				windowCloseFon(windowState, appIndex)
+				windowCommandAddFon(windowState, WindowCommandCodeClose, appIndex, 0, 0)
 				return
 			}
-			windowDragStartFon(windowState, appIndex, innerWindowX, innerWindowY)
+			windowCommandAddFon(windowState, WindowCommandCodeDragStart, appIndex, innerWindowX, innerWindowY)
 			return
 		}
-		if appIndex == AppIndexSketch {
-			sketchMousePressFon(sketchState, windowState, innerWindow, innerWindowX, innerWindowY)
-		} else if appIndex == AppIndexThisMachine {
-			thisMachineMousePressFon(windowState, innerWindow, innerWindowX, innerWindowY)
-		}
+		innerAppIndex = appIndex
 		return
 	}
 	if contentX >= 14 && contentX < 80 && contentY >= 16 {
 		var iconIndex i32 = (contentY - 16) / 84
 		if iconIndex == 0 {
-			windowOpenFon(cxosState, AppIndexThisMachine)
+			windowCommandAddFon(windowState, WindowCommandCodeOpen, AppIndexThisMachine, 0, 0)
 		} else if iconIndex == 1 {
-			windowOpenFon(cxosState, AppIndexJotter)
+			windowCommandAddFon(windowState, WindowCommandCodeOpen, AppIndexJotter, 0, 0)
 		} else if iconIndex == 2 {
-			windowOpenFon(cxosState, AppIndexSketch)
+			windowCommandAddFon(windowState, WindowCommandCodeOpen, AppIndexSketch, 0, 0)
 		} else if iconIndex == 3 {
 			bevelDeskState.bevelDeskBinEmptyNoteShown = true
 			pageLogLinePrintFon("bevel bin")
@@ -375,21 +368,19 @@ func bevelDeskWindowsRedrawRequestFon(windowState *WindowState) {
 	windowRedrawRequestFon(windowState, AppIndexBevelDesk)
 }
 
-func bevelDeskKeyPressFon(jotterState *JotterState, windowState *WindowState, keyCode i32, modifierKeyBits i32) {
-	if windowFocusedAppIndexFof(windowState, DeskCodeBevelDesk) == AppIndexJotter {
-		jotterKeyPressFon(jotterState, windowState, keyCode, modifierKeyBits)
+// bevelDeskSystemUpdateFon draws the background when the window opens for the
+// first time, and requests a redraw each minute for the clock.
+func bevelDeskSystemUpdateFon(renderState *RenderState, bevelDeskState *BevelDeskState, windowState *WindowState) {
+	if windowState.windows[AppIndexBevelDesk].windowOpen && !bevelDeskState.bevelDeskBackgroundDrawn {
+		bevelDeskBackgroundSurfaceRedrawFon(renderState, bevelDeskState, windowState)
+		bevelDeskState.bevelDeskBackgroundDrawn = true
 	}
-}
-
-func bevelDeskSystemUpdateFon(bevelDeskState *BevelDeskState, windowState *WindowState) {
 	var clockUnixMinutes i32 = i64.i32(time.UnixMilli() / 60000L)
 	if clockUnixMinutes != bevelDeskState.bevelDeskClockUnixMinutes {
 		bevelDeskState.bevelDeskClockUnixMinutes = clockUnixMinutes
 		windowRedrawRequestFon(windowState, AppIndexBevelDesk)
 	}
 }
-
-// Jotter, a note pad.
 
 func jotterContentDrawFon(renderState *RenderState, jotterState *JotterState, appWindow Window) {
 	var windowWidth f32 = i32.f32(appWindow.windowWidth)
@@ -446,8 +437,6 @@ func jotterKeyPressFon(jotterState *JotterState, windowState *WindowState, keyCo
 	windowRedrawRequestFon(windowState, AppIndexJotter)
 }
 
-// Sketch, a paint grid.
-
 func sketchPaletteColorSetFon(paletteIndex i32) {
 	global sketchPaletteRed, sketchPaletteGreen, sketchPaletteBlue
 	renderColorSetFon(sketchPaletteRed[paletteIndex], sketchPaletteGreen[paletteIndex], sketchPaletteBlue[paletteIndex], 1.0)
@@ -488,7 +477,7 @@ func sketchCellPaintFon(sketchState *SketchState, windowState *WindowState, wind
 	}
 }
 
-func sketchMousePressFon(sketchState *SketchState, windowState *WindowState, appWindow Window, windowX i32, windowY i32) {
+func sketchMousePressFon(sketchState *SketchState, windowState *WindowState, windowX i32, windowY i32) {
 	var paletteTop i32 = SketchGridTop + SketchGridRowCount * SketchGridCellSize + 8
 	if windowY >= paletteTop && windowY < paletteTop + 24 && windowX >= SketchGridLeft && windowX < SketchGridLeft + 8 * 30 {
 		sketchState.sketchSelectedPaletteIndex = (windowX - SketchGridLeft) / 30
@@ -523,8 +512,7 @@ func sketchMouseReleaseFon(sketchState *SketchState) {
 	sketchState.sketchPainting = false
 }
 
-// This Machine, the about box of BevelDesk.
-
+// thisMachineContentDrawFon draws the about box of BevelDesk.
 func thisMachineContentDrawFon(renderState *RenderState, appWindow Window) {
 	bevelDeskIconDrawFon(renderState, 0, 16.0, 36.0)
 	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
@@ -540,6 +528,6 @@ func thisMachineContentDrawFon(renderState *RenderState, appWindow Window) {
 
 func thisMachineMousePressFon(windowState *WindowState, appWindow Window, windowX i32, windowY i32) {
 	if windowX >= appWindow.windowWidth - 84 && windowX < appWindow.windowWidth - 12 && windowY >= appWindow.windowHeight - 34 && windowY < appWindow.windowHeight - 10 {
-		windowCloseFon(windowState, AppIndexThisMachine)
+		windowCommandAddFon(windowState, WindowCommandCodeClose, AppIndexThisMachine, 0, 0)
 	}
 }

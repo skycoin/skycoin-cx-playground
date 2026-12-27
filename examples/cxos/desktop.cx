@@ -21,7 +21,6 @@ const (
 
 const DeskCodeDeepline = 0
 const DeskCodeBevelDesk = 1
-
 const WindowTitleBarHeight = 24
 const DesktopTopBarHeight = 28
 const DesktopTaskBarHeight = 32
@@ -38,8 +37,25 @@ type Window struct {
 	windowAppName str
 	windowTitleText str
 	windowOpen bool
+	// windowOpenCount grows when the window opens, so that its app sees it.
+	windowOpenCount i32
 	windowRedrawNeeded bool
 	windowSurface RenderSurface
+}
+
+// windowCommandAddFon adds a command for the next windowSystemUpdateFon.
+func windowCommandAddFon(windowState *WindowState, commandCode i32, appIndex i32, commandX i32, commandY i32) {
+	if windowState.windowCommandCount == len(windowState.windowCommands) {
+		pageLogLinePrintFon("window command lost, too many in one update")
+		return
+	}
+	var windowCommand WindowCommand
+	windowCommand.windowCommandCode = commandCode
+	windowCommand.windowCommandAppIndex = appIndex
+	windowCommand.windowCommandX = commandX
+	windowCommand.windowCommandY = commandY
+	windowState.windowCommands[windowState.windowCommandCount] = windowCommand
+	windowState.windowCommandCount++
 }
 
 type WindowState struct {
@@ -52,6 +68,34 @@ type WindowState struct {
 	windowDragAppIndex i32
 	windowDragOffsetX i32
 	windowDragOffsetY i32
+	// The commands that windowSystemUpdateFon runs next, the first one first.
+	windowCommands [64]WindowCommand
+	windowCommandCount i32
+}
+
+// What a WindowCommand asks for.
+const (
+	// Open opens the window of an app, or raises it when it is open.
+	WindowCommandCodeOpen = iota
+	WindowCommandCodeClose
+	WindowCommandCodeRaise
+	WindowCommandCodeFocusCycle
+	// MoveBy moves the window by an offset in pixels.
+	WindowCommandCodeMoveBy
+	// DragStart holds the window at an offset in it, DragMove takes it to a
+	// point of the screen, and DragStop leaves it there.
+	WindowCommandCodeDragStart
+	WindowCommandCodeDragMove
+	WindowCommandCodeDragStop
+)
+
+// WindowCommand asks the window system for one change. X and Y are an offset
+// or a point, as the code says.
+type WindowCommand struct {
+	windowCommandCode i32
+	windowCommandAppIndex i32
+	windowCommandX i32
+	windowCommandY i32
 }
 
 type DesktopState struct {
@@ -64,11 +108,14 @@ type DesktopState struct {
 	desktopLaunchMenuOpen bool
 	desktopLaunchMenuRedrawNeeded bool
 	desktopLaunchMenuHoverEntryIndex i32
+	// True after RESTART DEEPLINE, until main restarts the desktop.
+	desktopRestartRequested bool
 	desktopClockText str
 	desktopClockUnixSeconds i64
 }
 
 var desktopLaunchMenuEntryTexts []str = []str{"TERM      console", "VAULT     files", "PULSE     frame rate", "TRACE     relay map", "BEVELDESK retro demo", "ABOUT     DEEPLINE", "RESTART DEEPLINE"}
+
 var desktopLaunchMenuEntryAppIndexes []i32 = []i32{AppIndexTerm, AppIndexVault, AppIndexPulse, AppIndexTrace, AppIndexBevelDesk, AppIndexAbout, -1}
 
 func windowCreateFon(windowState *WindowState, appIndex i32, deskCode i32, appName str, titleText str, positionX i32, positionY i32, width i32, height i32) {
@@ -159,12 +206,11 @@ func windowRaiseFon(windowState *WindowState, appIndex i32) {
 	}
 }
 
-func windowOpenFon(cxosState *CxosState, appIndex i32) {
-	var windowState *WindowState = &cxosState.windowState
+func windowOpenFon(windowState *WindowState, appIndex i32) {
 	if !windowState.windows[appIndex].windowOpen {
 		windowState.windows[appIndex].windowOpen = true
+		windowState.windows[appIndex].windowOpenCount++
 		windowState.windows[appIndex].windowRedrawNeeded = true
-		appOpenPrepareFon(cxosState, appIndex)
 		pageLogLinePrintFon(sprintf("open %s", windowState.windows[appIndex].windowAppName))
 	}
 	windowRaiseFon(windowState, appIndex)
@@ -173,6 +219,59 @@ func windowOpenFon(cxosState *CxosState, appIndex i32) {
 		windowRedrawRequestFon(windowState, appIndex)
 	}
 	pageLogLinePrintFon(sprintf("focus %s", windowState.windows[appIndex].windowAppName))
+}
+
+// windowMoveByFon moves a window by an offset and logs the new position.
+func windowMoveByFon(windowState *WindowState, screenState *ScreenState, appIndex i32, offsetX i32, offsetY i32) {
+	windowMoveFon(windowState, screenState, appIndex, windowState.windows[appIndex].windowPositionX + offsetX, windowState.windows[appIndex].windowPositionY + offsetY)
+	pageLogLinePrintFon(sprintf("move %s %d %d", windowState.windows[appIndex].windowAppName, windowState.windows[appIndex].windowPositionX, windowState.windows[appIndex].windowPositionY))
+}
+
+// windowDragMoveFon takes the dragged window to a point of the screen.
+func windowDragMoveFon(windowState *WindowState, screenState *ScreenState, screenX i32, screenY i32) {
+	if windowState.windowDragAppIndex < 0 {
+		return
+	}
+	var positionX i32 = screenX - windowState.windowDragOffsetX
+	var positionY i32 = screenY - windowState.windowDragOffsetY
+	if windowState.windows[windowState.windowDragAppIndex].windowDeskCode == DeskCodeBevelDesk {
+		positionX = positionX - windowState.windows[AppIndexBevelDesk].windowPositionX
+		positionY = positionY - windowState.windows[AppIndexBevelDesk].windowPositionY - WindowTitleBarHeight
+	}
+	windowMoveFon(windowState, screenState, windowState.windowDragAppIndex, positionX, positionY)
+}
+
+func windowDragStopFon(windowState *WindowState) {
+	if windowState.windowDragAppIndex >= 0 {
+		var appWindow Window = windowState.windows[windowState.windowDragAppIndex]
+		pageLogLinePrintFon(sprintf("move %s %d %d", appWindow.windowAppName, appWindow.windowPositionX, appWindow.windowPositionY))
+		windowState.windowDragAppIndex = -1
+	}
+}
+
+// windowSystemUpdateFon runs the commands that the other systems added.
+func windowSystemUpdateFon(windowState *WindowState, screenState *ScreenState) {
+	for commandIndex := 0; commandIndex < windowState.windowCommandCount; commandIndex++ {
+		var windowCommand WindowCommand = windowState.windowCommands[commandIndex]
+		if windowCommand.windowCommandCode == WindowCommandCodeOpen {
+			windowOpenFon(windowState, windowCommand.windowCommandAppIndex)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeClose {
+			windowCloseFon(windowState, windowCommand.windowCommandAppIndex)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeRaise {
+			windowRaiseFon(windowState, windowCommand.windowCommandAppIndex)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeFocusCycle {
+			windowFocusCycleFon(windowState)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeMoveBy {
+			windowMoveByFon(windowState, screenState, windowCommand.windowCommandAppIndex, windowCommand.windowCommandX, windowCommand.windowCommandY)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeDragStart {
+			windowDragStartFon(windowState, windowCommand.windowCommandAppIndex, windowCommand.windowCommandX, windowCommand.windowCommandY)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeDragMove {
+			windowDragMoveFon(windowState, screenState, windowCommand.windowCommandX, windowCommand.windowCommandY)
+		} else if windowCommand.windowCommandCode == WindowCommandCodeDragStop {
+			windowDragStopFon(windowState)
+		}
+	}
+	windowState.windowCommandCount = 0
 }
 
 func windowCloseFon(windowState *WindowState, appIndex i32) {
@@ -268,23 +367,6 @@ func windowMoveFon(windowState *WindowState, screenState *ScreenState, appIndex 
 	if appWindow.windowDeskCode == DeskCodeBevelDesk {
 		windowState.windows[AppIndexBevelDesk].windowRedrawNeeded = true
 	}
-}
-
-// windowSurfaceRedrawFon draws the decoration and content of a window into its
-// surface.
-func windowSurfaceRedrawFon(cxosState *CxosState, appIndex i32) {
-	var renderState *RenderState = &cxosState.renderState
-	var windowState *WindowState = &cxosState.windowState
-	var appWindow Window = windowState.windows[appIndex]
-	renderSurfaceTargetBeginFon(renderState, appWindow.windowSurface)
-	if appWindow.windowDeskCode == DeskCodeDeepline {
-		windowDecorationDrawFon(renderState, appWindow)
-	} else {
-		bevelDeskWindowDecorationDrawFon(renderState, windowState, appWindow)
-	}
-	appContentDrawFon(cxosState, appIndex, appWindow)
-	renderSurfaceTargetEndFon()
-	windowState.windows[appIndex].windowRedrawNeeded = false
 }
 
 // windowDecorationDrawFon draws the DEEPLINE frame of a window: a dark glass
@@ -500,37 +582,18 @@ func desktopLaunchMenuToggleFon(desktopState *DesktopState) {
 	}
 }
 
-func desktopLaunchMenuEntryChooseFon(cxosState *CxosState, entryIndex i32) {
+func desktopLaunchMenuEntryChooseFon(desktopState *DesktopState, windowState *WindowState, entryIndex i32) {
 	global desktopLaunchMenuEntryAppIndexes
-	var desktopState *DesktopState = &cxosState.desktopState
 	desktopState.desktopLaunchMenuOpen = false
 	if desktopLaunchMenuEntryAppIndexes[entryIndex] < 0 {
-		bootScreenRestartFon(cxosState)
+		desktopState.desktopRestartRequested = true
 		return
 	}
-	windowOpenFon(cxosState, desktopLaunchMenuEntryAppIndexes[entryIndex])
+	windowCommandAddFon(windowState, WindowCommandCodeOpen, desktopLaunchMenuEntryAppIndexes[entryIndex], 0, 0)
 }
 
-// desktopFrameDrawFon redraws the surfaces that changed and composes the screen.
-func desktopFrameDrawFon(cxosState *CxosState) {
-	var renderState *RenderState = &cxosState.renderState
-	var screenState *ScreenState = &cxosState.screenState
-	var frameStatisticsState *FrameStatisticsState = &cxosState.frameStatisticsState
-	var windowState *WindowState = &cxosState.windowState
-	var desktopState *DesktopState = &cxosState.desktopState
-	var pulseState *PulseState = &cxosState.pulseState
-	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
-		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
-		if windowState.windows[stackAppIndex].windowDeskCode == DeskCodeBevelDesk && windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowRedrawNeeded {
-			windowSurfaceRedrawFon(cxosState, stackAppIndex)
-		}
-	}
-	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
-		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
-		if windowState.windows[stackAppIndex].windowDeskCode == DeskCodeDeepline && windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowRedrawNeeded {
-			windowSurfaceRedrawFon(cxosState, stackAppIndex)
-		}
-	}
+// desktopSurfacesRedrawFon draws the surfaces of the desktop that changed.
+func desktopSurfacesRedrawFon(renderState *RenderState, desktopState *DesktopState, windowState *WindowState, screenState *ScreenState) {
 	if desktopState.desktopBackgroundRedrawNeeded {
 		desktopBackgroundSurfaceRedrawFon(renderState, desktopState, screenState)
 	}
@@ -540,53 +603,55 @@ func desktopFrameDrawFon(cxosState *CxosState) {
 	if desktopState.desktopLaunchMenuOpen && desktopState.desktopLaunchMenuRedrawNeeded {
 		desktopLaunchMenuSurfaceRedrawFon(renderState, desktopState)
 	}
-	renderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
+}
+
+// desktopBackgroundDrawFon draws what lies under the windows.
+func desktopBackgroundDrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
 	renderSurfaceDrawFon(renderState, desktopState.desktopBackgroundSurface, 0, 0, 1.0)
 	desktopClockDrawFon(renderState, desktopState, screenState)
-	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
-	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
-		var stackAppIndex i32 = windowState.windowStackAppIndexes[stackIndex]
-		if windowState.windows[stackAppIndex].windowOpen && windowState.windows[stackAppIndex].windowDeskCode == DeskCodeDeepline {
-			var appWindow Window = windowState.windows[stackAppIndex]
-			var windowLeft f32 = i32.f32(appWindow.windowPositionX)
-			var windowTop f32 = i32.f32(appWindow.windowPositionY)
-			var windowWidth f32 = i32.f32(appWindow.windowWidth)
-			var windowHeight f32 = i32.f32(appWindow.windowHeight)
-			renderColorSetFon(0.0, 0.0, 0.0, 0.35)
-			renderRectangleFillFon(renderState, windowLeft + 8.0, windowTop + 10.0, windowWidth, windowHeight)
-			if stackAppIndex == focusedAppIndex {
-				renderColorSetFon(0.2, 0.7, 1.0, 0.10)
-				renderRectangleOutlineDrawFon(renderState, windowLeft - 6.0, windowTop - 6.0, windowWidth + 12.0, windowHeight + 12.0, 3.0)
-				renderColorSetFon(0.2, 0.75, 1.0, 0.22)
-				renderRectangleOutlineDrawFon(renderState, windowLeft - 3.0, windowTop - 3.0, windowWidth + 6.0, windowHeight + 6.0, 2.0)
-			}
-			renderSurfaceDrawFon(renderState, appWindow.windowSurface, appWindow.windowPositionX, appWindow.windowPositionY, 1.0)
-			if stackAppIndex == focusedAppIndex {
-				renderColorSetFon(0.35, 0.9, 1.0, 0.9)
-				renderRectangleOutlineDrawFon(renderState, windowLeft, windowTop, windowWidth, windowHeight, 1.0)
-			}
-			appAnimationDrawFon(cxosState, stackAppIndex, appWindow)
-		}
+}
+
+// desktopWindowDrawFon draws the surface of a window with its shadow, and with
+// a glow when it is focused.
+func desktopWindowDrawFon(renderState *RenderState, appWindow Window, focused bool) {
+	var windowLeft f32 = i32.f32(appWindow.windowPositionX)
+	var windowTop f32 = i32.f32(appWindow.windowPositionY)
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	var windowHeight f32 = i32.f32(appWindow.windowHeight)
+	renderColorSetFon(0.0, 0.0, 0.0, 0.35)
+	renderRectangleFillFon(renderState, windowLeft + 8.0, windowTop + 10.0, windowWidth, windowHeight)
+	if focused {
+		renderColorSetFon(0.2, 0.7, 1.0, 0.10)
+		renderRectangleOutlineDrawFon(renderState, windowLeft - 6.0, windowTop - 6.0, windowWidth + 12.0, windowHeight + 12.0, 3.0)
+		renderColorSetFon(0.2, 0.75, 1.0, 0.22)
+		renderRectangleOutlineDrawFon(renderState, windowLeft - 3.0, windowTop - 3.0, windowWidth + 6.0, windowHeight + 6.0, 2.0)
 	}
+	renderSurfaceDrawFon(renderState, appWindow.windowSurface, appWindow.windowPositionX, appWindow.windowPositionY, 1.0)
+	if focused {
+		renderColorSetFon(0.35, 0.9, 1.0, 0.9)
+		renderRectangleOutlineDrawFon(renderState, windowLeft, windowTop, windowWidth, windowHeight, 1.0)
+	}
+}
+
+func desktopTaskBarDrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
 	renderSurfaceDrawFon(renderState, desktopState.desktopTaskBarSurface, 0, screenState.screenHeight - DesktopTaskBarHeight, 1.0)
-	pulseTaskBarFrameRateDrawFon(renderState, pulseState, frameStatisticsState, screenState)
+}
+
+func desktopLaunchMenuDrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
 	if desktopState.desktopLaunchMenuOpen {
 		renderSurfaceDrawFon(renderState, desktopState.desktopLaunchMenuSurface, 6, desktopLaunchMenuTopFof(desktopState, screenState), 1.0)
 	}
-	renderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
-	renderScreenTargetEndFon()
 }
 
 // desktopMousePressFon handles a press of the left button at a point of the
-// screen.
-func desktopMousePressFon(cxosState *CxosState, screenX i32, screenY i32) {
-	var screenState *ScreenState = &cxosState.screenState
-	var windowState *WindowState = &cxosState.windowState
-	var desktopState *DesktopState = &cxosState.desktopState
+// screen. When it hits the content of a window, it returns the app and the
+// point in the content, which main passes on. The app is -1 otherwise.
+func desktopMousePressFon(desktopState *DesktopState, windowState *WindowState, screenState *ScreenState, screenX i32, screenY i32) (contentAppIndex i32, contentX i32, contentY i32) {
+	contentAppIndex = -1
 	if desktopState.desktopLaunchMenuOpen {
 		var entryIndex i32 = desktopLaunchMenuAtPointEntryIndexFof(desktopState, screenState, screenX, screenY)
 		if entryIndex >= 0 {
-			desktopLaunchMenuEntryChooseFon(cxosState, entryIndex)
+			desktopLaunchMenuEntryChooseFon(desktopState, windowState, entryIndex)
 			return
 		}
 		desktopState.desktopLaunchMenuOpen = false
@@ -599,55 +664,42 @@ func desktopMousePressFon(cxosState *CxosState, screenX i32, screenY i32) {
 		if tabAppIndex == -2 {
 			desktopLaunchMenuToggleFon(desktopState)
 		} else if tabAppIndex >= 0 {
-			windowRaiseFon(windowState, tabAppIndex)
-			pageLogLinePrintFon(sprintf("focus %s", windowState.windows[tabAppIndex].windowAppName))
+			windowCommandAddFon(windowState, WindowCommandCodeOpen, tabAppIndex, 0, 0)
 		}
 		return
 	}
 	var appIndex i32 = windowAtPointAppIndexFof(windowState, DeskCodeDeepline, screenX, screenY)
 	if appIndex >= 0 {
 		var appWindow Window = windowState.windows[appIndex]
-		windowRaiseFon(windowState, appIndex)
+		windowCommandAddFon(windowState, WindowCommandCodeRaise, appIndex, 0, 0)
 		var windowX i32 = screenX - appWindow.windowPositionX
 		var windowY i32 = screenY - appWindow.windowPositionY
 		if windowY < WindowTitleBarHeight {
 			if windowX >= appWindow.windowWidth - 24 {
-				windowCloseFon(windowState, appIndex)
+				windowCommandAddFon(windowState, WindowCommandCodeClose, appIndex, 0, 0)
 				return
 			}
-			windowDragStartFon(windowState, appIndex, windowX, windowY)
+			windowCommandAddFon(windowState, WindowCommandCodeDragStart, appIndex, windowX, windowY)
 			return
 		}
-		appMousePressFon(cxosState, appIndex, appWindow, windowX, windowY - WindowTitleBarHeight)
+		contentAppIndex = appIndex
+		contentX = windowX
+		contentY = windowY - WindowTitleBarHeight
 		return
 	}
 	var iconAppIndex i32 = desktopIconAtPointAppIndexFof(screenX, screenY)
 	if iconAppIndex >= 0 {
-		windowOpenFon(cxosState, iconAppIndex)
+		windowCommandAddFon(windowState, WindowCommandCodeOpen, iconAppIndex, 0, 0)
 	}
 }
 
-func desktopMouseReleaseFon(cxosState *CxosState) {
-	var windowState *WindowState = &cxosState.windowState
-	if windowState.windowDragAppIndex >= 0 {
-		var appWindow Window = windowState.windows[windowState.windowDragAppIndex]
-		pageLogLinePrintFon(sprintf("move %s %d %d", appWindow.windowAppName, appWindow.windowPositionX, appWindow.windowPositionY))
-		windowState.windowDragAppIndex = -1
-	}
-	appMouseReleaseFon(cxosState)
+func desktopMouseReleaseFon(windowState *WindowState) {
+	windowCommandAddFon(windowState, WindowCommandCodeDragStop, -1, 0, 0)
 }
 
-func desktopMouseMoveFon(cxosState *CxosState, screenX i32, screenY i32) {
-	var screenState *ScreenState = &cxosState.screenState
-	var windowState *WindowState = &cxosState.windowState
-	var desktopState *DesktopState = &cxosState.desktopState
+func desktopMouseMoveFon(desktopState *DesktopState, windowState *WindowState, screenState *ScreenState, screenX i32, screenY i32) {
 	if windowState.windowDragAppIndex >= 0 {
-		if windowState.windows[windowState.windowDragAppIndex].windowDeskCode == DeskCodeDeepline {
-			windowMoveFon(windowState, screenState, windowState.windowDragAppIndex, screenX - windowState.windowDragOffsetX, screenY - windowState.windowDragOffsetY)
-		} else {
-			var bevelDeskWindow Window = windowState.windows[AppIndexBevelDesk]
-			windowMoveFon(windowState, screenState, windowState.windowDragAppIndex, screenX - bevelDeskWindow.windowPositionX - windowState.windowDragOffsetX, screenY - bevelDeskWindow.windowPositionY - WindowTitleBarHeight - windowState.windowDragOffsetY)
-		}
+		windowCommandAddFon(windowState, WindowCommandCodeDragMove, -1, screenX, screenY)
 		return
 	}
 	if desktopState.desktopLaunchMenuOpen {
@@ -657,16 +709,13 @@ func desktopMouseMoveFon(cxosState *CxosState, screenX i32, screenY i32) {
 			desktopState.desktopLaunchMenuRedrawNeeded = true
 		}
 	}
-	appMouseMoveFon(cxosState, screenX, screenY)
 }
 
-// desktopKeyPressFon handles a key press: the launch menu, focus and window
-// keys, then the focused app.
-func desktopKeyPressFon(cxosState *CxosState, keyCode i32, modifierKeyBits i32) {
+// desktopKeyPressFon handles the keys of the launch menu, focus and windows.
+// It returns the focused app for any other key, which main passes on, or -1.
+func desktopKeyPressFon(desktopState *DesktopState, windowState *WindowState, keyCode i32, modifierKeyBits i32) (keyAppIndex i32) {
 	global desktopLaunchMenuEntryTexts
-	var screenState *ScreenState = &cxosState.screenState
-	var windowState *WindowState = &cxosState.windowState
-	var desktopState *DesktopState = &cxosState.desktopState
+	keyAppIndex = -1
 	if keyCode == cxostext.KeyCodeGraveAccent {
 		desktopLaunchMenuToggleFon(desktopState)
 		return
@@ -679,40 +728,38 @@ func desktopKeyPressFon(cxosState *CxosState, keyCode i32, modifierKeyBits i32) 
 			desktopState.desktopLaunchMenuHoverEntryIndex = (desktopState.desktopLaunchMenuHoverEntryIndex + 1) % len(desktopLaunchMenuEntryTexts)
 			desktopState.desktopLaunchMenuRedrawNeeded = true
 		} else if keyCode == cxostext.KeyCodeEnter && desktopState.desktopLaunchMenuHoverEntryIndex >= 0 {
-			desktopLaunchMenuEntryChooseFon(cxosState, desktopState.desktopLaunchMenuHoverEntryIndex)
+			desktopLaunchMenuEntryChooseFon(desktopState, windowState, desktopState.desktopLaunchMenuHoverEntryIndex)
 		} else if keyCode == cxostext.KeyCodeEscape {
 			desktopState.desktopLaunchMenuOpen = false
 		}
 		return
 	}
-	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
 	if keyCode == cxostext.KeyCodeTab {
-		windowFocusCycleFon(windowState)
+		windowCommandAddFon(windowState, WindowCommandCodeFocusCycle, -1, 0, 0)
 		return
 	}
+	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
 	if focusedAppIndex < 0 {
 		return
 	}
 	if keyCode == cxostext.KeyCodeEscape {
-		windowCloseFon(windowState, focusedAppIndex)
+		windowCommandAddFon(windowState, WindowCommandCodeClose, focusedAppIndex, 0, 0)
 		return
 	}
 	if modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl && keyCode >= cxostext.KeyCodeArrowRight && keyCode <= cxostext.KeyCodeArrowUp {
-		var appWindow Window = windowState.windows[focusedAppIndex]
-		var moveX i32
-		var moveY i32
+		var offsetX i32
+		var offsetY i32
 		if keyCode == cxostext.KeyCodeArrowRight {
-			moveX = 16
+			offsetX = 16
 		} else if keyCode == cxostext.KeyCodeArrowLeft {
-			moveX = -16
+			offsetX = -16
 		} else if keyCode == cxostext.KeyCodeArrowDown {
-			moveY = 16
+			offsetY = 16
 		} else {
-			moveY = -16
+			offsetY = -16
 		}
-		windowMoveFon(windowState, screenState, focusedAppIndex, appWindow.windowPositionX + moveX, appWindow.windowPositionY + moveY)
-		pageLogLinePrintFon(sprintf("move %s %d %d", appWindow.windowAppName, windowState.windows[focusedAppIndex].windowPositionX, windowState.windows[focusedAppIndex].windowPositionY))
+		windowCommandAddFon(windowState, WindowCommandCodeMoveBy, focusedAppIndex, offsetX, offsetY)
 		return
 	}
-	appKeyPressFon(cxosState, focusedAppIndex, keyCode, modifierKeyBits)
+	keyAppIndex = focusedAppIndex
 }

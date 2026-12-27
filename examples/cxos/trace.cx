@@ -4,10 +4,6 @@ import "cxostext"
 import "sys/gl"
 import "sys/string"
 
-// TRACE, the netmap: pick relays on a world map to bounce a link through,
-// then hold the link while a trace runs back along the route. More relays
-// give more time.
-
 // The land of the world, 72 by 30 cells of 5 degrees from 75 north, drawn
 // for this program. # is land.
 var traceWorldMapRowTexts []str = []str{
@@ -58,6 +54,8 @@ const TraceLinkPhaseCodeLinked = 1
 const TraceLinkPhaseCodeCaught = 2
 const TraceLinkPhaseCodeCleanExit = 3
 
+// TraceState is the state of TRACE, where a link through relays on a world map
+// has to hold while a trace runs back along it. More relays give more time.
 type TraceState struct {
 	traceWorldMapTextureIdentifier i32
 	traceRouteRelayIndexes []i32
