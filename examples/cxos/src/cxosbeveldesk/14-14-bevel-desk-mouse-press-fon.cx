@@ -1,0 +1,73 @@
+package cxosbeveldesk
+
+import "cxostext"
+import "cxoswindow"
+
+// BevelDeskMousePressFon gets a press at a point of the BevelDesk content. When
+// it hits the inside of a window, it returns the app and the point in the
+// window, which main passes on. The app is -1 otherwise.
+func BevelDeskMousePressFon(bevelDeskState *BevelDeskState, windowState *cxoswindow.WindowState, contentX i32, contentY i32) (innerAppIndex i32, innerWindowX i32, innerWindowY i32) {
+	innerAppIndex = -1
+	var contentHeight i32 = BevelDeskContentHeightFof(windowState)
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexBevelDesk)
+	if bevelDeskState.bevelDeskBinEmptyNoteShown {
+		bevelDeskState.bevelDeskBinEmptyNoteShown = false
+	}
+	if bevelDeskState.bevelDeskLaunchMenuOpen {
+		bevelDeskState.bevelDeskLaunchMenuOpen = false
+		var entryIndex i32 = BevelDeskLaunchMenuAtPointEntryIndexFof(windowState, contentX, contentY)
+		if entryIndex >= 0 {
+			BevelDeskLaunchMenuEntryChooseFon(windowState, entryIndex)
+			return
+		}
+	}
+	if contentY >= contentHeight - cxoswindow.DeskBevelDeskTaskBarHeight {
+		if contentX >= 4 && contentX < 4 + BevelDeskLaunchMenuButtonWidth {
+			bevelDeskState.bevelDeskLaunchMenuOpen = true
+			cxostext.PageLogLinePrintFon("bevel launch menu")
+			return
+		}
+		var tabLeft i32 = BevelDeskLaunchMenuButtonWidth + 10
+		for tabAppIndex := cxoswindow.AppIndexJotter; tabAppIndex < cxoswindow.AppCount; tabAppIndex++ {
+			if windowState.windows[tabAppIndex].windowOpen {
+				if contentX >= tabLeft && contentX < tabLeft + 128 {
+					cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, tabAppIndex, 0, 0)
+					return
+				}
+				tabLeft = tabLeft + 132
+			}
+		}
+		return
+	}
+	var appIndex i32 = cxoswindow.WindowAtPointAppIndexFof(windowState, cxoswindow.DeskCodeBevelDesk, contentX, contentY)
+	if appIndex >= 0 {
+		var innerWindow cxoswindow.Window = windowState.windows[appIndex]
+		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeRaise, appIndex, 0, 0)
+		BevelDeskWindowsRedrawRequestFon(windowState)
+		innerWindowX = contentX - innerWindow.windowPositionX
+		innerWindowY = contentY - innerWindow.windowPositionY
+		if innerWindowY < 24 {
+			if innerWindowX >= innerWindow.windowWidth - 24 {
+				cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeClose, appIndex, 0, 0)
+				return
+			}
+			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeDragStart, appIndex, innerWindowX, innerWindowY)
+			return
+		}
+		innerAppIndex = appIndex
+		return
+	}
+	if contentX >= 14 && contentX < 80 && contentY >= 16 {
+		var iconIndex i32 = (contentY - 16) / 84
+		if iconIndex == 0 {
+			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, cxoswindow.AppIndexThisMachine, 0, 0)
+		} else if iconIndex == 1 {
+			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, cxoswindow.AppIndexJotter, 0, 0)
+		} else if iconIndex == 2 {
+			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, cxoswindow.AppIndexSketch, 0, 0)
+		} else if iconIndex == 3 {
+			bevelDeskState.bevelDeskBinEmptyNoteShown = true
+			cxostext.PageLogLinePrintFon("bevel bin")
+		}
+	}
+}

@@ -1,0 +1,6 @@
+package cxosterm
+
+const TermLineStyleCodeText = 0
+const TermLineStyleCodeEcho = 1
+const TermLineStyleCodeError = 2
+const TermLineStyleCodeAccent = 3

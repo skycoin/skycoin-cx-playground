@@ -1,0 +1,6 @@
+package cxostrace
+
+const TraceWorldMapLeft = 18
+const TraceWorldMapTop = 34
+const TraceWorldMapWidth = 576
+const TraceWorldMapHeight = 240

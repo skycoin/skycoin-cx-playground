@@ -1,0 +1,27 @@
+package cxosterm
+
+import "cxoswindow"
+import "sys/string"
+
+func TermOutputPrintFon(termState *TermState, windowState *cxoswindow.WindowState, text str, lineStyleCode i32) {
+	var columnCount i32 = (windowState.windows[cxoswindow.AppIndexTerm].windowWidth - 16) / 12
+	var remainingText str = text
+	for string.ByteLength(remainingText) > columnCount {
+		termState.termOutputLineTexts = append(termState.termOutputLineTexts, string.SubstringByByteRange(remainingText, 0, columnCount))
+		termState.termOutputLineStyleCodes = append(termState.termOutputLineStyleCodes, lineStyleCode)
+		remainingText = string.SubstringByByteRange(remainingText, columnCount, string.ByteLength(remainingText))
+	}
+	termState.termOutputLineTexts = append(termState.termOutputLineTexts, remainingText)
+	termState.termOutputLineStyleCodes = append(termState.termOutputLineStyleCodes, lineStyleCode)
+	if len(termState.termOutputLineTexts) > 300 {
+		var keptLineTexts []str
+		var keptLineStyleCodes []i32
+		for lineIndex := len(termState.termOutputLineTexts) - 200; lineIndex < len(termState.termOutputLineTexts); lineIndex++ {
+			keptLineTexts = append(keptLineTexts, termState.termOutputLineTexts[lineIndex])
+			keptLineStyleCodes = append(keptLineStyleCodes, termState.termOutputLineStyleCodes[lineIndex])
+		}
+		termState.termOutputLineTexts = keptLineTexts
+		termState.termOutputLineStyleCodes = keptLineStyleCodes
+	}
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTerm)
+}

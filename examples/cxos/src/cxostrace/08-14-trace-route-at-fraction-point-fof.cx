@@ -1,0 +1,21 @@
+package cxostrace
+
+// TraceRouteAtFractionPointFof returns the point at a fraction of the measured
+// route from its start.
+func TraceRouteAtFractionPointFof(traceState *TraceState, routeFraction f32) (pointX f32, pointY f32) {
+	var remainingLength f32 = routeFraction * traceState.traceRouteLength
+	pointX = traceState.traceRoutePointsX[0]
+	pointY = traceState.traceRoutePointsY[0]
+	for legIndex := 0; legIndex < len(traceState.traceRouteLegLengths); legIndex++ {
+		var legLength f32 = traceState.traceRouteLegLengths[legIndex]
+		if remainingLength <= legLength && legLength > 0.0 {
+			var legFraction f32 = remainingLength / legLength
+			pointX = traceState.traceRoutePointsX[legIndex] + (traceState.traceRoutePointsX[legIndex + 1] - traceState.traceRoutePointsX[legIndex]) * legFraction
+			pointY = traceState.traceRoutePointsY[legIndex] + (traceState.traceRoutePointsY[legIndex + 1] - traceState.traceRoutePointsY[legIndex]) * legFraction
+			return
+		}
+		remainingLength = remainingLength - legLength
+		pointX = traceState.traceRoutePointsX[legIndex + 1]
+		pointY = traceState.traceRoutePointsY[legIndex + 1]
+	}
+}

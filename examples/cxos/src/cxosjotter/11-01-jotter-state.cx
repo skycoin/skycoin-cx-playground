@@ -1,0 +1,6 @@
+package cxosjotter
+
+// JotterState is the state of Jotter, a note pad.
+type JotterState struct {
+	jotterLineTexts []str
+}

@@ -1,0 +1,35 @@
+package cxosjotter
+
+import "cxosrender"
+import "cxoswindow"
+import "cxosbeveldeskstyle"
+import "sys/string"
+
+func JotterContentDrawFon(renderState *cxosrender.RenderState, jotterState *JotterState, appWindow cxoswindow.Window) {
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	var windowHeight f32 = i32.f32(appWindow.windowHeight)
+	cxosrender.RenderColorSetFon(1.0, 1.0, 1.0, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 5.0, 26.0, windowWidth - 10.0, windowHeight - 31.0)
+	cxosbeveldeskstyle.BevelDeskBeveledEdgeDrawFon(renderState, 4.0, 25.0, windowWidth - 8.0, windowHeight - 29.0, false)
+	var columnCount i32 = (appWindow.windowWidth - 20) / 12
+	var rowCount i32 = (appWindow.windowHeight - 36) / 16
+	var firstLineIndex i32 = len(jotterState.jotterLineTexts) - rowCount
+	if firstLineIndex < 0 {
+		firstLineIndex = 0
+	}
+	cxosrender.RenderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	var lineTop f32 = 30.0
+	for lineIndex := firstLineIndex; lineIndex < len(jotterState.jotterLineTexts); lineIndex++ {
+		var lineText str = jotterState.jotterLineTexts[lineIndex]
+		var lineLength i32 = string.ByteLength(lineText)
+		if lineLength > columnCount {
+			lineText = string.SubstringByByteRange(lineText, lineLength - columnCount, lineLength)
+		}
+		cxosrender.RenderTextDrawFon(renderState, lineText, 10.0, lineTop, 2.0)
+		if lineIndex == len(jotterState.jotterLineTexts) - 1 {
+			cxosrender.RenderColorSetFon(0.36, 0.08, 0.3, 1.0)
+			cxosrender.RenderRectangleFillFon(renderState, 10.0 + i32.f32(string.ByteLength(lineText) * 12), lineTop, 2.0, 16.0)
+		}
+		lineTop = lineTop + 16.0
+	}
+}

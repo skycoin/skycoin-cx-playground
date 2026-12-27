@@ -1,0 +1,9 @@
+package cxosabout
+
+import "cxoswindow"
+
+func AboutMousePressFon(windowState *cxoswindow.WindowState, contentX i32, contentY i32) {
+	if contentX >= 20 && contentX < 170 && contentY >= 240 - cxoswindow.WindowTitleBarHeight && contentY < 266 - cxoswindow.WindowTitleBarHeight {
+		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, cxoswindow.AppIndexTerm, 0, 0)
+	}
+}

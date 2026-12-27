@@ -1,0 +1,33 @@
+package cxosbeveldesk
+
+import "cxostext"
+import "cxosrender"
+import "cxoswindow"
+import "cxosbeveldeskstyle"
+
+// BevelDeskBackgroundSurfaceRedrawFon draws the dithered wallpaper and the
+// icons once.
+func BevelDeskBackgroundSurfaceRedrawFon(renderState *cxosrender.RenderState, bevelDeskState *BevelDeskState, windowState *cxoswindow.WindowState) {
+	global BevelDeskIconLabelTexts
+	var contentWidth i32 = windowState.windows[cxoswindow.AppIndexBevelDesk].windowWidth
+	var contentHeight i32 = BevelDeskContentHeightFof(windowState)
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, bevelDeskState.bevelDeskBackgroundSurface)
+	cxosrender.RenderColorSetFon(0.36, 0.48, 0.42, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, 0, contentWidth, contentHeight)
+	cxosrender.RenderTextureRepeatedDrawFon(renderState, bevelDeskState.bevelDeskDitherTextureIdentifier, 0.0, 0.0, i32.f32(contentWidth), i32.f32(contentHeight), 2.0, 0.45, 0.58, 0.5, 0.5)
+	for iconIndex := 0; iconIndex < len(BevelDeskIconLabelTexts); iconIndex++ {
+		var iconTop f32 = 16.0 + i32.f32(iconIndex * 84)
+		cxosbeveldeskstyle.BevelDeskIconDrawFon(renderState, iconIndex, 26.0, iconTop)
+		var labelLineTexts []str = cxostext.TextLinesFof(BevelDeskIconLabelTexts[iconIndex])
+		for lineIndex := 0; lineIndex < len(labelLineTexts); lineIndex++ {
+			var labelText str = labelLineTexts[lineIndex]
+			var labelTop f32 = iconTop + 44.0 + i32.f32(lineIndex * 16)
+			var labelLeft f32 = 46.0 - i32.f32(cxosrender.RenderTextWidthFof(labelText, 2)) / 2.0
+			cxosrender.RenderColorSetFon(0.05, 0.1, 0.08, 1.0)
+			cxosrender.RenderTextDrawFon(renderState, labelText, labelLeft + 1.0, labelTop + 1.0, 2.0)
+			cxosrender.RenderColorSetFon(1.0, 1.0, 1.0, 1.0)
+			cxosrender.RenderTextDrawFon(renderState, labelText, labelLeft, labelTop, 2.0)
+		}
+	}
+	cxosrender.RenderSurfaceTargetEndFon()
+}

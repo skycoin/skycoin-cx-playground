@@ -1,0 +1,8 @@
+package cxostrace
+
+import "cxosrelay"
+
+func TraceRelayPositionXFof(relayIndex i32) (positionX f32) {
+	global cxosrelay.RelayLongitudeDegrees
+	positionX = i32.f32(TraceWorldMapLeft) + (cxosrelay.RelayLongitudeDegrees[relayIndex] + 180.0) / 360.0 * i32.f32(TraceWorldMapWidth)
+}

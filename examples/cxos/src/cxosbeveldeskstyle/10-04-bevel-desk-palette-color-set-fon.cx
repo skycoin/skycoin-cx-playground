@@ -1,0 +1,8 @@
+package cxosbeveldeskstyle
+
+import "cxosrender"
+
+func BevelDeskPaletteColorSetFon(paletteIndex i32) {
+	global BevelDeskPaletteRed, BevelDeskPaletteGreen, BevelDeskPaletteBlue
+	cxosrender.RenderColorSetFon(BevelDeskPaletteRed[paletteIndex], BevelDeskPaletteGreen[paletteIndex], BevelDeskPaletteBlue[paletteIndex], 1.0)
+}

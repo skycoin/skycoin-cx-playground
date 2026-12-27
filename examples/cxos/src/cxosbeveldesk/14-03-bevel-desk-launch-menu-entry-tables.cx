@@ -1,0 +1,7 @@
+package cxosbeveldesk
+
+import "cxoswindow"
+
+var BevelDeskLaunchMenuEntryTexts []str = []str{"Jotter", "Sketch", "This Machine", "", "Log off"}
+
+var BevelDeskLaunchMenuEntryAppIndexes []i32 = []i32{cxoswindow.AppIndexJotter, cxoswindow.AppIndexSketch, cxoswindow.AppIndexThisMachine, -1, -2}

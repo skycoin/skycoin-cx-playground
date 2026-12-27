@@ -1,0 +1,29 @@
+package cxosterm
+
+import "cxostext"
+import "cxoswindow"
+import "sys/os"
+import "sys/string"
+
+// TermFileWriteFon writes the text after the file name as a line of the file.
+func TermFileWriteFon(termState *TermState, windowState *cxoswindow.WindowState, argumentText str) {
+	var firstSpaceIndex i32 = string.ByteIndexOfFirstSubstring(argumentText, " ")
+	if firstSpaceIndex <= 0 {
+		TermOutputPrintFon(termState, windowState, "write: write FILE TEXT", TermLineStyleCodeError)
+		return
+	}
+	var fileName str = string.SubstringByByteRange(argumentText, 0, firstSpaceIndex)
+	var lineText str = sprintf("%s\n", string.SubstringByByteRange(argumentText, firstSpaceIndex + 1, string.ByteLength(argumentText)))
+	var fileHandleIdentifier i32 = os.Create(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, fileName))
+	if fileHandleIdentifier < 0 {
+		TermOutputPrintFon(termState, windowState, sprintf("write: %s: cannot create", fileName), TermLineStyleCodeError)
+		return
+	}
+	var lineWritten bool = os.WriteUI8Slice(fileHandleIdentifier, string.BytesOfString(lineText))
+	var fileClosed bool = os.Close(fileHandleIdentifier)
+	if !lineWritten || !fileClosed {
+		TermOutputPrintFon(termState, windowState, sprintf("write: %s: failed", fileName), TermLineStyleCodeError)
+		return
+	}
+	TermOutputPrintFon(termState, windowState, sprintf("wrote %d bytes to %s", string.ByteLength(lineText), fileName), TermLineStyleCodeText)
+}

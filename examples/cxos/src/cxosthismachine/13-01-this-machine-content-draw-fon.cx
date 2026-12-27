@@ -1,0 +1,19 @@
+package cxosthismachine
+
+import "cxosrender"
+import "cxoswindow"
+import "cxosbeveldeskstyle"
+
+// ThisMachineContentDrawFon draws the about box of BevelDesk.
+func ThisMachineContentDrawFon(renderState *cxosrender.RenderState, appWindow cxoswindow.Window) {
+	cxosbeveldeskstyle.BevelDeskIconDrawFon(renderState, 0, 16.0, 36.0)
+	cxosrender.RenderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "BevelDesk", 72.0, 34.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, "a retro desktop demo", 72.0, 54.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, "inside DEEPLINE", 72.0, 74.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, "CPU: the CX runtime", 72.0, 100.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, "Disk: this browser", 72.0, 118.0, 2.0)
+	cxosbeveldeskstyle.BevelDeskBeveledBoxDrawFon(renderState, i32.f32(appWindow.windowWidth) - 84.0, i32.f32(appWindow.windowHeight) - 34.0, 72.0, 24.0, true)
+	cxosrender.RenderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "OK", i32.f32(appWindow.windowWidth) - 60.0, i32.f32(appWindow.windowHeight) - 30.0, 2.0)
+}

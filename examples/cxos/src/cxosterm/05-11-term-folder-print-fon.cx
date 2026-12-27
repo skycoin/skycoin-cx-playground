@@ -1,0 +1,26 @@
+package cxosterm
+
+import "cxostext"
+import "cxoswindow"
+import "sys/os"
+
+func TermFolderPrintFon(termState *TermState, windowState *cxoswindow.WindowState, folderPathText str) {
+	var entryNamesText str
+	var folderListed bool
+	entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(folderPathText))
+	if !folderListed {
+		TermOutputPrintFon(termState, windowState, sprintf("ls: %s: no such folder", folderPathText), TermLineStyleCodeError)
+		return
+	}
+	var entryNames []str = cxostext.TextLinesFof(entryNamesText)
+	if len(entryNames) == 0 {
+		TermOutputPrintFon(termState, windowState, "(empty)", TermLineStyleCodeText)
+	}
+	for entryIndex := 0; entryIndex < len(entryNames); entryIndex++ {
+		if cxostext.TextEndsWithFof(entryNames[entryIndex], "/") {
+			TermOutputPrintFon(termState, windowState, entryNames[entryIndex], TermLineStyleCodeAccent)
+		} else {
+			TermOutputPrintFon(termState, windowState, entryNames[entryIndex], TermLineStyleCodeText)
+		}
+	}
+}

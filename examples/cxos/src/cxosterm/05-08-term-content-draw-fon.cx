@@ -1,0 +1,29 @@
+package cxosterm
+
+import "cxosrender"
+import "cxoswindow"
+
+func TermContentDrawFon(renderState *cxosrender.RenderState, termState *TermState, appWindow cxoswindow.Window) {
+	var rowCount i32 = TermRowCountFof(appWindow)
+	var firstLineIndex i32 = len(termState.termOutputLineTexts) - (rowCount - 1)
+	if firstLineIndex < 0 {
+		firstLineIndex = 0
+	}
+	var lineTop f32 = 30.0
+	for lineIndex := firstLineIndex; lineIndex < len(termState.termOutputLineTexts); lineIndex++ {
+		var lineStyleCode i32 = termState.termOutputLineStyleCodes[lineIndex]
+		if lineStyleCode == TermLineStyleCodeEcho {
+			cxosrender.RenderColorSetFon(0.45, 0.75, 1.0, 1.0)
+		} else if lineStyleCode == TermLineStyleCodeError {
+			cxosrender.RenderColorSetFon(1.0, 0.4, 0.5, 1.0)
+		} else if lineStyleCode == TermLineStyleCodeAccent {
+			cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
+		}
+		cxosrender.RenderTextDrawFon(renderState, termState.termOutputLineTexts[lineIndex], 8.0, lineTop, 2.0)
+		lineTop = lineTop + 16.0
+	}
+	cxosrender.RenderColorSetFon(0.45, 0.75, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, TermInputRowTextFof(termState, appWindow), 8.0, lineTop, 2.0)
+}

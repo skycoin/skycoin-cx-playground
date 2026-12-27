@@ -1,0 +1,17 @@
+package cxosvault
+
+import "cxoswindow"
+
+func VaultEntrySelectFon(vaultState *VaultState, windowState *cxoswindow.WindowState, entryIndex i32) {
+	if entryIndex < 0 || entryIndex >= len(vaultState.vaultEntryNames) {
+		return
+	}
+	vaultState.vaultSelectedEntryIndex = entryIndex
+	if vaultState.vaultSelectedEntryIndex < vaultState.vaultFirstShownEntryIndex {
+		vaultState.vaultFirstShownEntryIndex = vaultState.vaultSelectedEntryIndex
+	}
+	if vaultState.vaultSelectedEntryIndex >= vaultState.vaultFirstShownEntryIndex + VaultShownRowCount {
+		vaultState.vaultFirstShownEntryIndex = vaultState.vaultSelectedEntryIndex - VaultShownRowCount + 1
+	}
+	VaultPreviewLoadFon(vaultState, windowState)
+}

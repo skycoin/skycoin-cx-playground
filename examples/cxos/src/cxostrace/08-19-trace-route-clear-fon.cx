@@ -1,0 +1,11 @@
+package cxostrace
+
+import "cxoswindow"
+
+func TraceRouteClearFon(traceState *TraceState, windowState *cxoswindow.WindowState) {
+	var routeRelayIndexes []i32
+	routeRelayIndexes = append(routeRelayIndexes, 0)
+	traceState.traceRouteRelayIndexes = routeRelayIndexes
+	traceState.traceLinkPhaseCode = TraceLinkPhaseCodeIdle
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
+}

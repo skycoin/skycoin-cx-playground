@@ -1,0 +1,53 @@
+package cxospulse
+
+import "cxostext"
+import "cxosrender"
+import "cxoswindow"
+
+func PulseContentDrawFon(renderState *cxosrender.RenderState, frameStatisticsState *cxosrender.FrameStatisticsState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, appWindow cxoswindow.Window) {
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("%d FPS", frameStatisticsState.frameRatePerSecond), 12.0, 34.0, 4.0)
+	var newestWorkMilliseconds f32 = frameStatisticsState.frameWorkMilliseconds[(frameStatisticsState.frameWorkNextIndex + len(frameStatisticsState.frameWorkMilliseconds) - 1) % len(frameStatisticsState.frameWorkMilliseconds)]
+	cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("frame work %d.%d ms", f32.i32(newestWorkMilliseconds), f32.i32(newestWorkMilliseconds * 10.0) % 10), 170.0, 36.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("uptime %s", cxostext.ClockUptimeTextFof(tickTimeSeconds)), 170.0, 54.0, 2.0)
+	// The work of the last 60 frames, 25 ms to the top.
+	var graphLeft f32 = 12.0
+	var graphTop f32 = 80.0
+	var graphHeight f32 = 90.0
+	cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight)
+	cxosrender.RenderColorSetFon(0.1, 0.35, 0.55, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, graphLeft, graphTop + graphHeight - graphHeight * 16.6 / 25.0, windowWidth - 24.0, 1.0)
+	var graphBarWidth f32 = (windowWidth - 28.0) / 60.0
+	for frameIndex := 0; frameIndex < 60; frameIndex++ {
+		var workMilliseconds f32 = frameStatisticsState.frameWorkMilliseconds[(frameStatisticsState.frameWorkNextIndex + frameIndex) % 60]
+		var graphBarHeight f32 = graphHeight * workMilliseconds / 25.0
+		if graphBarHeight > graphHeight - 2.0 {
+			graphBarHeight = graphHeight - 2.0
+		}
+		if workMilliseconds > 16.6 {
+			cxosrender.RenderColorSetFon(1.0, 0.45, 0.5, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.3, 0.85, 1.0, 1.0)
+		}
+		cxosrender.RenderRectangleFillFon(renderState, graphLeft + 2.0 + i32.f32(frameIndex) * graphBarWidth, graphTop + graphHeight - 1.0 - graphBarHeight, graphBarWidth - 1.0, graphBarHeight)
+	}
+	cxosrender.RenderColorSetFon(0.3, 0.6, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "work per frame, line at 16.6 ms", graphLeft, graphTop + graphHeight + 4.0, 1.0)
+	cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("surfaces drawn %d", renderState.renderSurfaceRedrawCount), 12.0, 190.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("quads drawn %d", renderState.renderQuadDrawCount), 12.0, 208.0, 2.0)
+	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "PID  APP        STATE", 12.0, 234.0, 2.0)
+	var appRowTop f32 = 252.0
+	for appIndex := 0; appIndex < cxoswindow.AppIndexJotter; appIndex++ {
+		if windowState.windows[appIndex].windowOpen {
+			cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+			cxosrender.RenderTextDrawFon(renderState, sprintf("%d  %s  running", 100 + appIndex * 7, cxosrender.RenderTextCutToColumnsFof(sprintf("%s          ", windowState.windows[appIndex].windowAppName), 9)), 12.0, appRowTop, 2.0)
+			appRowTop = appRowTop + 16.0
+		}
+	}
+}

@@ -1,0 +1,30 @@
+package cxostrace
+
+import "cxoswindow"
+
+// TraceRouteRelayToggleFon adds a relay to the route, or takes it off when it is
+// last.
+func TraceRouteRelayToggleFon(traceState *TraceState, windowState *cxoswindow.WindowState, relayIndex i32) {
+	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked || relayIndex == 0 {
+		return
+	}
+	if traceState.traceLinkPhaseCode != TraceLinkPhaseCodeIdle {
+		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeIdle
+	}
+	var routeRelayCount i32 = len(traceState.traceRouteRelayIndexes)
+	if traceState.traceRouteRelayIndexes[routeRelayCount - 1] == relayIndex {
+		var routeRelayIndexes []i32
+		for routeIndex := 0; routeIndex < routeRelayCount - 1; routeIndex++ {
+			routeRelayIndexes = append(routeRelayIndexes, traceState.traceRouteRelayIndexes[routeIndex])
+		}
+		traceState.traceRouteRelayIndexes = routeRelayIndexes
+	} else {
+		for routeIndex := 0; routeIndex < routeRelayCount; routeIndex++ {
+			if traceState.traceRouteRelayIndexes[routeIndex] == relayIndex {
+				return
+			}
+		}
+		traceState.traceRouteRelayIndexes = append(traceState.traceRouteRelayIndexes, relayIndex)
+	}
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
+}

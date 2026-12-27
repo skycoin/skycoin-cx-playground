@@ -1,0 +1,4 @@
+package cxosvault
+
+const VaultFirstRowTop = 54
+const VaultShownRowCount = 19

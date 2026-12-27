@@ -1,0 +1,15 @@
+package cxosbeveldesk
+
+import "cxostext"
+import "cxoswindow"
+
+func BevelDeskLaunchMenuEntryChooseFon(windowState *cxoswindow.WindowState, entryIndex i32) {
+	global BevelDeskLaunchMenuEntryAppIndexes
+	var appIndex i32 = BevelDeskLaunchMenuEntryAppIndexes[entryIndex]
+	if appIndex >= 0 {
+		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, appIndex, 0, 0)
+	} else if appIndex == -2 {
+		cxostext.PageLogLinePrintFon("bevel log off")
+		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeClose, cxoswindow.AppIndexBevelDesk, 0, 0)
+	}
+}

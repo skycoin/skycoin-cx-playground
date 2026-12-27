@@ -1,0 +1,18 @@
+package cxostrace
+
+// TraceState is the state of TRACE, where a link through relays on a world map
+// has to hold while a trace runs back along it. More relays give more time.
+type TraceState struct {
+	traceWorldMapTextureIdentifier i32
+	traceRouteRelayIndexes []i32
+	traceLinkPhaseCode i32
+	traceLinkStartSeconds f64
+	traceLinkDurationSeconds f64
+	traceLinkDropSeconds f64
+	// The points and legs of the route, which TraceRouteMeasureFon measures once,
+	// as TraceLinkAnimationDrawFon walks it each frame.
+	traceRoutePointsX []f32
+	traceRoutePointsY []f32
+	traceRouteLegLengths []f32
+	traceRouteLength f32
+}

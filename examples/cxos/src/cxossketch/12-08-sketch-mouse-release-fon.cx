@@ -1,0 +1,5 @@
+package cxossketch
+
+func SketchMouseReleaseFon(sketchState *SketchState) {
+	sketchState.sketchPainting = false
+}

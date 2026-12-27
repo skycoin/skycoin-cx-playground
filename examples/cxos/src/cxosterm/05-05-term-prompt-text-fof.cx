@@ -1,0 +1,11 @@
+package cxosterm
+
+import "sys/string"
+
+func TermPromptTextFof(termState *TermState) (promptText str) {
+	if string.ByteLength(termState.termCurrentFolderPathText) == 0 {
+		promptText = "cx@deepline:~$ "
+	} else {
+		promptText = sprintf("cx@deepline:~/%s$ ", termState.termCurrentFolderPathText)
+	}
+}

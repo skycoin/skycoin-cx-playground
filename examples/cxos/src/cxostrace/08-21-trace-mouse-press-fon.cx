@@ -1,0 +1,28 @@
+package cxostrace
+
+import "cxoswindow"
+import "cxosrelay"
+
+func TraceMousePressFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, appWindow cxoswindow.Window, contentX i32, contentY i32) {
+	global cxosrelay.RelayNames
+	var windowY i32 = contentY + cxoswindow.WindowTitleBarHeight
+	var buttonTop i32 = appWindow.windowHeight - 34
+	if windowY >= buttonTop && windowY < buttonTop + 24 {
+		if contentX >= appWindow.windowWidth - 330 && contentX < appWindow.windowWidth - 234 {
+			TraceLinkStartFon(traceState, windowState, tickTimeSeconds)
+		} else if contentX >= appWindow.windowWidth - 222 && contentX < appWindow.windowWidth - 126 {
+			TraceLinkDropFon(traceState, windowState, tickTimeSeconds)
+		} else if contentX >= appWindow.windowWidth - 114 && contentX < appWindow.windowWidth - 18 {
+			TraceRouteClearFon(traceState, windowState)
+		}
+		return
+	}
+	var mouseX f32 = i32.f32(contentX)
+	var mouseY f32 = i32.f32(windowY)
+	for relayIndex := 0; relayIndex < len(cxosrelay.RelayNames); relayIndex++ {
+		if f32.abs(TraceRelayPositionXFof(relayIndex) - mouseX) < 9.0 && f32.abs(TraceRelayPositionYFof(relayIndex) - mouseY) < 9.0 {
+			TraceRouteRelayToggleFon(traceState, windowState, relayIndex)
+			return
+		}
+	}
+}

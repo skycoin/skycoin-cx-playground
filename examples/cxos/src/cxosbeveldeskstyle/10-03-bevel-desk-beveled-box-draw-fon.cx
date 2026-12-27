@@ -1,0 +1,11 @@
+package cxosbeveldeskstyle
+
+import "cxosrender"
+
+// BevelDeskBeveledBoxDrawFon draws a box of the face color with a two pixel
+// bevel, raised or sunken.
+func BevelDeskBeveledBoxDrawFon(renderState *cxosrender.RenderState, left f32, top f32, width f32, height f32, raised bool) {
+	cxosrender.RenderColorSetFon(0.76, 0.76, 0.73, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, left, top, width, height)
+	BevelDeskBeveledEdgeDrawFon(renderState, left, top, width, height, raised)
+}

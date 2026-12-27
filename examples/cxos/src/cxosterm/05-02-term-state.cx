@@ -1,0 +1,11 @@
+package cxosterm
+
+// TermState is the state of TERM, the console.
+type TermState struct {
+	termOutputLineTexts []str
+	termOutputLineStyleCodes []i32
+	termInputText str
+	termCurrentFolderPathText str
+	// True after the command reboot, until main restarts the desktop.
+	termRestartRequested bool
+}

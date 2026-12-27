@@ -1,0 +1,74 @@
+package cxostrace
+
+import "cxosrender"
+import "cxoswindow"
+import "cxosrelay"
+
+func TraceContentDrawFon(renderState *cxosrender.RenderState, traceState *TraceState, appWindow cxoswindow.Window) {
+	global cxosrelay.RelayNames
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	cxosrender.RenderColorSetFon(0.01, 0.05, 0.1, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, i32.f32(TraceWorldMapLeft), i32.f32(TraceWorldMapTop), i32.f32(TraceWorldMapWidth), i32.f32(TraceWorldMapHeight))
+	cxosrender.RenderColorSetFon(0.08, 0.3, 0.45, 0.5)
+	for gridLineIndex := 1; gridLineIndex < 12; gridLineIndex++ {
+		cxosrender.RenderRectangleFillFon(renderState, i32.f32(TraceWorldMapLeft + gridLineIndex * 48), i32.f32(TraceWorldMapTop), 1.0, i32.f32(TraceWorldMapHeight))
+	}
+	for gridLineIndex := 1; gridLineIndex < 5; gridLineIndex++ {
+		cxosrender.RenderRectangleFillFon(renderState, i32.f32(TraceWorldMapLeft), i32.f32(TraceWorldMapTop + gridLineIndex * 48), i32.f32(TraceWorldMapWidth), 1.0)
+	}
+	cxosrender.RenderTextureTintedDrawFon(renderState, traceState.traceWorldMapTextureIdentifier, i32.f32(TraceWorldMapLeft), i32.f32(TraceWorldMapTop), i32.f32(TraceWorldMapWidth), i32.f32(TraceWorldMapHeight), 0.15, 0.55, 0.85, 0.9)
+	cxosrender.RenderColorSetFon(0.2, 0.6, 0.9, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(TraceWorldMapLeft), i32.f32(TraceWorldMapTop), i32.f32(TraceWorldMapWidth), i32.f32(TraceWorldMapHeight), 1.0)
+	// The route.
+	for routeIndex := 1; routeIndex < len(traceState.traceRouteRelayIndexes); routeIndex++ {
+		if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
+			cxosrender.RenderColorSetFon(0.3, 0.9, 1.0, 0.9)
+		} else {
+			cxosrender.RenderColorSetFon(0.3, 0.6, 0.9, 0.6)
+		}
+		cxosrender.RenderLineDrawFon(renderState, TraceRelayPositionXFof(traceState.traceRouteRelayIndexes[routeIndex - 1]), TraceRelayPositionYFof(traceState.traceRouteRelayIndexes[routeIndex - 1]), TraceRelayPositionXFof(traceState.traceRouteRelayIndexes[routeIndex]), TraceRelayPositionYFof(traceState.traceRouteRelayIndexes[routeIndex]), 2.0)
+	}
+	// The relays, the ones on the route brighter.
+	for relayIndex := 0; relayIndex < len(cxosrelay.RelayNames); relayIndex++ {
+		var relayX f32 = TraceRelayPositionXFof(relayIndex)
+		var relayY f32 = TraceRelayPositionYFof(relayIndex)
+		var relayOnRoute bool = false
+		for routeIndex := 0; routeIndex < len(traceState.traceRouteRelayIndexes); routeIndex++ {
+			if traceState.traceRouteRelayIndexes[routeIndex] == relayIndex {
+				relayOnRoute = true
+			}
+		}
+		if relayIndex == 0 {
+			cxosrender.RenderColorSetFon(0.4, 1.0, 0.7, 1.0)
+		} else if relayOnRoute {
+			cxosrender.RenderColorSetFon(0.5, 0.95, 1.0, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.25, 0.55, 0.8, 1.0)
+		}
+		cxosrender.RenderRectangleFillFon(renderState, relayX - 3.0, relayY - 3.0, 7.0, 7.0)
+		if relayOnRoute {
+			cxosrender.RenderRectangleOutlineDrawFon(renderState, relayX - 6.0, relayY - 6.0, 13.0, 13.0, 1.0)
+		}
+		cxosrender.RenderTextDrawFon(renderState, cxosrelay.RelayNames[relayIndex], relayX + 6.0, relayY - 10.0, 1.0)
+	}
+	// The panel under the map.
+	var panelTop f32 = i32.f32(TraceWorldMapTop + TraceWorldMapHeight + 10)
+	cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(TraceRouteTextFof(traceState), (appWindow.windowWidth - 24) / 6), 18.0, panelTop, 1.0)
+	cxosrender.RenderColorSetFon(0.3, 0.65, 0.9, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("%d bounce(s), trace time %d s", len(traceState.traceRouteRelayIndexes) - 1, f64.i32(TraceLinkDurationSecondsFof(len(traceState.traceRouteRelayIndexes) - 1))), 18.0, panelTop + 14.0, 1.0)
+	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeIdle {
+		cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+		cxosrender.RenderTextDrawFon(renderState, "click relays to bounce through, then LINK", 18.0, panelTop + 36.0, 2.0)
+	} else if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeCaught {
+		cxosrender.RenderColorSetFon(1.0, 0.35, 0.5, 1.0)
+		cxosrender.RenderTextDrawFon(renderState, "TRACED. link cut at HOME", 18.0, panelTop + 36.0, 2.0)
+	} else if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeCleanExit {
+		cxosrender.RenderColorSetFon(0.4, 1.0, 0.7, 1.0)
+		cxosrender.RenderTextDrawFon(renderState, sprintf("CLEAN EXIT with %d s to spare", f64.i32(traceState.traceLinkStartSeconds + TraceLinkDurationSecondsFof(len(traceState.traceRouteRelayIndexes) - 1) - traceState.traceLinkDropSeconds)), 18.0, panelTop + 36.0, 2.0)
+	}
+	var buttonTop f32 = i32.f32(appWindow.windowHeight) - 34.0
+	TraceButtonDrawFon(renderState, "LINK", windowWidth - 330.0, buttonTop, traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked)
+	TraceButtonDrawFon(renderState, "DROP", windowWidth - 222.0, buttonTop, false)
+	TraceButtonDrawFon(renderState, "CLEAR", windowWidth - 114.0, buttonTop, false)
+}

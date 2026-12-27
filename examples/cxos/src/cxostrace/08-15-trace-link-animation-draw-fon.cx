@@ -1,0 +1,45 @@
+package cxostrace
+
+import "cxostext"
+import "cxosrender"
+import "cxoswindow"
+
+// TraceLinkAnimationDrawFon draws the packets on the link, the trace coming
+// back, and the timer, every frame.
+func TraceLinkAnimationDrawFon(renderState *cxosrender.RenderState, traceState *TraceState, tickTimeSeconds f64, appWindow cxoswindow.Window) {
+	if traceState.traceLinkPhaseCode != TraceLinkPhaseCodeLinked {
+		return
+	}
+	var windowLeft f32 = i32.f32(appWindow.windowPositionX)
+	var windowTop f32 = i32.f32(appWindow.windowPositionY)
+	for packetIndex := 0; packetIndex < 4; packetIndex++ {
+		var packetRouteFraction f32 = f64.f32(f64.mod(tickTimeSeconds * 0.35D + i32.f64(packetIndex) * 0.25D, 1.0D))
+		var packetX f32
+		var packetY f32
+		packetX, packetY = TraceRouteAtFractionPointFof(traceState, packetRouteFraction)
+		cxosrender.RenderColorSetFon(0.6, 1.0, 1.0, 1.0)
+		cxosrender.RenderRectangleFillFon(renderState, windowLeft + packetX - 2.0, windowTop + packetY - 2.0, 5.0, 5.0)
+	}
+	var elapsedSeconds f64 = tickTimeSeconds - traceState.traceLinkStartSeconds
+	var traceProgressFraction f32 = f64.f32(elapsedSeconds / traceState.traceLinkDurationSeconds)
+	var traceX f32
+	var traceY f32
+	traceX, traceY = TraceRouteAtFractionPointFof(traceState, 1.0 - traceProgressFraction)
+	var traceGlowRadius f32 = 6.0 + 3.0 * f32.sin(f64.f32(tickTimeSeconds) * 10.0)
+	cxosrender.RenderColorSetFon(1.0, 0.3, 0.45, 0.35)
+	cxosrender.RenderRectangleFillFon(renderState, windowLeft + traceX - traceGlowRadius, windowTop + traceY - traceGlowRadius, traceGlowRadius * 2.0, traceGlowRadius * 2.0)
+	cxosrender.RenderColorSetFon(1.0, 0.35, 0.5, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, windowLeft + traceX - 3.0, windowTop + traceY - 3.0, 7.0, 7.0)
+	var remainingSeconds f64 = traceState.traceLinkDurationSeconds - elapsedSeconds
+	if remainingSeconds < 0.0D {
+		remainingSeconds = 0.0D
+	}
+	var remainingTenthsOfSecond i32 = f64.i32(remainingSeconds * 10.0D)
+	var timerTop f32 = windowTop + i32.f32(TraceWorldMapTop + TraceWorldMapHeight + 46)
+	cxosrender.RenderColorSetFon(0.02, 0.06, 0.12, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, windowLeft + 16.0, timerTop - 4.0, 300.0, 40.0)
+	cxosrender.RenderColorSetFon(1.0, 0.35, 0.5, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("TRACE %s.%d", cxostext.ClockTwoDigitTextFof(remainingTenthsOfSecond / 10), remainingTenthsOfSecond % 10), windowLeft + 18.0, timerTop, 4.0)
+	cxosrender.RenderColorSetFon(1.0, 0.35, 0.5, 0.6)
+	cxosrender.RenderRectangleFillFon(renderState, windowLeft + 18.0, timerTop + 34.0, 290.0 * (1.0 - traceProgressFraction), 3.0)
+}

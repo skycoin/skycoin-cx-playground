@@ -1,0 +1,7 @@
+package cxostrace
+
+import "sys/gl"
+
+func TraceSystemTeardownFon(traceState *TraceState) {
+	gl.DeleteTextures(1, traceState.traceWorldMapTextureIdentifier)
+}

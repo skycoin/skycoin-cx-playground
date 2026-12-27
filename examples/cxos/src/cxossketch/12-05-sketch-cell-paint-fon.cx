@@ -1,0 +1,17 @@
+package cxossketch
+
+import "cxoswindow"
+
+// SketchCellPaintFon paints the cell under a point of the Sketch window.
+func SketchCellPaintFon(sketchState *SketchState, windowState *cxoswindow.WindowState, windowX i32, windowY i32) {
+	var columnIndex i32 = (windowX - SketchGridLeft) / SketchGridCellSize
+	var rowIndex i32 = (windowY - SketchGridTop) / SketchGridCellSize
+	if windowX < SketchGridLeft || windowY < SketchGridTop || columnIndex >= SketchGridColumnCount || rowIndex >= SketchGridRowCount {
+		return
+	}
+	var cellIndex i32 = rowIndex * SketchGridColumnCount + columnIndex
+	if sketchState.sketchCellPaletteIndexes[cellIndex] != sketchState.sketchSelectedPaletteIndex {
+		sketchState.sketchCellPaletteIndexes[cellIndex] = sketchState.sketchSelectedPaletteIndex
+		cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexSketch)
+	}
+}

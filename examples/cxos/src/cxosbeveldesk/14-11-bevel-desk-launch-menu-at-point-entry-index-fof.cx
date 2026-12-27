@@ -1,0 +1,16 @@
+package cxosbeveldesk
+
+import "cxoswindow"
+
+// BevelDeskLaunchMenuAtPointEntryIndexFof returns the menu entry at a point of
+// the content, or -1.
+func BevelDeskLaunchMenuAtPointEntryIndexFof(windowState *cxoswindow.WindowState, contentX i32, contentY i32) (entryIndex i32) {
+	global BevelDeskLaunchMenuEntryTexts
+	entryIndex = -1
+	var menuHeight i32 = len(BevelDeskLaunchMenuEntryTexts) * BevelDeskLaunchMenuEntryHeight + 8
+	var menuTop i32 = BevelDeskContentHeightFof(windowState) - cxoswindow.DeskBevelDeskTaskBarHeight - menuHeight
+	if contentX < 4 || contentX >= 4 + BevelDeskLaunchMenuWidth || contentY < menuTop + 4 || contentY >= menuTop + menuHeight - 4 {
+		return
+	}
+	entryIndex = (contentY - menuTop - 4) / BevelDeskLaunchMenuEntryHeight
+}

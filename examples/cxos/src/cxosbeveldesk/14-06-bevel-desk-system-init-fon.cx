@@ -1,0 +1,12 @@
+package cxosbeveldesk
+
+import "cxosrender"
+import "cxoswindow"
+import "sys/gl"
+
+func BevelDeskSystemInitFon(bevelDeskState *BevelDeskState, windowState *cxoswindow.WindowState) {
+	bevelDeskState.bevelDeskBackgroundSurface = cxosrender.RenderSurfaceCreateFon(windowState.windows[cxoswindow.AppIndexBevelDesk].windowWidth, BevelDeskContentHeightFof(windowState))
+	var ditherPixelColors []ui32 = []ui32{4294967295U, 0U, 0U, 4294967295U}
+	bevelDeskState.bevelDeskDitherTextureIdentifier = cxosrender.RenderTextureCreateFon(2, 2, ditherPixelColors, gl.REPEAT)
+	bevelDeskState.bevelDeskClockUnixMinutes = -1
+}

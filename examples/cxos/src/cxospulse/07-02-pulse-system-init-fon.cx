@@ -1,0 +1,5 @@
+package cxospulse
+
+func PulseSystemInitFon(pulseState *PulseState) {
+	pulseState.pulseTaskBarFrameRatePerSecond = -1
+}

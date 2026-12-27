@@ -1,0 +1,37 @@
+package cxosvault
+
+import "cxostext"
+import "cxosrender"
+import "cxoswindow"
+
+func VaultContentDrawFon(renderState *cxosrender.RenderState, vaultState *VaultState, appWindow cxoswindow.Window) {
+	var windowWidth f32 = i32.f32(appWindow.windowWidth)
+	var windowHeight f32 = i32.f32(appWindow.windowHeight)
+	cxosrender.RenderColorSetFon(0.3, 0.7, 0.95, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("~/%s", vaultState.vaultFolderPathText), 10.0, 31.0, 2.0)
+	cxosrender.RenderColorSetFon(0.1, 0.35, 0.55, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 8.0, 50.0, windowWidth - 16.0, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 262.0, 54.0, 1.0, windowHeight - 62.0)
+	for rowIndex := 0; rowIndex < VaultShownRowCount; rowIndex++ {
+		var entryIndex i32 = vaultState.vaultFirstShownEntryIndex + rowIndex
+		if entryIndex >= len(vaultState.vaultEntryNames) {
+			break
+		}
+		var rowTop f32 = i32.f32(VaultFirstRowTop + rowIndex * 18)
+		if entryIndex == vaultState.vaultSelectedEntryIndex {
+			cxosrender.RenderRectangleHorizontalGradientFillFon(renderState, 8.0, rowTop, 248.0, 18.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.12, 0.22, 1.0)
+		}
+		var entryName str = vaultState.vaultEntryNames[entryIndex]
+		if cxostext.TextEndsWithFof(entryName, "/") {
+			cxosrender.RenderColorSetFon(0.35, 1.0, 0.8, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
+		}
+		cxosrender.RenderTextDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(entryName, 20), 14.0, rowTop + 1.0, 2.0)
+	}
+	var previewColumnCount i32 = (appWindow.windowWidth - 280) / 12
+	cxosrender.RenderColorSetFon(0.55, 0.8, 0.95, 1.0)
+	for previewLineIndex := 0; previewLineIndex < len(vaultState.vaultPreviewLineTexts) && previewLineIndex < VaultShownRowCount; previewLineIndex++ {
+		cxosrender.RenderTextDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(vaultState.vaultPreviewLineTexts[previewLineIndex], previewColumnCount), 272.0, i32.f32(VaultFirstRowTop + previewLineIndex * 18 + 1), 2.0)
+	}
+}

@@ -1,0 +1,10 @@
+package cxossketch
+
+// SketchState is the state of Sketch, a paint grid.
+type SketchState struct {
+	sketchCellPaletteIndexes [646]i32
+	sketchSelectedPaletteIndex i32
+	sketchPainting bool
+	sketchPaintLastX i32
+	sketchPaintLastY i32
+}

@@ -1,0 +1,14 @@
+package cxosbeveldesk
+
+import "cxoswindow"
+
+// BevelDeskWindowsRedrawRequestFon redraws every open BevelDesk window, whose
+// title bars show the focus.
+func BevelDeskWindowsRedrawRequestFon(windowState *cxoswindow.WindowState) {
+	for appIndex := cxoswindow.AppIndexJotter; appIndex < cxoswindow.AppCount; appIndex++ {
+		if windowState.windows[appIndex].windowOpen {
+			cxoswindow.WindowRedrawRequestFon(windowState, appIndex)
+		}
+	}
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexBevelDesk)
+}

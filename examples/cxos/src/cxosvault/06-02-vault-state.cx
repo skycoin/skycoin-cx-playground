@@ -1,0 +1,12 @@
+package cxosvault
+
+// VaultState is the state of VAULT, the file browser.
+type VaultState struct {
+	// The windowOpenCount of VAULT when it last read its folder.
+	vaultWindowOpenCount i32
+	vaultFolderPathText str
+	vaultEntryNames []str
+	vaultSelectedEntryIndex i32
+	vaultFirstShownEntryIndex i32
+	vaultPreviewLineTexts []str
+}

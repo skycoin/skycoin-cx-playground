@@ -1,0 +1,16 @@
+package cxostrace
+
+import "cxostext"
+import "cxoswindow"
+
+func TraceLinkStartFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64) {
+	if len(traceState.traceRouteRelayIndexes) < 2 || traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
+		return
+	}
+	traceState.traceLinkPhaseCode = TraceLinkPhaseCodeLinked
+	traceState.traceLinkStartSeconds = tickTimeSeconds
+	traceState.traceLinkDurationSeconds = TraceLinkDurationSecondsFof(len(traceState.traceRouteRelayIndexes) - 1)
+	TraceRouteMeasureFon(traceState)
+	cxostext.PageLogLinePrintFon(sprintf("trace link %s", TraceRouteTextFof(traceState)))
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
+}

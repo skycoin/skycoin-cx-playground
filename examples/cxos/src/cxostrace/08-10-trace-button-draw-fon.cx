@@ -1,0 +1,15 @@
+package cxostrace
+
+import "cxosrender"
+
+func TraceButtonDrawFon(renderState *cxosrender.RenderState, labelText str, left f32, top f32, active bool) {
+	if active {
+		cxosrender.RenderColorSetFon(0.06, 0.32, 0.5, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.03, 0.1, 0.17, 1.0)
+	}
+	cxosrender.RenderRectangleFillFon(renderState, left, top, 96.0, 24.0)
+	cxosrender.RenderColorSetFon(0.35, 0.85, 1.0, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, left, top, 96.0, 24.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, labelText, left + 48.0 - i32.f32(cxosrender.RenderTextWidthFof(labelText, 2)) / 2.0, top + 4.0, 2.0)
+}

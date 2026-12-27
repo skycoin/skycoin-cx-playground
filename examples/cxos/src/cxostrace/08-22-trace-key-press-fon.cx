@@ -1,0 +1,18 @@
+package cxostrace
+
+import "cxostext"
+import "cxoswindow"
+
+func TraceKeyPressFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, keyCode i32) {
+	if keyCode == cxostext.KeyCodeEnter {
+		if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
+			TraceLinkDropFon(traceState, windowState, tickTimeSeconds)
+		} else {
+			TraceLinkStartFon(traceState, windowState, tickTimeSeconds)
+		}
+	} else if keyCode == cxostext.KeyCodeBackspace && len(traceState.traceRouteRelayIndexes) > 1 {
+		TraceRouteRelayToggleFon(traceState, windowState, traceState.traceRouteRelayIndexes[len(traceState.traceRouteRelayIndexes) - 1])
+	} else if keyCode == cxostext.KeyCodeLetterC {
+		TraceRouteClearFon(traceState, windowState)
+	}
+}

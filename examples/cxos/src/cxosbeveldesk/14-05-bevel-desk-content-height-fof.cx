@@ -1,0 +1,7 @@
+package cxosbeveldesk
+
+import "cxoswindow"
+
+func BevelDeskContentHeightFof(windowState *cxoswindow.WindowState) (contentHeight i32) {
+	contentHeight = windowState.windows[cxoswindow.AppIndexBevelDesk].windowHeight - cxoswindow.WindowTitleBarHeight
+}

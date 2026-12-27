@@ -1,0 +1,14 @@
+package cxosbeveldesk
+
+import "cxosrender"
+
+// BevelDeskState is the state of BevelDesk, a small desktop in the style of the
+// 1990s. Its windows are on DeskCodeBevelDesk, drawn into its own window.
+type BevelDeskState struct {
+	bevelDeskBackgroundSurface cxosrender.RenderSurface
+	bevelDeskBackgroundDrawn bool
+	bevelDeskDitherTextureIdentifier i32
+	bevelDeskLaunchMenuOpen bool
+	bevelDeskClockUnixMinutes i32
+	bevelDeskBinEmptyNoteShown bool
+}

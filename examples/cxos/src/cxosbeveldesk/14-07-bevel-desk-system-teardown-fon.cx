@@ -1,0 +1,9 @@
+package cxosbeveldesk
+
+import "cxosrender"
+import "sys/gl"
+
+func BevelDeskSystemTeardownFon(bevelDeskState *BevelDeskState) {
+	gl.DeleteTextures(1, bevelDeskState.bevelDeskDitherTextureIdentifier)
+	cxosrender.RenderSurfaceDeleteFon(bevelDeskState.bevelDeskBackgroundSurface)
+}

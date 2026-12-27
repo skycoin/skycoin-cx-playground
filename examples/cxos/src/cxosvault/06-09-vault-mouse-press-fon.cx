@@ -1,0 +1,16 @@
+package cxosvault
+
+import "cxoswindow"
+
+func VaultMousePressFon(vaultState *VaultState, windowState *cxoswindow.WindowState, contentX i32, contentY i32) {
+	var firstRowTop i32 = VaultFirstRowTop - cxoswindow.WindowTitleBarHeight
+	if contentX < 8 || contentX > 256 || contentY < firstRowTop {
+		return
+	}
+	var entryIndex i32 = vaultState.vaultFirstShownEntryIndex + (contentY - firstRowTop) / 18
+	if entryIndex == vaultState.vaultSelectedEntryIndex {
+		VaultSelectedFolderOpenFon(vaultState, windowState)
+	} else {
+		VaultEntrySelectFon(vaultState, windowState, entryIndex)
+	}
+}

@@ -1,0 +1,13 @@
+package cxostrace
+
+import "cxostext"
+import "cxoswindow"
+
+func TraceLinkDropFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64) {
+	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked {
+		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeCleanExit
+		traceState.traceLinkDropSeconds = tickTimeSeconds
+		cxostext.PageLogLinePrintFon("trace drop clean")
+		cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
+	}
+}

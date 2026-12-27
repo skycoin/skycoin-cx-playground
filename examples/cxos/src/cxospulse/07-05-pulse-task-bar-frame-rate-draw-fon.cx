@@ -1,0 +1,13 @@
+package cxospulse
+
+import "cxosrender"
+
+// PulseTaskBarFrameRateDrawFon shows the frame rate at the right of the task bar.
+func PulseTaskBarFrameRateDrawFon(renderState *cxosrender.RenderState, pulseState *PulseState, frameStatisticsState *cxosrender.FrameStatisticsState, screenState *cxosrender.ScreenState) {
+	if frameStatisticsState.frameRatePerSecond != pulseState.pulseTaskBarFrameRatePerSecond {
+		pulseState.pulseTaskBarFrameRatePerSecond = frameStatisticsState.frameRatePerSecond
+		pulseState.pulseTaskBarFrameRateText = sprintf("%d FPS", frameStatisticsState.frameRatePerSecond)
+	}
+	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, pulseState.pulseTaskBarFrameRateText, i32.f32(screenState.screenWidth - cxosrender.RenderTextWidthFof(pulseState.pulseTaskBarFrameRateText, 2) - 12), i32.f32(screenState.screenHeight - 24), 2.0)
+}

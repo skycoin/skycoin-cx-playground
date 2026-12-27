@@ -1,0 +1,14 @@
+package cxostrace
+
+import "cxosrelay"
+
+func TraceRouteTextFof(traceState *TraceState) (routeText str) {
+	global cxosrelay.RelayNames
+	routeText = cxosrelay.RelayNames[traceState.traceRouteRelayIndexes[0]]
+	for routeIndex := 1; routeIndex < len(traceState.traceRouteRelayIndexes); routeIndex++ {
+		// Two steps: a nested index of a local reads the wrong element in CX.
+		var relayIndex i32 = traceState.traceRouteRelayIndexes[routeIndex]
+		var relayName str = cxosrelay.RelayNames[relayIndex]
+		routeText = sprintf("%s > %s", routeText, relayName)
+	}
+}

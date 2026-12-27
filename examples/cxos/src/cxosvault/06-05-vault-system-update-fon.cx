@@ -1,0 +1,11 @@
+package cxosvault
+
+import "cxoswindow"
+
+// VaultSystemUpdateFon reads the folder again when the window opened.
+func VaultSystemUpdateFon(vaultState *VaultState, windowState *cxoswindow.WindowState) {
+	if vaultState.vaultWindowOpenCount != windowState.windows[cxoswindow.AppIndexVault].windowOpenCount {
+		vaultState.vaultWindowOpenCount = windowState.windows[cxoswindow.AppIndexVault].windowOpenCount
+		VaultFolderOpenFon(vaultState, windowState, vaultState.vaultFolderPathText)
+	}
+}

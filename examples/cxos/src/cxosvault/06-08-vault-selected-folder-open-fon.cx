@@ -1,0 +1,10 @@
+package cxosvault
+
+import "cxostext"
+import "cxoswindow"
+
+func VaultSelectedFolderOpenFon(vaultState *VaultState, windowState *cxoswindow.WindowState) {
+	if vaultState.vaultSelectedEntryIndex < len(vaultState.vaultEntryNames) && cxostext.TextEndsWithFof(vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex], "/") {
+		VaultFolderOpenFon(vaultState, windowState, cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex]))
+	}
+}

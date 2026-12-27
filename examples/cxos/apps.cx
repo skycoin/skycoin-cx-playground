@@ -1,42 +1,47 @@
 package main
 
-import "cxostext"
 import "cxosrender"
 import "cxoswindow"
-import "cxosrelay"
-import "sys/os"
-import "sys/string"
+import "cxosterm"
+import "cxosvault"
+import "cxospulse"
+import "cxostrace"
+import "cxosabout"
+import "cxosjotter"
+import "cxossketch"
+import "cxosthismachine"
+import "cxosbeveldesk"
 
 // appContentDrawFon draws the content of an app below its title bar. CX has no
 // function values, so main finds each app by its index.
 func appContentDrawFon(cxosState *CxosState, appIndex i32, appWindow cxoswindow.Window) {
 	if appIndex == cxoswindow.AppIndexTerm {
-		termContentDrawFon(&cxosState.renderState, &cxosState.termState, appWindow)
+		cxosterm.TermContentDrawFon(&cxosState.renderState, &cxosState.termState, appWindow)
 	} else if appIndex == cxoswindow.AppIndexVault {
-		vaultContentDrawFon(&cxosState.renderState, &cxosState.vaultState, appWindow)
+		cxosvault.VaultContentDrawFon(&cxosState.renderState, &cxosState.vaultState, appWindow)
 	} else if appIndex == cxoswindow.AppIndexPulse {
-		pulseContentDrawFon(&cxosState.renderState, &cxosState.frameStatisticsState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow)
+		cxospulse.PulseContentDrawFon(&cxosState.renderState, &cxosState.frameStatisticsState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow)
 	} else if appIndex == cxoswindow.AppIndexTrace {
-		traceContentDrawFon(&cxosState.renderState, &cxosState.traceState, appWindow)
+		cxostrace.TraceContentDrawFon(&cxosState.renderState, &cxosState.traceState, appWindow)
 	} else if appIndex == cxoswindow.AppIndexBevelDesk {
-		bevelDeskContentDrawFon(&cxosState.renderState, &cxosState.bevelDeskState, &cxosState.windowState, appWindow)
+		cxosbeveldesk.BevelDeskContentDrawFon(&cxosState.renderState, &cxosState.bevelDeskState, &cxosState.windowState, appWindow)
 	} else if appIndex == cxoswindow.AppIndexAbout {
-		aboutContentDrawFon(&cxosState.renderState, appWindow)
+		cxosabout.AboutContentDrawFon(&cxosState.renderState, appWindow)
 	} else if appIndex == cxoswindow.AppIndexJotter {
-		jotterContentDrawFon(&cxosState.renderState, &cxosState.jotterState, appWindow)
+		cxosjotter.JotterContentDrawFon(&cxosState.renderState, &cxosState.jotterState, appWindow)
 	} else if appIndex == cxoswindow.AppIndexSketch {
-		sketchContentDrawFon(&cxosState.renderState, &cxosState.sketchState, appWindow)
+		cxossketch.SketchContentDrawFon(&cxosState.renderState, &cxosState.sketchState, appWindow)
 	} else if appIndex == cxoswindow.AppIndexThisMachine {
-		thisMachineContentDrawFon(&cxosState.renderState, appWindow)
+		cxosthismachine.ThisMachineContentDrawFon(&cxosState.renderState, appWindow)
 	}
 }
 
 // appAnimationDrawFon draws what moves every frame over the surface of a window.
 func appAnimationDrawFon(cxosState *CxosState, appIndex i32, appWindow cxoswindow.Window) {
 	if appIndex == cxoswindow.AppIndexTerm {
-		termCursorDrawFon(&cxosState.renderState, &cxosState.termState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow)
+		cxosterm.TermCursorDrawFon(&cxosState.renderState, &cxosState.termState, &cxosState.windowState, cxosState.tickTimeSeconds, appWindow)
 	} else if appIndex == cxoswindow.AppIndexTrace {
-		traceLinkAnimationDrawFon(&cxosState.renderState, &cxosState.traceState, cxosState.tickTimeSeconds, appWindow)
+		cxostrace.TraceLinkAnimationDrawFon(&cxosState.renderState, &cxosState.traceState, cxosState.tickTimeSeconds, appWindow)
 	}
 }
 
@@ -45,34 +50,34 @@ func appMousePressFon(cxosState *CxosState, appIndex i32, contentX i32, contentY
 	var windowState *cxoswindow.WindowState = &cxosState.windowState
 	var appWindow cxoswindow.Window = windowState.windows[appIndex]
 	if appIndex == cxoswindow.AppIndexVault {
-		vaultMousePressFon(&cxosState.vaultState, windowState, contentX, contentY)
+		cxosvault.VaultMousePressFon(&cxosState.vaultState, windowState, contentX, contentY)
 	} else if appIndex == cxoswindow.AppIndexTrace {
-		traceMousePressFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds, appWindow, contentX, contentY)
+		cxostrace.TraceMousePressFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds, appWindow, contentX, contentY)
 	} else if appIndex == cxoswindow.AppIndexBevelDesk {
 		var innerAppIndex i32
 		var innerWindowX i32
 		var innerWindowY i32
-		innerAppIndex, innerWindowX, innerWindowY = bevelDeskMousePressFon(&cxosState.bevelDeskState, windowState, contentX, contentY)
+		innerAppIndex, innerWindowX, innerWindowY = cxosbeveldesk.BevelDeskMousePressFon(&cxosState.bevelDeskState, windowState, contentX, contentY)
 		if innerAppIndex == cxoswindow.AppIndexSketch {
-			sketchMousePressFon(&cxosState.sketchState, windowState, innerWindowX, innerWindowY)
+			cxossketch.SketchMousePressFon(&cxosState.sketchState, windowState, innerWindowX, innerWindowY)
 		} else if innerAppIndex == cxoswindow.AppIndexThisMachine {
-			thisMachineMousePressFon(windowState, windowState.windows[innerAppIndex], innerWindowX, innerWindowY)
+			cxosthismachine.ThisMachineMousePressFon(windowState, windowState.windows[innerAppIndex], innerWindowX, innerWindowY)
 		}
 	} else if appIndex == cxoswindow.AppIndexAbout {
-		aboutMousePressFon(windowState, contentX, contentY)
+		cxosabout.AboutMousePressFon(windowState, contentX, contentY)
 	}
 }
 
 func appKeyPressFon(cxosState *CxosState, appIndex i32, keyCode i32, modifierKeyBits i32) {
 	var windowState *cxoswindow.WindowState = &cxosState.windowState
 	if appIndex == cxoswindow.AppIndexTerm {
-		termKeyPressFon(&cxosState.termState, windowState, &cxosState.frameStatisticsState, cxosState.tickTimeSeconds, keyCode, modifierKeyBits)
+		cxosterm.TermKeyPressFon(&cxosState.termState, windowState, &cxosState.frameStatisticsState, cxosState.tickTimeSeconds, keyCode, modifierKeyBits)
 	} else if appIndex == cxoswindow.AppIndexVault {
-		vaultKeyPressFon(&cxosState.vaultState, windowState, keyCode)
+		cxosvault.VaultKeyPressFon(&cxosState.vaultState, windowState, keyCode)
 	} else if appIndex == cxoswindow.AppIndexTrace {
-		traceKeyPressFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds, keyCode)
+		cxostrace.TraceKeyPressFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds, keyCode)
 	} else if appIndex == cxoswindow.AppIndexBevelDesk && cxoswindow.WindowFocusedAppIndexFof(windowState, cxoswindow.DeskCodeBevelDesk) == cxoswindow.AppIndexJotter {
-		jotterKeyPressFon(&cxosState.jotterState, windowState, keyCode, modifierKeyBits)
+		cxosjotter.JotterKeyPressFon(&cxosState.jotterState, windowState, keyCode, modifierKeyBits)
 	}
 }
 
@@ -86,553 +91,9 @@ func appWindowSurfaceRedrawFon(cxosState *CxosState, appIndex i32) {
 	if appWindow.windowDeskCode == cxoswindow.DeskCodeDeepline {
 		cxoswindow.WindowDecorationDrawFon(renderState, appWindow)
 	} else {
-		bevelDeskWindowDecorationDrawFon(renderState, windowState, appWindow)
+		cxosbeveldesk.BevelDeskWindowDecorationDrawFon(renderState, windowState, appWindow)
 	}
 	appContentDrawFon(cxosState, appIndex, appWindow)
 	cxosrender.RenderSurfaceTargetEndFon()
 	windowState.windows[appIndex].windowRedrawNeeded = false
-}
-
-// TermState is the state of TERM, the console.
-type TermState struct {
-	termOutputLineTexts []str
-	termOutputLineStyleCodes []i32
-	termInputText str
-	termCurrentFolderPathText str
-	// True after the command reboot, until main restarts the desktop.
-	termRestartRequested bool
-}
-
-const TermLineStyleCodeText = 0
-const TermLineStyleCodeEcho = 1
-const TermLineStyleCodeError = 2
-const TermLineStyleCodeAccent = 3
-
-func termSystemInitFon(termState *TermState, windowState *cxoswindow.WindowState) {
-	termOutputPrintFon(termState, windowState, "DEEPLINE term. type help for the commands.", TermLineStyleCodeAccent)
-	termOutputPrintFon(termState, windowState, "", TermLineStyleCodeText)
-}
-
-func termOutputPrintFon(termState *TermState, windowState *cxoswindow.WindowState, text str, lineStyleCode i32) {
-	var columnCount i32 = (windowState.windows[cxoswindow.AppIndexTerm].windowWidth - 16) / 12
-	var remainingText str = text
-	for string.ByteLength(remainingText) > columnCount {
-		termState.termOutputLineTexts = append(termState.termOutputLineTexts, string.SubstringByByteRange(remainingText, 0, columnCount))
-		termState.termOutputLineStyleCodes = append(termState.termOutputLineStyleCodes, lineStyleCode)
-		remainingText = string.SubstringByByteRange(remainingText, columnCount, string.ByteLength(remainingText))
-	}
-	termState.termOutputLineTexts = append(termState.termOutputLineTexts, remainingText)
-	termState.termOutputLineStyleCodes = append(termState.termOutputLineStyleCodes, lineStyleCode)
-	if len(termState.termOutputLineTexts) > 300 {
-		var keptLineTexts []str
-		var keptLineStyleCodes []i32
-		for lineIndex := len(termState.termOutputLineTexts) - 200; lineIndex < len(termState.termOutputLineTexts); lineIndex++ {
-			keptLineTexts = append(keptLineTexts, termState.termOutputLineTexts[lineIndex])
-			keptLineStyleCodes = append(keptLineStyleCodes, termState.termOutputLineStyleCodes[lineIndex])
-		}
-		termState.termOutputLineTexts = keptLineTexts
-		termState.termOutputLineStyleCodes = keptLineStyleCodes
-	}
-	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTerm)
-}
-
-func termPromptTextFof(termState *TermState) (promptText str) {
-	if string.ByteLength(termState.termCurrentFolderPathText) == 0 {
-		promptText = "cx@deepline:~$ "
-	} else {
-		promptText = sprintf("cx@deepline:~/%s$ ", termState.termCurrentFolderPathText)
-	}
-}
-
-func termRowCountFof(appWindow cxoswindow.Window) (rowCount i32) {
-	rowCount = (appWindow.windowHeight - cxoswindow.WindowTitleBarHeight - 12) / 16
-}
-
-// termInputRowTextFof is the prompt and the input as the last row shows them,
-// cut from the left to fit.
-func termInputRowTextFof(termState *TermState, appWindow cxoswindow.Window) (inputRowText str) {
-	var columnCount i32 = (appWindow.windowWidth - 16) / 12 - 1
-	inputRowText = sprintf("%s%s", termPromptTextFof(termState), termState.termInputText)
-	var inputRowLength i32 = string.ByteLength(inputRowText)
-	if inputRowLength > columnCount {
-		inputRowText = string.SubstringByByteRange(inputRowText, inputRowLength - columnCount, inputRowLength)
-	}
-}
-
-func termContentDrawFon(renderState *cxosrender.RenderState, termState *TermState, appWindow cxoswindow.Window) {
-	var rowCount i32 = termRowCountFof(appWindow)
-	var firstLineIndex i32 = len(termState.termOutputLineTexts) - (rowCount - 1)
-	if firstLineIndex < 0 {
-		firstLineIndex = 0
-	}
-	var lineTop f32 = 30.0
-	for lineIndex := firstLineIndex; lineIndex < len(termState.termOutputLineTexts); lineIndex++ {
-		var lineStyleCode i32 = termState.termOutputLineStyleCodes[lineIndex]
-		if lineStyleCode == TermLineStyleCodeEcho {
-			cxosrender.RenderColorSetFon(0.45, 0.75, 1.0, 1.0)
-		} else if lineStyleCode == TermLineStyleCodeError {
-			cxosrender.RenderColorSetFon(1.0, 0.4, 0.5, 1.0)
-		} else if lineStyleCode == TermLineStyleCodeAccent {
-			cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
-		} else {
-			cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
-		}
-		cxosrender.RenderTextDrawFon(renderState, termState.termOutputLineTexts[lineIndex], 8.0, lineTop, 2.0)
-		lineTop = lineTop + 16.0
-	}
-	cxosrender.RenderColorSetFon(0.45, 0.75, 1.0, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, termInputRowTextFof(termState, appWindow), 8.0, lineTop, 2.0)
-}
-
-// termCursorDrawFon draws the blinking cursor.
-func termCursorDrawFon(renderState *cxosrender.RenderState, termState *TermState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, appWindow cxoswindow.Window) {
-	if cxoswindow.WindowFocusedAppIndexFof(windowState, cxoswindow.DeskCodeDeepline) != cxoswindow.AppIndexTerm || f64.i32(tickTimeSeconds * 2.0D) % 2 == 1 {
-		return
-	}
-	var rowCount i32 = termRowCountFof(appWindow)
-	var cursorRowIndex i32 = len(termState.termOutputLineTexts)
-	if cursorRowIndex > rowCount - 1 {
-		cursorRowIndex = rowCount - 1
-	}
-	var cursorLeft i32 = appWindow.windowPositionX + 8 + string.ByteLength(termInputRowTextFof(termState, appWindow)) * 12
-	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 0.85)
-	cxosrender.RenderRectangleWholePixelsFillFon(renderState, cursorLeft, appWindow.windowPositionY + 30 + cursorRowIndex * 16, 10, 15)
-}
-
-func termKeyPressFon(termState *TermState, windowState *cxoswindow.WindowState, frameStatisticsState *cxosrender.FrameStatisticsState, tickTimeSeconds f64, keyCode i32, modifierKeyBits i32) {
-	var inputLength i32 = string.ByteLength(termState.termInputText)
-	if keyCode == cxostext.KeyCodeEnter {
-		var commandLineText str = termState.termInputText
-		termOutputPrintFon(termState, windowState, sprintf("%s%s", termPromptTextFof(termState), commandLineText), TermLineStyleCodeEcho)
-		termState.termInputText = ""
-		termCommandLineRunFon(termState, windowState, frameStatisticsState, tickTimeSeconds, string.TrimSurroundingWhitespace(commandLineText))
-		cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTerm)
-		return
-	}
-	if keyCode == cxostext.KeyCodeBackspace {
-		if inputLength > 0 {
-			termState.termInputText = string.SubstringByByteRange(termState.termInputText, 0, inputLength - 1)
-			cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTerm)
-		}
-		return
-	}
-	if modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl {
-		if keyCode == cxostext.KeyCodeLetterL {
-			termOutputClearFon(termState, windowState)
-		} else if keyCode == cxostext.KeyCodeLetterU {
-			termState.termInputText = ""
-			cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTerm)
-		}
-		return
-	}
-	var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
-	if characterCode > 0 && inputLength < 120 {
-		termState.termInputText = sprintf("%s%s", termState.termInputText, cxostext.CharacterStringFof(characterCode))
-		cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTerm)
-	}
-}
-
-func termOutputClearFon(termState *TermState, windowState *cxoswindow.WindowState) {
-	var emptyLineTexts []str
-	var emptyLineStyleCodes []i32
-	termState.termOutputLineTexts = emptyLineTexts
-	termState.termOutputLineStyleCodes = emptyLineStyleCodes
-	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTerm)
-}
-
-// termCommandLineRunFon runs a command line.
-func termCommandLineRunFon(termState *TermState, windowState *cxoswindow.WindowState, frameStatisticsState *cxosrender.FrameStatisticsState, tickTimeSeconds f64, commandLineText str) {
-	global cxosrelay.RelayNames, cxosrelay.RelayAddressTexts
-	if string.ByteLength(commandLineText) == 0 {
-		return
-	}
-	cxostext.PageLogLinePrintFon(sprintf("term> %s", commandLineText))
-	var commandName str = commandLineText
-	var argumentText str = ""
-	var firstSpaceIndex i32 = string.ByteIndexOfFirstSubstring(commandLineText, " ")
-	if firstSpaceIndex > 0 {
-		commandName = string.SubstringByByteRange(commandLineText, 0, firstSpaceIndex)
-		argumentText = string.TrimSurroundingWhitespace(string.SubstringByByteRange(commandLineText, firstSpaceIndex + 1, string.ByteLength(commandLineText)))
-	}
-	if string.EqualityByByteValue(commandName, "help") {
-		termOutputPrintFon(termState, windowState, "ls [dir]       list a folder", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "cd DIR         change folder, cd .. goes up", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "cat FILE       print a file", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "write FILE TXT write a line to a file", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "mkdir DIR / rm FILE", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "open APP       term vault pulse trace", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "               beveldesk about", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "ps / scan / date / uptime / whoami / uname", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "echo TEXT / clear / exit / reboot", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "keys: ` APPS menu, tab, esc, ctrl+arrows", TermLineStyleCodeAccent)
-	} else if string.EqualityByByteValue(commandName, "clear") {
-		termOutputClearFon(termState, windowState)
-	} else if string.EqualityByByteValue(commandName, "echo") {
-		termOutputPrintFon(termState, windowState, argumentText, TermLineStyleCodeText)
-	} else if string.EqualityByByteValue(commandName, "pwd") {
-		termOutputPrintFon(termState, windowState, sprintf("~/%s", termState.termCurrentFolderPathText), TermLineStyleCodeText)
-	} else if string.EqualityByByteValue(commandName, "whoami") {
-		termOutputPrintFon(termState, windowState, "cx", TermLineStyleCodeText)
-	} else if string.EqualityByByteValue(commandName, "uname") {
-		termOutputPrintFon(termState, windowState, "DEEPLINE 1.0 cx wasm32 webgl2", TermLineStyleCodeText)
-	} else if string.EqualityByByteValue(commandName, "date") {
-		termOutputPrintFon(termState, windowState, cxostext.ClockTimeOfDayTextFof(), TermLineStyleCodeText)
-	} else if string.EqualityByByteValue(commandName, "uptime") {
-		termOutputPrintFon(termState, windowState, sprintf("up %s, %d fps", cxostext.ClockUptimeTextFof(tickTimeSeconds), frameStatisticsState.frameRatePerSecond), TermLineStyleCodeText)
-	} else if string.EqualityByByteValue(commandName, "ls") {
-		termFolderPrintFon(termState, windowState, cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
-	} else if string.EqualityByByteValue(commandName, "cd") {
-		var targetFolderPathText str = cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText)
-		var entryNamesText str
-		var folderListed bool
-		entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(targetFolderPathText))
-		if folderListed {
-			termState.termCurrentFolderPathText = targetFolderPathText
-		} else {
-			termOutputPrintFon(termState, windowState, sprintf("cd: %s: no such folder", argumentText), TermLineStyleCodeError)
-		}
-	} else if string.EqualityByByteValue(commandName, "cat") {
-		var fileText str
-		var fileRead bool
-		fileText, fileRead = os.ReadAllText(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
-		if fileRead {
-			var lineTexts []str = cxostext.TextLinesFof(fileText)
-			for lineIndex := 0; lineIndex < len(lineTexts); lineIndex++ {
-				termOutputPrintFon(termState, windowState, lineTexts[lineIndex], TermLineStyleCodeText)
-			}
-		} else {
-			termOutputPrintFon(termState, windowState, sprintf("cat: %s: cannot read", argumentText), TermLineStyleCodeError)
-		}
-	} else if string.EqualityByByteValue(commandName, "write") {
-		termFileWriteFon(termState, windowState, argumentText)
-	} else if string.EqualityByByteValue(commandName, "mkdir") {
-		if os.DirectoryCreate(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
-			termOutputPrintFon(termState, windowState, sprintf("made %s", argumentText), TermLineStyleCodeText)
-		} else {
-			termOutputPrintFon(termState, windowState, sprintf("mkdir: %s: failed", argumentText), TermLineStyleCodeError)
-		}
-	} else if string.EqualityByByteValue(commandName, "rm") {
-		if string.ByteLength(argumentText) > 0 && os.Remove(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
-			termOutputPrintFon(termState, windowState, sprintf("removed %s", argumentText), TermLineStyleCodeText)
-		} else {
-			termOutputPrintFon(termState, windowState, sprintf("rm: %s: failed", argumentText), TermLineStyleCodeError)
-		}
-	} else if string.EqualityByByteValue(commandName, "open") {
-		var appIndex i32 = cxoswindow.AppIndexByNameFof(windowState, argumentText)
-		if appIndex >= 0 {
-			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, appIndex, 0, 0)
-		} else {
-			termOutputPrintFon(termState, windowState, sprintf("open: no app %s", argumentText), TermLineStyleCodeError)
-		}
-	} else if string.EqualityByByteValue(commandName, "ps") {
-		termOutputPrintFon(termState, windowState, "PID  APP           STATE", TermLineStyleCodeAccent)
-		for listedAppIndex := 0; listedAppIndex < cxoswindow.AppCount; listedAppIndex++ {
-			var windowStateText str = "idle"
-			if windowState.windows[listedAppIndex].windowOpen {
-				windowStateText = "open"
-			}
-			termOutputPrintFon(termState, windowState, sprintf("%d  %s  %s", 100 + listedAppIndex * 7, cxosrender.RenderTextCutToColumnsFof(sprintf("%s            ", windowState.windows[listedAppIndex].windowAppName), 12), windowStateText), TermLineStyleCodeText)
-		}
-	} else if string.EqualityByByteValue(commandName, "scan") {
-		termOutputPrintFon(termState, windowState, "scanning the relay mesh...", TermLineStyleCodeAccent)
-		for relayIndex := 0; relayIndex < len(cxosrelay.RelayNames); relayIndex++ {
-			termOutputPrintFon(termState, windowState, sprintf("  %s %s  port 7 open", cxosrender.RenderTextCutToColumnsFof(sprintf("%s          ", cxosrelay.RelayNames[relayIndex]), 9), cxosrelay.RelayAddressTexts[relayIndex]), TermLineStyleCodeText)
-		}
-	} else if string.EqualityByByteValue(commandName, "exit") {
-		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeClose, cxoswindow.AppIndexTerm, 0, 0)
-	} else if string.EqualityByByteValue(commandName, "reboot") {
-		termState.termRestartRequested = true
-	} else {
-		termOutputPrintFon(termState, windowState, sprintf("%s: command not found, try help", commandName), TermLineStyleCodeError)
-	}
-}
-
-func termFolderPrintFon(termState *TermState, windowState *cxoswindow.WindowState, folderPathText str) {
-	var entryNamesText str
-	var folderListed bool
-	entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(folderPathText))
-	if !folderListed {
-		termOutputPrintFon(termState, windowState, sprintf("ls: %s: no such folder", folderPathText), TermLineStyleCodeError)
-		return
-	}
-	var entryNames []str = cxostext.TextLinesFof(entryNamesText)
-	if len(entryNames) == 0 {
-		termOutputPrintFon(termState, windowState, "(empty)", TermLineStyleCodeText)
-	}
-	for entryIndex := 0; entryIndex < len(entryNames); entryIndex++ {
-		if cxostext.TextEndsWithFof(entryNames[entryIndex], "/") {
-			termOutputPrintFon(termState, windowState, entryNames[entryIndex], TermLineStyleCodeAccent)
-		} else {
-			termOutputPrintFon(termState, windowState, entryNames[entryIndex], TermLineStyleCodeText)
-		}
-	}
-}
-
-// termFileWriteFon writes the text after the file name as a line of the file.
-func termFileWriteFon(termState *TermState, windowState *cxoswindow.WindowState, argumentText str) {
-	var firstSpaceIndex i32 = string.ByteIndexOfFirstSubstring(argumentText, " ")
-	if firstSpaceIndex <= 0 {
-		termOutputPrintFon(termState, windowState, "write: write FILE TEXT", TermLineStyleCodeError)
-		return
-	}
-	var fileName str = string.SubstringByByteRange(argumentText, 0, firstSpaceIndex)
-	var lineText str = sprintf("%s\n", string.SubstringByByteRange(argumentText, firstSpaceIndex + 1, string.ByteLength(argumentText)))
-	var fileHandleIdentifier i32 = os.Create(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, fileName))
-	if fileHandleIdentifier < 0 {
-		termOutputPrintFon(termState, windowState, sprintf("write: %s: cannot create", fileName), TermLineStyleCodeError)
-		return
-	}
-	var lineWritten bool = os.WriteUI8Slice(fileHandleIdentifier, string.BytesOfString(lineText))
-	var fileClosed bool = os.Close(fileHandleIdentifier)
-	if !lineWritten || !fileClosed {
-		termOutputPrintFon(termState, windowState, sprintf("write: %s: failed", fileName), TermLineStyleCodeError)
-		return
-	}
-	termOutputPrintFon(termState, windowState, sprintf("wrote %d bytes to %s", string.ByteLength(lineText), fileName), TermLineStyleCodeText)
-}
-
-// VaultState is the state of VAULT, the file browser.
-type VaultState struct {
-	// The windowOpenCount of VAULT when it last read its folder.
-	vaultWindowOpenCount i32
-	vaultFolderPathText str
-	vaultEntryNames []str
-	vaultSelectedEntryIndex i32
-	vaultFirstShownEntryIndex i32
-	vaultPreviewLineTexts []str
-}
-
-// vaultSystemUpdateFon reads the folder again when the window opened.
-func vaultSystemUpdateFon(vaultState *VaultState, windowState *cxoswindow.WindowState) {
-	if vaultState.vaultWindowOpenCount != windowState.windows[cxoswindow.AppIndexVault].windowOpenCount {
-		vaultState.vaultWindowOpenCount = windowState.windows[cxoswindow.AppIndexVault].windowOpenCount
-		vaultFolderOpenFon(vaultState, windowState, vaultState.vaultFolderPathText)
-	}
-}
-
-const VaultFirstRowTop = 54
-const VaultShownRowCount = 19
-
-func vaultFolderOpenFon(vaultState *VaultState, windowState *cxoswindow.WindowState, folderPathText str) {
-	var entryNamesText str
-	var folderListed bool
-	entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(folderPathText))
-	if !folderListed {
-		return
-	}
-	var entryNames []str
-	if string.ByteLength(folderPathText) > 0 {
-		entryNames = append(entryNames, "../")
-	}
-	var listedEntryNames []str = cxostext.TextLinesFof(entryNamesText)
-	for entryIndex := 0; entryIndex < len(listedEntryNames); entryIndex++ {
-		entryNames = append(entryNames, listedEntryNames[entryIndex])
-	}
-	vaultState.vaultFolderPathText = folderPathText
-	vaultState.vaultEntryNames = entryNames
-	vaultState.vaultSelectedEntryIndex = 0
-	vaultState.vaultFirstShownEntryIndex = 0
-	vaultPreviewLoadFon(vaultState, windowState)
-	cxostext.PageLogLinePrintFon(sprintf("vault folder ~/%s, %d entries", folderPathText, len(entryNames)))
-}
-
-func vaultPreviewLoadFon(vaultState *VaultState, windowState *cxoswindow.WindowState) {
-	var previewLineTexts []str
-	if vaultState.vaultSelectedEntryIndex < len(vaultState.vaultEntryNames) {
-		var entryName str = vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex]
-		if cxostext.TextEndsWithFof(entryName, "/") {
-			var entryNamesText str
-			var folderListed bool
-			entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, entryName)))
-			previewLineTexts = append(previewLineTexts, sprintf("folder, %d entries", len(cxostext.TextLinesFof(entryNamesText))))
-			previewLineTexts = append(previewLineTexts, "click again or Enter opens it")
-		} else {
-			var fileText str
-			var fileRead bool
-			fileText, fileRead = os.ReadAllText(cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, entryName))
-			if fileRead {
-				previewLineTexts = cxostext.TextLinesFof(fileText)
-			} else {
-				previewLineTexts = append(previewLineTexts, "(cannot read)")
-			}
-		}
-	}
-	vaultState.vaultPreviewLineTexts = previewLineTexts
-	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexVault)
-}
-
-func vaultContentDrawFon(renderState *cxosrender.RenderState, vaultState *VaultState, appWindow cxoswindow.Window) {
-	var windowWidth f32 = i32.f32(appWindow.windowWidth)
-	var windowHeight f32 = i32.f32(appWindow.windowHeight)
-	cxosrender.RenderColorSetFon(0.3, 0.7, 0.95, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, sprintf("~/%s", vaultState.vaultFolderPathText), 10.0, 31.0, 2.0)
-	cxosrender.RenderColorSetFon(0.1, 0.35, 0.55, 1.0)
-	cxosrender.RenderRectangleFillFon(renderState, 8.0, 50.0, windowWidth - 16.0, 1.0)
-	cxosrender.RenderRectangleFillFon(renderState, 262.0, 54.0, 1.0, windowHeight - 62.0)
-	for rowIndex := 0; rowIndex < VaultShownRowCount; rowIndex++ {
-		var entryIndex i32 = vaultState.vaultFirstShownEntryIndex + rowIndex
-		if entryIndex >= len(vaultState.vaultEntryNames) {
-			break
-		}
-		var rowTop f32 = i32.f32(VaultFirstRowTop + rowIndex * 18)
-		if entryIndex == vaultState.vaultSelectedEntryIndex {
-			cxosrender.RenderRectangleHorizontalGradientFillFon(renderState, 8.0, rowTop, 248.0, 18.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.12, 0.22, 1.0)
-		}
-		var entryName str = vaultState.vaultEntryNames[entryIndex]
-		if cxostext.TextEndsWithFof(entryName, "/") {
-			cxosrender.RenderColorSetFon(0.35, 1.0, 0.8, 1.0)
-		} else {
-			cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
-		}
-		cxosrender.RenderTextDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(entryName, 20), 14.0, rowTop + 1.0, 2.0)
-	}
-	var previewColumnCount i32 = (appWindow.windowWidth - 280) / 12
-	cxosrender.RenderColorSetFon(0.55, 0.8, 0.95, 1.0)
-	for previewLineIndex := 0; previewLineIndex < len(vaultState.vaultPreviewLineTexts) && previewLineIndex < VaultShownRowCount; previewLineIndex++ {
-		cxosrender.RenderTextDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(vaultState.vaultPreviewLineTexts[previewLineIndex], previewColumnCount), 272.0, i32.f32(VaultFirstRowTop + previewLineIndex * 18 + 1), 2.0)
-	}
-}
-
-func vaultEntrySelectFon(vaultState *VaultState, windowState *cxoswindow.WindowState, entryIndex i32) {
-	if entryIndex < 0 || entryIndex >= len(vaultState.vaultEntryNames) {
-		return
-	}
-	vaultState.vaultSelectedEntryIndex = entryIndex
-	if vaultState.vaultSelectedEntryIndex < vaultState.vaultFirstShownEntryIndex {
-		vaultState.vaultFirstShownEntryIndex = vaultState.vaultSelectedEntryIndex
-	}
-	if vaultState.vaultSelectedEntryIndex >= vaultState.vaultFirstShownEntryIndex + VaultShownRowCount {
-		vaultState.vaultFirstShownEntryIndex = vaultState.vaultSelectedEntryIndex - VaultShownRowCount + 1
-	}
-	vaultPreviewLoadFon(vaultState, windowState)
-}
-
-func vaultSelectedFolderOpenFon(vaultState *VaultState, windowState *cxoswindow.WindowState) {
-	if vaultState.vaultSelectedEntryIndex < len(vaultState.vaultEntryNames) && cxostext.TextEndsWithFof(vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex], "/") {
-		vaultFolderOpenFon(vaultState, windowState, cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex]))
-	}
-}
-
-func vaultMousePressFon(vaultState *VaultState, windowState *cxoswindow.WindowState, contentX i32, contentY i32) {
-	var firstRowTop i32 = VaultFirstRowTop - cxoswindow.WindowTitleBarHeight
-	if contentX < 8 || contentX > 256 || contentY < firstRowTop {
-		return
-	}
-	var entryIndex i32 = vaultState.vaultFirstShownEntryIndex + (contentY - firstRowTop) / 18
-	if entryIndex == vaultState.vaultSelectedEntryIndex {
-		vaultSelectedFolderOpenFon(vaultState, windowState)
-	} else {
-		vaultEntrySelectFon(vaultState, windowState, entryIndex)
-	}
-}
-
-func vaultKeyPressFon(vaultState *VaultState, windowState *cxoswindow.WindowState, keyCode i32) {
-	if keyCode == cxostext.KeyCodeArrowUp {
-		vaultEntrySelectFon(vaultState, windowState, vaultState.vaultSelectedEntryIndex - 1)
-	} else if keyCode == cxostext.KeyCodeArrowDown {
-		vaultEntrySelectFon(vaultState, windowState, vaultState.vaultSelectedEntryIndex + 1)
-	} else if keyCode == cxostext.KeyCodeEnter {
-		vaultSelectedFolderOpenFon(vaultState, windowState)
-	} else if keyCode == cxostext.KeyCodeBackspace {
-		vaultFolderOpenFon(vaultState, windowState, cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, ".."))
-	}
-}
-
-// PulseState is the state of PULSE, the system monitor.
-type PulseState struct {
-	pulseLastRedrawSeconds f64
-	pulseTaskBarFrameRateText str
-	pulseTaskBarFrameRatePerSecond i32
-}
-
-func pulseSystemInitFon(pulseState *PulseState) {
-	pulseState.pulseTaskBarFrameRatePerSecond = -1
-}
-
-func pulseSystemUpdateFon(pulseState *PulseState, windowState *cxoswindow.WindowState, tickTimeSeconds f64) {
-	if windowState.windows[cxoswindow.AppIndexPulse].windowOpen && tickTimeSeconds - pulseState.pulseLastRedrawSeconds > 1.0D {
-		pulseState.pulseLastRedrawSeconds = tickTimeSeconds
-		cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexPulse)
-	}
-}
-
-func pulseContentDrawFon(renderState *cxosrender.RenderState, frameStatisticsState *cxosrender.FrameStatisticsState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, appWindow cxoswindow.Window) {
-	var windowWidth f32 = i32.f32(appWindow.windowWidth)
-	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, sprintf("%d FPS", frameStatisticsState.frameRatePerSecond), 12.0, 34.0, 4.0)
-	var newestWorkMilliseconds f32 = frameStatisticsState.frameWorkMilliseconds[(frameStatisticsState.frameWorkNextIndex + len(frameStatisticsState.frameWorkMilliseconds) - 1) % len(frameStatisticsState.frameWorkMilliseconds)]
-	cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, sprintf("frame work %d.%d ms", f32.i32(newestWorkMilliseconds), f32.i32(newestWorkMilliseconds * 10.0) % 10), 170.0, 36.0, 2.0)
-	cxosrender.RenderTextDrawFon(renderState, sprintf("uptime %s", cxostext.ClockUptimeTextFof(tickTimeSeconds)), 170.0, 54.0, 2.0)
-	// The work of the last 60 frames, 25 ms to the top.
-	var graphLeft f32 = 12.0
-	var graphTop f32 = 80.0
-	var graphHeight f32 = 90.0
-	cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 1.0)
-	cxosrender.RenderRectangleFillFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight)
-	cxosrender.RenderColorSetFon(0.1, 0.35, 0.55, 1.0)
-	cxosrender.RenderRectangleOutlineDrawFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight, 1.0)
-	cxosrender.RenderRectangleFillFon(renderState, graphLeft, graphTop + graphHeight - graphHeight * 16.6 / 25.0, windowWidth - 24.0, 1.0)
-	var graphBarWidth f32 = (windowWidth - 28.0) / 60.0
-	for frameIndex := 0; frameIndex < 60; frameIndex++ {
-		var workMilliseconds f32 = frameStatisticsState.frameWorkMilliseconds[(frameStatisticsState.frameWorkNextIndex + frameIndex) % 60]
-		var graphBarHeight f32 = graphHeight * workMilliseconds / 25.0
-		if graphBarHeight > graphHeight - 2.0 {
-			graphBarHeight = graphHeight - 2.0
-		}
-		if workMilliseconds > 16.6 {
-			cxosrender.RenderColorSetFon(1.0, 0.45, 0.5, 1.0)
-		} else {
-			cxosrender.RenderColorSetFon(0.3, 0.85, 1.0, 1.0)
-		}
-		cxosrender.RenderRectangleFillFon(renderState, graphLeft + 2.0 + i32.f32(frameIndex) * graphBarWidth, graphTop + graphHeight - 1.0 - graphBarHeight, graphBarWidth - 1.0, graphBarHeight)
-	}
-	cxosrender.RenderColorSetFon(0.3, 0.6, 0.8, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, "work per frame, line at 16.6 ms", graphLeft, graphTop + graphHeight + 4.0, 1.0)
-	cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, sprintf("surfaces drawn %d", renderState.renderSurfaceRedrawCount), 12.0, 190.0, 2.0)
-	cxosrender.RenderTextDrawFon(renderState, sprintf("quads drawn %d", renderState.renderQuadDrawCount), 12.0, 208.0, 2.0)
-	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, "PID  APP        STATE", 12.0, 234.0, 2.0)
-	var appRowTop f32 = 252.0
-	for appIndex := 0; appIndex < cxoswindow.AppIndexJotter; appIndex++ {
-		if windowState.windows[appIndex].windowOpen {
-			cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
-			cxosrender.RenderTextDrawFon(renderState, sprintf("%d  %s  running", 100 + appIndex * 7, cxosrender.RenderTextCutToColumnsFof(sprintf("%s          ", windowState.windows[appIndex].windowAppName), 9)), 12.0, appRowTop, 2.0)
-			appRowTop = appRowTop + 16.0
-		}
-	}
-}
-
-// pulseTaskBarFrameRateDrawFon shows the frame rate at the right of the task bar.
-func pulseTaskBarFrameRateDrawFon(renderState *cxosrender.RenderState, pulseState *PulseState, frameStatisticsState *cxosrender.FrameStatisticsState, screenState *cxosrender.ScreenState) {
-	if frameStatisticsState.frameRatePerSecond != pulseState.pulseTaskBarFrameRatePerSecond {
-		pulseState.pulseTaskBarFrameRatePerSecond = frameStatisticsState.frameRatePerSecond
-		pulseState.pulseTaskBarFrameRateText = sprintf("%d FPS", frameStatisticsState.frameRatePerSecond)
-	}
-	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, pulseState.pulseTaskBarFrameRateText, i32.f32(screenState.screenWidth - cxosrender.RenderTextWidthFof(pulseState.pulseTaskBarFrameRateText, 2) - 12), i32.f32(screenState.screenHeight - 24), 2.0)
-}
-
-func aboutContentDrawFon(renderState *cxosrender.RenderState, appWindow cxoswindow.Window) {
-	cxosrender.RenderTextGlowDrawFon(renderState, "DEEPLINE", 20.0, 40.0, 6.0, 0.3, 0.85, 1.0)
-	cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, "version 1.0, a desktop written in CX", 20.0, 100.0, 2.0)
-	cxosrender.RenderTextDrawFon(renderState, "runs in this tab on WebAssembly", 20.0, 120.0, 2.0)
-	cxosrender.RenderTextDrawFon(renderState, "drawn with sys/gl on WebGL2", 20.0, 140.0, 2.0)
-	cxosrender.RenderTextDrawFon(renderState, "font, icons and map drawn in CX", 20.0, 160.0, 2.0)
-	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, "` APPS menu  tab focus  esc close", 20.0, 192.0, 2.0)
-	cxosrender.RenderTextDrawFon(renderState, "ctrl+arrows move a window", 20.0, 210.0, 2.0)
-	cxosrender.RenderColorSetFon(0.05, 0.3, 0.5, 1.0)
-	cxosrender.RenderRectangleFillFon(renderState, 20.0, 240.0, 150.0, 26.0)
-	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
-	cxosrender.RenderRectangleOutlineDrawFon(renderState, 20.0, 240.0, 150.0, 26.0, 1.0)
-	cxosrender.RenderTextDrawFon(renderState, "OPEN TERM", 41.0, 245.0, 2.0)
-}
-
-func aboutMousePressFon(windowState *cxoswindow.WindowState, contentX i32, contentY i32) {
-	if contentX >= 20 && contentX < 170 && contentY >= 240 - cxoswindow.WindowTitleBarHeight && contentY < 266 - cxoswindow.WindowTitleBarHeight {
-		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, cxoswindow.AppIndexTerm, 0, 0)
-	}
 }

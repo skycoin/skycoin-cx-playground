@@ -1,0 +1,42 @@
+package cxosbeveldeskstyle
+
+import "cxosrender"
+
+// BevelDeskIconDrawFon draws one icon of the BevelDesk desktop from rectangles.
+func BevelDeskIconDrawFon(renderState *cxosrender.RenderState, iconIndex i32, left f32, top f32) {
+	if iconIndex == 0 {
+		BevelDeskBeveledBoxDrawFon(renderState, left + 4.0, top, 32.0, 24.0, true)
+		cxosrender.RenderColorSetFon(0.1, 0.25, 0.35, 1.0)
+		cxosrender.RenderRectangleFillFon(renderState, left + 8.0, top + 4.0, 24.0, 15.0)
+		cxosrender.RenderColorSetFon(0.4, 0.85, 0.7, 1.0)
+		cxosrender.RenderRectangleFillFon(renderState, left + 10.0, top + 6.0, 8.0, 2.0)
+		cxosrender.RenderRectangleFillFon(renderState, left + 10.0, top + 10.0, 12.0, 2.0)
+		BevelDeskBeveledBoxDrawFon(renderState, left, top + 26.0, 40.0, 8.0, true)
+	} else if iconIndex == 1 {
+		cxosrender.RenderColorSetFon(1.0, 1.0, 0.95, 1.0)
+		cxosrender.RenderRectangleFillFon(renderState, left + 8.0, top, 24.0, 34.0)
+		cxosrender.RenderColorSetFon(0.2, 0.2, 0.2, 1.0)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, left + 8.0, top, 24.0, 34.0, 1.0)
+		cxosrender.RenderColorSetFon(0.35, 0.45, 0.8, 1.0)
+		for textLineIndex := 0; textLineIndex < 5; textLineIndex++ {
+			cxosrender.RenderRectangleFillFon(renderState, left + 12.0, top + 7.0 + i32.f32(textLineIndex * 5), 16.0, 1.0)
+		}
+	} else if iconIndex == 2 {
+		BevelDeskBeveledBoxDrawFon(renderState, left + 4.0, top + 2.0, 32.0, 30.0, true)
+		cxosrender.RenderColorSetFon(1.0, 1.0, 1.0, 1.0)
+		cxosrender.RenderRectangleFillFon(renderState, left + 8.0, top + 6.0, 24.0, 22.0)
+		for paletteIndex := 2; paletteIndex < 7; paletteIndex++ {
+			BevelDeskPaletteColorSetFon(paletteIndex)
+			cxosrender.RenderRectangleFillFon(renderState, left + 9.0 + i32.f32((paletteIndex - 2) * 4), top + 22.0 - i32.f32(paletteIndex * 2), 4.0, 4.0)
+		}
+	} else {
+		cxosrender.RenderColorSetFon(0.55, 0.58, 0.6, 1.0)
+		cxosrender.RenderRectangleFillFon(renderState, left + 10.0, top + 6.0, 20.0, 28.0)
+		cxosrender.RenderColorSetFon(0.75, 0.78, 0.8, 1.0)
+		cxosrender.RenderRectangleFillFon(renderState, left + 8.0, top + 2.0, 24.0, 5.0)
+		cxosrender.RenderColorSetFon(0.35, 0.38, 0.4, 1.0)
+		for binRibIndex := 0; binRibIndex < 3; binRibIndex++ {
+			cxosrender.RenderRectangleFillFon(renderState, left + 14.0 + i32.f32(binRibIndex * 5), top + 10.0, 2.0, 20.0)
+		}
+	}
+}

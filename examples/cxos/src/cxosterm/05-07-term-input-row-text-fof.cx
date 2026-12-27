@@ -1,0 +1,15 @@
+package cxosterm
+
+import "cxoswindow"
+import "sys/string"
+
+// TermInputRowTextFof is the prompt and the input as the last row shows them,
+// cut from the left to fit.
+func TermInputRowTextFof(termState *TermState, appWindow cxoswindow.Window) (inputRowText str) {
+	var columnCount i32 = (appWindow.windowWidth - 16) / 12 - 1
+	inputRowText = sprintf("%s%s", TermPromptTextFof(termState), termState.termInputText)
+	var inputRowLength i32 = string.ByteLength(inputRowText)
+	if inputRowLength > columnCount {
+		inputRowText = string.SubstringByByteRange(inputRowText, inputRowLength - columnCount, inputRowLength)
+	}
+}

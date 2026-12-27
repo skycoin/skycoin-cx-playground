@@ -1,0 +1,31 @@
+package cxosjotter
+
+import "cxostext"
+import "cxoswindow"
+import "sys/string"
+
+func JotterKeyPressFon(jotterState *JotterState, windowState *cxoswindow.WindowState, keyCode i32, modifierKeyBits i32) {
+	var lastLineIndex i32 = len(jotterState.jotterLineTexts) - 1
+	var lineText str = jotterState.jotterLineTexts[lastLineIndex]
+	if keyCode == cxostext.KeyCodeEnter {
+		jotterState.jotterLineTexts = append(jotterState.jotterLineTexts, "")
+	} else if keyCode == cxostext.KeyCodeBackspace {
+		var lineLength i32 = string.ByteLength(lineText)
+		if lineLength > 0 {
+			jotterState.jotterLineTexts[lastLineIndex] = string.SubstringByByteRange(lineText, 0, lineLength - 1)
+		} else if lastLineIndex > 0 {
+			var keptLineTexts []str
+			for lineIndex := 0; lineIndex < lastLineIndex; lineIndex++ {
+				keptLineTexts = append(keptLineTexts, jotterState.jotterLineTexts[lineIndex])
+			}
+			jotterState.jotterLineTexts = keptLineTexts
+		}
+	} else {
+		var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
+		if characterCode <= 0 {
+			return
+		}
+		jotterState.jotterLineTexts[lastLineIndex] = sprintf("%s%s", lineText, cxostext.CharacterStringFof(characterCode))
+	}
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexJotter)
+}

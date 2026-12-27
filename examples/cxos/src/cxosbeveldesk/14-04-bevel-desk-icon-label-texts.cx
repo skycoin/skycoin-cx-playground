@@ -1,0 +1,3 @@
+package cxosbeveldesk
+
+var BevelDeskIconLabelTexts []str = []str{"This\nMachine", "Jotter", "Sketch", "Bin"}

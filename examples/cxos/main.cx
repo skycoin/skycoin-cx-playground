@@ -3,6 +3,13 @@ package main
 import "cxostext"
 import "cxosrender"
 import "cxoswindow"
+import "cxosterm"
+import "cxosvault"
+import "cxospulse"
+import "cxostrace"
+import "cxosjotter"
+import "cxossketch"
+import "cxosbeveldesk"
 import "sys/gl"
 import "sys/glfw"
 import "sys/os"
@@ -25,13 +32,13 @@ type CxosState struct {
 	bootScreenState BootScreenState
 	windowState cxoswindow.WindowState
 	desktopState DesktopState
-	termState TermState
-	vaultState VaultState
-	pulseState PulseState
-	traceState TraceState
-	bevelDeskState BevelDeskState
-	jotterState JotterState
-	sketchState SketchState
+	termState cxosterm.TermState
+	vaultState cxosvault.VaultState
+	pulseState cxospulse.PulseState
+	traceState cxostrace.TraceState
+	bevelDeskState cxosbeveldesk.BevelDeskState
+	jotterState cxosjotter.JotterState
+	sketchState cxossketch.SketchState
 }
 
 // cxosStateGlobal is global because a glfw callback gets no pointer to it. Only
@@ -98,7 +105,7 @@ func inputMouseButtonEventReceiveFon(glfwWindowIdentifier i32, mouseButtonCode i
 		}
 	} else {
 		desktopMouseReleaseFon(&cxosStateGlobal.windowState)
-		sketchMouseReleaseFon(&cxosStateGlobal.sketchState)
+		cxossketch.SketchMouseReleaseFon(&cxosStateGlobal.sketchState)
 	}
 	cxosSystemsUpdateFon(&cxosStateGlobal)
 }
@@ -109,7 +116,7 @@ func inputMousePositionEventReceiveFon(glfwWindowIdentifier i32, mouseX f64, mou
 	cxosStateGlobal.screenState.screenMouseY = f64.i32(mouseY)
 	if !cxosStateGlobal.bootScreenState.bootScreenActive {
 		desktopMouseMoveFon(&cxosStateGlobal.desktopState, &cxosStateGlobal.windowState, &cxosStateGlobal.screenState, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
-		sketchMouseMoveFon(&cxosStateGlobal.sketchState, &cxosStateGlobal.windowState, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
+		cxossketch.SketchMouseMoveFon(&cxosStateGlobal.sketchState, &cxosStateGlobal.windowState, cxosStateGlobal.screenState.screenMouseX, cxosStateGlobal.screenState.screenMouseY)
 		cxosSystemsUpdateFon(&cxosStateGlobal)
 	}
 }
@@ -221,10 +228,10 @@ func cxosSystemsUpdateFon(cxosState *CxosState) {
 		bootScreenRestartFon(&cxosState.bootScreenState, cxosState.tickTimeSeconds)
 		return
 	}
-	vaultSystemUpdateFon(&cxosState.vaultState, windowState)
-	pulseSystemUpdateFon(&cxosState.pulseState, windowState, cxosState.tickTimeSeconds)
-	traceSystemUpdateFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds)
-	bevelDeskSystemUpdateFon(&cxosState.renderState, &cxosState.bevelDeskState, windowState)
+	cxosvault.VaultSystemUpdateFon(&cxosState.vaultState, windowState)
+	cxospulse.PulseSystemUpdateFon(&cxosState.pulseState, windowState, cxosState.tickTimeSeconds)
+	cxostrace.TraceSystemUpdateFon(&cxosState.traceState, windowState, cxosState.tickTimeSeconds)
+	cxosbeveldesk.BevelDeskSystemUpdateFon(&cxosState.renderState, &cxosState.bevelDeskState, windowState)
 }
 
 // cxosDeskWindowSurfacesRedrawFon draws the open windows of a desk that changed.
@@ -260,7 +267,7 @@ func cxosDesktopFrameDrawFon(cxosState *CxosState) {
 		}
 	}
 	desktopTaskBarDrawFon(renderState, desktopState, screenState)
-	pulseTaskBarFrameRateDrawFon(renderState, &cxosState.pulseState, &cxosState.frameStatisticsState, screenState)
+	cxospulse.PulseTaskBarFrameRateDrawFon(renderState, &cxosState.pulseState, &cxosState.frameStatisticsState, screenState)
 	desktopLaunchMenuDrawFon(renderState, desktopState, screenState)
 	cxosrender.RenderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
 	cxosrender.RenderScreenTargetEndFon()
@@ -289,12 +296,12 @@ func main() {
 	bootScreenSystemInitFon(&cxosState.bootScreenState, screenWidth, screenHeight)
 	cxoswindow.WindowSystemInitFon(&cxosState.windowState, screenWidth, screenHeight)
 	desktopSystemInitFon(&cxosState.desktopState, screenWidth, screenHeight)
-	termSystemInitFon(&cxosState.termState, &cxosState.windowState)
-	pulseSystemInitFon(&cxosState.pulseState)
-	traceSystemInitFon(&cxosState.traceState)
-	bevelDeskSystemInitFon(&cxosState.bevelDeskState, &cxosState.windowState)
-	jotterSystemInitFon(&cxosState.jotterState)
-	sketchSystemInitFon(&cxosState.sketchState)
+	cxosterm.TermSystemInitFon(&cxosState.termState, &cxosState.windowState)
+	cxospulse.PulseSystemInitFon(&cxosState.pulseState)
+	cxostrace.TraceSystemInitFon(&cxosState.traceState)
+	cxosbeveldesk.BevelDeskSystemInitFon(&cxosState.bevelDeskState, &cxosState.windowState)
+	cxosjotter.JotterSystemInitFon(&cxosState.jotterState)
+	cxossketch.SketchSystemInitFon(&cxosState.sketchState)
 	glfw.SetKeyCallback(glfwWindowIdentifier, inputKeyEventReceiveFon)
 	glfw.SetMouseButtonCallback(glfwWindowIdentifier, inputMouseButtonEventReceiveFon)
 	glfw.SetCursorPosCallback(glfwWindowIdentifier, inputMousePositionEventReceiveFon)
@@ -315,8 +322,8 @@ func main() {
 		cxosrender.FrameStatisticsAddFon(&cxosState.frameStatisticsState, cxosState.tickTimeSeconds, f64.f32((glfw.GetTime() - cxosState.tickTimeSeconds) * 1000.0D))
 		glfw.SwapBuffers(glfwWindowIdentifier)
 	}
-	bevelDeskSystemTeardownFon(&cxosState.bevelDeskState)
-	traceSystemTeardownFon(&cxosState.traceState)
+	cxosbeveldesk.BevelDeskSystemTeardownFon(&cxosState.bevelDeskState)
+	cxostrace.TraceSystemTeardownFon(&cxosState.traceState)
 	desktopSystemTeardownFon(&cxosState.desktopState)
 	cxoswindow.WindowSystemTeardownFon(&cxosState.windowState)
 	bootScreenSystemTeardownFon(&cxosState.bootScreenState)

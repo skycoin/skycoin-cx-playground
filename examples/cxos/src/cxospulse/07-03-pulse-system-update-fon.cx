@@ -1,0 +1,10 @@
+package cxospulse
+
+import "cxoswindow"
+
+func PulseSystemUpdateFon(pulseState *PulseState, windowState *cxoswindow.WindowState, tickTimeSeconds f64) {
+	if windowState.windows[cxoswindow.AppIndexPulse].windowOpen && tickTimeSeconds - pulseState.pulseLastRedrawSeconds > 1.0D {
+		pulseState.pulseLastRedrawSeconds = tickTimeSeconds
+		cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexPulse)
+	}
+}

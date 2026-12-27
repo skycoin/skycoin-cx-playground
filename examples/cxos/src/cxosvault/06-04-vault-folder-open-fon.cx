@@ -1,0 +1,29 @@
+package cxosvault
+
+import "cxostext"
+import "cxoswindow"
+import "sys/os"
+import "sys/string"
+
+func VaultFolderOpenFon(vaultState *VaultState, windowState *cxoswindow.WindowState, folderPathText str) {
+	var entryNamesText str
+	var folderListed bool
+	entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(folderPathText))
+	if !folderListed {
+		return
+	}
+	var entryNames []str
+	if string.ByteLength(folderPathText) > 0 {
+		entryNames = append(entryNames, "../")
+	}
+	var listedEntryNames []str = cxostext.TextLinesFof(entryNamesText)
+	for entryIndex := 0; entryIndex < len(listedEntryNames); entryIndex++ {
+		entryNames = append(entryNames, listedEntryNames[entryIndex])
+	}
+	vaultState.vaultFolderPathText = folderPathText
+	vaultState.vaultEntryNames = entryNames
+	vaultState.vaultSelectedEntryIndex = 0
+	vaultState.vaultFirstShownEntryIndex = 0
+	VaultPreviewLoadFon(vaultState, windowState)
+	cxostext.PageLogLinePrintFon(sprintf("vault folder ~/%s, %d entries", folderPathText, len(entryNames)))
+}

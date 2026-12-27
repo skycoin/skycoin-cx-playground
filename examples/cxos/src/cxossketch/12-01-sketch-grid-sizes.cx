@@ -1,0 +1,7 @@
+package cxossketch
+
+const SketchGridColumnCount = 34
+const SketchGridRowCount = 19
+const SketchGridCellSize = 10
+const SketchGridLeft = 8
+const SketchGridTop = 30

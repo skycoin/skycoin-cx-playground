@@ -1,0 +1,12 @@
+package cxostrace
+
+import "cxostext"
+import "cxoswindow"
+
+func TraceSystemUpdateFon(traceState *TraceState, windowState *cxoswindow.WindowState, tickTimeSeconds f64) {
+	if traceState.traceLinkPhaseCode == TraceLinkPhaseCodeLinked && tickTimeSeconds - traceState.traceLinkStartSeconds >= traceState.traceLinkDurationSeconds {
+		traceState.traceLinkPhaseCode = TraceLinkPhaseCodeCaught
+		cxostext.PageLogLinePrintFon("trace caught")
+		cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTrace)
+	}
+}

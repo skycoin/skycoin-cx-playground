@@ -1,0 +1,9 @@
+package cxosthismachine
+
+import "cxoswindow"
+
+func ThisMachineMousePressFon(windowState *cxoswindow.WindowState, appWindow cxoswindow.Window, windowX i32, windowY i32) {
+	if windowX >= appWindow.windowWidth - 84 && windowX < appWindow.windowWidth - 12 && windowY >= appWindow.windowHeight - 34 && windowY < appWindow.windowHeight - 10 {
+		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeClose, cxoswindow.AppIndexThisMachine, 0, 0)
+	}
+}

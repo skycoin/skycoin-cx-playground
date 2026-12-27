@@ -1,0 +1,5 @@
+package cxostrace
+
+func TraceLinkDurationSecondsFof(bounceCount i32) (durationSeconds f64) {
+	durationSeconds = 6.0D + 4.0D * i32.f64(bounceCount)
+}

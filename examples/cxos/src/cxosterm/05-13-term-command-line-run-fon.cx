@@ -1,0 +1,115 @@
+package cxosterm
+
+import "cxostext"
+import "cxosrender"
+import "cxoswindow"
+import "cxosrelay"
+import "sys/os"
+import "sys/string"
+
+// TermCommandLineRunFon runs a command line.
+func TermCommandLineRunFon(termState *TermState, windowState *cxoswindow.WindowState, frameStatisticsState *cxosrender.FrameStatisticsState, tickTimeSeconds f64, commandLineText str) {
+	global cxosrelay.RelayNames, cxosrelay.RelayAddressTexts
+	if string.ByteLength(commandLineText) == 0 {
+		return
+	}
+	cxostext.PageLogLinePrintFon(sprintf("term> %s", commandLineText))
+	var commandName str = commandLineText
+	var argumentText str = ""
+	var firstSpaceIndex i32 = string.ByteIndexOfFirstSubstring(commandLineText, " ")
+	if firstSpaceIndex > 0 {
+		commandName = string.SubstringByByteRange(commandLineText, 0, firstSpaceIndex)
+		argumentText = string.TrimSurroundingWhitespace(string.SubstringByByteRange(commandLineText, firstSpaceIndex + 1, string.ByteLength(commandLineText)))
+	}
+	if string.EqualityByByteValue(commandName, "help") {
+		TermOutputPrintFon(termState, windowState, "ls [dir]       list a folder", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "cd DIR         change folder, cd .. goes up", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "cat FILE       print a file", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "write FILE TXT write a line to a file", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "mkdir DIR / rm FILE", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "open APP       term vault pulse trace", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "               beveldesk about", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "ps / scan / date / uptime / whoami / uname", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "echo TEXT / clear / exit / reboot", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "keys: ` APPS menu, tab, esc, ctrl+arrows", TermLineStyleCodeAccent)
+	} else if string.EqualityByByteValue(commandName, "clear") {
+		TermOutputClearFon(termState, windowState)
+	} else if string.EqualityByByteValue(commandName, "echo") {
+		TermOutputPrintFon(termState, windowState, argumentText, TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "pwd") {
+		TermOutputPrintFon(termState, windowState, sprintf("~/%s", termState.termCurrentFolderPathText), TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "whoami") {
+		TermOutputPrintFon(termState, windowState, "cx", TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "uname") {
+		TermOutputPrintFon(termState, windowState, "DEEPLINE 1.0 cx wasm32 webgl2", TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "date") {
+		TermOutputPrintFon(termState, windowState, cxostext.ClockTimeOfDayTextFof(), TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "uptime") {
+		TermOutputPrintFon(termState, windowState, sprintf("up %s, %d fps", cxostext.ClockUptimeTextFof(tickTimeSeconds), frameStatisticsState.frameRatePerSecond), TermLineStyleCodeText)
+	} else if string.EqualityByByteValue(commandName, "ls") {
+		TermFolderPrintFon(termState, windowState, cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
+	} else if string.EqualityByByteValue(commandName, "cd") {
+		var targetFolderPathText str = cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText)
+		var entryNamesText str
+		var folderListed bool
+		entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(targetFolderPathText))
+		if folderListed {
+			termState.termCurrentFolderPathText = targetFolderPathText
+		} else {
+			TermOutputPrintFon(termState, windowState, sprintf("cd: %s: no such folder", argumentText), TermLineStyleCodeError)
+		}
+	} else if string.EqualityByByteValue(commandName, "cat") {
+		var fileText str
+		var fileRead bool
+		fileText, fileRead = os.ReadAllText(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText))
+		if fileRead {
+			var lineTexts []str = cxostext.TextLinesFof(fileText)
+			for lineIndex := 0; lineIndex < len(lineTexts); lineIndex++ {
+				TermOutputPrintFon(termState, windowState, lineTexts[lineIndex], TermLineStyleCodeText)
+			}
+		} else {
+			TermOutputPrintFon(termState, windowState, sprintf("cat: %s: cannot read", argumentText), TermLineStyleCodeError)
+		}
+	} else if string.EqualityByByteValue(commandName, "write") {
+		TermFileWriteFon(termState, windowState, argumentText)
+	} else if string.EqualityByByteValue(commandName, "mkdir") {
+		if os.DirectoryCreate(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
+			TermOutputPrintFon(termState, windowState, sprintf("made %s", argumentText), TermLineStyleCodeText)
+		} else {
+			TermOutputPrintFon(termState, windowState, sprintf("mkdir: %s: failed", argumentText), TermLineStyleCodeError)
+		}
+	} else if string.EqualityByByteValue(commandName, "rm") {
+		if string.ByteLength(argumentText) > 0 && os.Remove(cxostext.FilePathJoinedFof(termState.termCurrentFolderPathText, argumentText)) {
+			TermOutputPrintFon(termState, windowState, sprintf("removed %s", argumentText), TermLineStyleCodeText)
+		} else {
+			TermOutputPrintFon(termState, windowState, sprintf("rm: %s: failed", argumentText), TermLineStyleCodeError)
+		}
+	} else if string.EqualityByByteValue(commandName, "open") {
+		var appIndex i32 = cxoswindow.AppIndexByNameFof(windowState, argumentText)
+		if appIndex >= 0 {
+			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, appIndex, 0, 0)
+		} else {
+			TermOutputPrintFon(termState, windowState, sprintf("open: no app %s", argumentText), TermLineStyleCodeError)
+		}
+	} else if string.EqualityByByteValue(commandName, "ps") {
+		TermOutputPrintFon(termState, windowState, "PID  APP           STATE", TermLineStyleCodeAccent)
+		for listedAppIndex := 0; listedAppIndex < cxoswindow.AppCount; listedAppIndex++ {
+			var windowStateText str = "idle"
+			if windowState.windows[listedAppIndex].windowOpen {
+				windowStateText = "open"
+			}
+			TermOutputPrintFon(termState, windowState, sprintf("%d  %s  %s", 100 + listedAppIndex * 7, cxosrender.RenderTextCutToColumnsFof(sprintf("%s            ", windowState.windows[listedAppIndex].windowAppName), 12), windowStateText), TermLineStyleCodeText)
+		}
+	} else if string.EqualityByByteValue(commandName, "scan") {
+		TermOutputPrintFon(termState, windowState, "scanning the relay mesh...", TermLineStyleCodeAccent)
+		for relayIndex := 0; relayIndex < len(cxosrelay.RelayNames); relayIndex++ {
+			TermOutputPrintFon(termState, windowState, sprintf("  %s %s  port 7 open", cxosrender.RenderTextCutToColumnsFof(sprintf("%s          ", cxosrelay.RelayNames[relayIndex]), 9), cxosrelay.RelayAddressTexts[relayIndex]), TermLineStyleCodeText)
+		}
+	} else if string.EqualityByByteValue(commandName, "exit") {
+		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeClose, cxoswindow.AppIndexTerm, 0, 0)
+	} else if string.EqualityByByteValue(commandName, "reboot") {
+		termState.termRestartRequested = true
+	} else {
+		TermOutputPrintFon(termState, windowState, sprintf("%s: command not found, try help", commandName), TermLineStyleCodeError)
+	}
+}

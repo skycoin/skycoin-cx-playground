@@ -1,0 +1,5 @@
+package cxossketch
+
+func SketchSystemInitFon(sketchState *SketchState) {
+	sketchState.sketchSelectedPaletteIndex = 1
+}

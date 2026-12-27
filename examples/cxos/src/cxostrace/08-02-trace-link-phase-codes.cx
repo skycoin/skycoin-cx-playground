@@ -1,0 +1,6 @@
+package cxostrace
+
+const TraceLinkPhaseCodeIdle = 0
+const TraceLinkPhaseCodeLinked = 1
+const TraceLinkPhaseCodeCaught = 2
+const TraceLinkPhaseCodeCleanExit = 3

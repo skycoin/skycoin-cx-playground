@@ -1,0 +1,8 @@
+package cxosterm
+
+import "cxoswindow"
+
+func TermSystemInitFon(termState *TermState, windowState *cxoswindow.WindowState) {
+	TermOutputPrintFon(termState, windowState, "DEEPLINE term. type help for the commands.", TermLineStyleCodeAccent)
+	TermOutputPrintFon(termState, windowState, "", TermLineStyleCodeText)
+}

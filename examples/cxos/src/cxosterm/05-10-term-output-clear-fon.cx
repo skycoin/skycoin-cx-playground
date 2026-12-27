@@ -1,0 +1,11 @@
+package cxosterm
+
+import "cxoswindow"
+
+func TermOutputClearFon(termState *TermState, windowState *cxoswindow.WindowState) {
+	var emptyLineTexts []str
+	var emptyLineStyleCodes []i32
+	termState.termOutputLineTexts = emptyLineTexts
+	termState.termOutputLineStyleCodes = emptyLineStyleCodes
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexTerm)
+}

@@ -1,0 +1,30 @@
+package cxosvault
+
+import "cxostext"
+import "cxoswindow"
+import "sys/os"
+
+func VaultPreviewLoadFon(vaultState *VaultState, windowState *cxoswindow.WindowState) {
+	var previewLineTexts []str
+	if vaultState.vaultSelectedEntryIndex < len(vaultState.vaultEntryNames) {
+		var entryName str = vaultState.vaultEntryNames[vaultState.vaultSelectedEntryIndex]
+		if cxostext.TextEndsWithFof(entryName, "/") {
+			var entryNamesText str
+			var folderListed bool
+			entryNamesText, folderListed = os.DirectoryList(cxostext.FilePathForOperatingSystemFof(cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, entryName)))
+			previewLineTexts = append(previewLineTexts, sprintf("folder, %d entries", len(cxostext.TextLinesFof(entryNamesText))))
+			previewLineTexts = append(previewLineTexts, "click again or Enter opens it")
+		} else {
+			var fileText str
+			var fileRead bool
+			fileText, fileRead = os.ReadAllText(cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, entryName))
+			if fileRead {
+				previewLineTexts = cxostext.TextLinesFof(fileText)
+			} else {
+				previewLineTexts = append(previewLineTexts, "(cannot read)")
+			}
+		}
+	}
+	vaultState.vaultPreviewLineTexts = previewLineTexts
+	cxoswindow.WindowRedrawRequestFon(windowState, cxoswindow.AppIndexVault)
+}

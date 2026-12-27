@@ -1,0 +1,21 @@
+package cxossketch
+
+import "cxoswindow"
+
+// SketchMouseMoveFon paints the cells on the line from the last point,
+// since the mouse moves several cells between two events.
+func SketchMouseMoveFon(sketchState *SketchState, windowState *cxoswindow.WindowState, screenX i32, screenY i32) {
+	if !sketchState.sketchPainting {
+		return
+	}
+	var bevelDeskWindow cxoswindow.Window = windowState.windows[cxoswindow.AppIndexBevelDesk]
+	var sketchWindow cxoswindow.Window = windowState.windows[cxoswindow.AppIndexSketch]
+	var windowX i32 = screenX - bevelDeskWindow.windowPositionX - sketchWindow.windowPositionX
+	var windowY i32 = screenY - bevelDeskWindow.windowPositionY - cxoswindow.WindowTitleBarHeight - sketchWindow.windowPositionY
+	var stepCount i32 = i32.max(i32.abs(windowX - sketchState.sketchPaintLastX), i32.abs(windowY - sketchState.sketchPaintLastY)) / (SketchGridCellSize / 2) + 1
+	for stepIndex := 1; stepIndex <= stepCount; stepIndex++ {
+		SketchCellPaintFon(sketchState, windowState, sketchState.sketchPaintLastX + (windowX - sketchState.sketchPaintLastX) * stepIndex / stepCount, sketchState.sketchPaintLastY + (windowY - sketchState.sketchPaintLastY) * stepIndex / stepCount)
+	}
+	sketchState.sketchPaintLastX = windowX
+	sketchState.sketchPaintLastY = windowY
+}

@@ -1,0 +1,28 @@
+package cxostrace
+
+import "cxosrender"
+import "sys/gl"
+import "sys/string"
+
+func TraceSystemInitFon(traceState *TraceState) {
+	global TraceWorldMapRowTexts
+	var pixelColors []ui32
+	for pixelIndex := 0; pixelIndex < 288 * 120; pixelIndex++ {
+		pixelColors = append(pixelColors, 0U)
+	}
+	var litPixelColor ui32 = 4294967295U
+	for rowIndex := 0; rowIndex < len(TraceWorldMapRowTexts); rowIndex++ {
+		var rowBytes []ui8 = string.BytesOfString(TraceWorldMapRowTexts[rowIndex])
+		for columnIndex := 0; columnIndex < len(rowBytes); columnIndex++ {
+			if rowBytes[columnIndex] == 35UB {
+				var landPixelIndex i32 = (118 - rowIndex * 4) * 288 + columnIndex * 4 + 1
+				pixelColors[landPixelIndex] = litPixelColor
+				pixelColors[landPixelIndex + 1] = litPixelColor
+				pixelColors[landPixelIndex - 288] = litPixelColor
+				pixelColors[landPixelIndex - 287] = litPixelColor
+			}
+		}
+	}
+	traceState.traceWorldMapTextureIdentifier = cxosrender.RenderTextureCreateFon(288, 120, pixelColors, gl.CLAMP_TO_EDGE)
+	traceState.traceRouteRelayIndexes = append(traceState.traceRouteRelayIndexes, 0)
+}

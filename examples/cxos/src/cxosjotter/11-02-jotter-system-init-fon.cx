@@ -1,0 +1,5 @@
+package cxosjotter
+
+func JotterSystemInitFon(jotterState *JotterState) {
+	jotterState.jotterLineTexts = []str{"Welcome to BevelDesk.", "Type here, Enter starts", "a new line.", ""}
+}

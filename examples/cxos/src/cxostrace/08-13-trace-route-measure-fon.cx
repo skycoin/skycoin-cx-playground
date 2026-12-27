@@ -1,0 +1,23 @@
+package cxostrace
+
+func TraceRouteMeasureFon(traceState *TraceState) {
+	var pointsX []f32
+	var pointsY []f32
+	var legLengths []f32
+	traceState.traceRouteLength = 0.0
+	for routeIndex := 0; routeIndex < len(traceState.traceRouteRelayIndexes); routeIndex++ {
+		var relayIndex i32 = traceState.traceRouteRelayIndexes[routeIndex]
+		pointsX = append(pointsX, TraceRelayPositionXFof(relayIndex))
+		pointsY = append(pointsY, TraceRelayPositionYFof(relayIndex))
+		if routeIndex > 0 {
+			var deltaX f32 = pointsX[routeIndex] - pointsX[routeIndex - 1]
+			var deltaY f32 = pointsY[routeIndex] - pointsY[routeIndex - 1]
+			var legLength f32 = f32.sqrt(deltaX * deltaX + deltaY * deltaY)
+			legLengths = append(legLengths, legLength)
+			traceState.traceRouteLength = traceState.traceRouteLength + legLength
+		}
+	}
+	traceState.traceRoutePointsX = pointsX
+	traceState.traceRoutePointsY = pointsY
+	traceState.traceRouteLegLengths = legLengths
+}

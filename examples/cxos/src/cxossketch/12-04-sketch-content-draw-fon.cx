@@ -1,0 +1,26 @@
+package cxossketch
+
+import "cxosrender"
+import "cxoswindow"
+import "cxosbeveldeskstyle"
+
+func SketchContentDrawFon(renderState *cxosrender.RenderState, sketchState *SketchState, appWindow cxoswindow.Window) {
+	cxosrender.RenderColorSetFon(1.0, 1.0, 1.0, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, SketchGridLeft, SketchGridTop, SketchGridColumnCount * SketchGridCellSize, SketchGridRowCount * SketchGridCellSize)
+	cxosbeveldeskstyle.BevelDeskBeveledEdgeDrawFon(renderState, i32.f32(SketchGridLeft - 2), i32.f32(SketchGridTop - 2), i32.f32(SketchGridColumnCount * SketchGridCellSize + 4), i32.f32(SketchGridRowCount * SketchGridCellSize + 4), false)
+	for cellIndex := 0; cellIndex < len(sketchState.sketchCellPaletteIndexes); cellIndex++ {
+		var paletteIndex i32 = sketchState.sketchCellPaletteIndexes[cellIndex]
+		if paletteIndex > 0 {
+			cxosbeveldeskstyle.BevelDeskPaletteColorSetFon(paletteIndex)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, SketchGridLeft + (cellIndex % SketchGridColumnCount) * SketchGridCellSize, SketchGridTop + (cellIndex / SketchGridColumnCount) * SketchGridCellSize, SketchGridCellSize, SketchGridCellSize)
+		}
+	}
+	var paletteTop i32 = SketchGridTop + SketchGridRowCount * SketchGridCellSize + 8
+	for paletteIndex := 0; paletteIndex < 8; paletteIndex++ {
+		cxosbeveldeskstyle.BevelDeskBeveledBoxDrawFon(renderState, i32.f32(SketchGridLeft + paletteIndex * 30), i32.f32(paletteTop), 26.0, 24.0, paletteIndex != sketchState.sketchSelectedPaletteIndex)
+		cxosbeveldeskstyle.BevelDeskPaletteColorSetFon(paletteIndex)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, SketchGridLeft + paletteIndex * 30 + 4, paletteTop + 4, 18, 16)
+	}
+	cxosrender.RenderColorSetFon(0.05, 0.05, 0.05, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "click to paint", SketchGridLeft + 248, paletteTop + 8, 1)
+}

@@ -1,0 +1,16 @@
+package cxosvault
+
+import "cxostext"
+import "cxoswindow"
+
+func VaultKeyPressFon(vaultState *VaultState, windowState *cxoswindow.WindowState, keyCode i32) {
+	if keyCode == cxostext.KeyCodeArrowUp {
+		VaultEntrySelectFon(vaultState, windowState, vaultState.vaultSelectedEntryIndex - 1)
+	} else if keyCode == cxostext.KeyCodeArrowDown {
+		VaultEntrySelectFon(vaultState, windowState, vaultState.vaultSelectedEntryIndex + 1)
+	} else if keyCode == cxostext.KeyCodeEnter {
+		VaultSelectedFolderOpenFon(vaultState, windowState)
+	} else if keyCode == cxostext.KeyCodeBackspace {
+		VaultFolderOpenFon(vaultState, windowState, cxostext.FilePathJoinedFof(vaultState.vaultFolderPathText, ".."))
+	}
+}

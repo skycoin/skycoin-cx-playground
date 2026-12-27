@@ -1,0 +1,20 @@
+package cxosterm
+
+import "cxosrender"
+import "cxoswindow"
+import "sys/string"
+
+// TermCursorDrawFon draws the blinking cursor.
+func TermCursorDrawFon(renderState *cxosrender.RenderState, termState *TermState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, appWindow cxoswindow.Window) {
+	if cxoswindow.WindowFocusedAppIndexFof(windowState, cxoswindow.DeskCodeDeepline) != cxoswindow.AppIndexTerm || f64.i32(tickTimeSeconds * 2.0D) % 2 == 1 {
+		return
+	}
+	var rowCount i32 = TermRowCountFof(appWindow)
+	var cursorRowIndex i32 = len(termState.termOutputLineTexts)
+	if cursorRowIndex > rowCount - 1 {
+		cursorRowIndex = rowCount - 1
+	}
+	var cursorLeft i32 = appWindow.windowPositionX + 8 + string.ByteLength(TermInputRowTextFof(termState, appWindow)) * 12
+	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 0.85)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, cursorLeft, appWindow.windowPositionY + 30 + cursorRowIndex * 16, 10, 15)
+}
