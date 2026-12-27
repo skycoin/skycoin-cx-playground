@@ -1,0 +1,7 @@
+package cxosrender
+
+// RenderTextureDrawFon draws a whole texture into a rectangle, ending and
+// restarting the batch of the atlas around it.
+func RenderTextureDrawFon(renderState *RenderState, textureIdentifier i32, left f32, top f32, width f32, height f32, alpha f32) {
+	RenderTextureTintedDrawFon(renderState, textureIdentifier, left, top, width, height, 1.0, 1.0, 1.0, alpha)
+}

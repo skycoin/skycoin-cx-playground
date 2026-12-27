@@ -1,0 +1,14 @@
+package cxosrender
+
+import "sys/gl"
+
+func RenderSurfaceCreateFon(surfaceWidth i32, surfaceHeight i32) (surface RenderSurface) {
+	var emptyPixelColors []ui32
+	surface.surfaceWidth = surfaceWidth
+	surface.surfaceHeight = surfaceHeight
+	surface.surfaceTextureIdentifier = RenderTextureCreateFon(surfaceWidth, surfaceHeight, emptyPixelColors, gl.CLAMP_TO_EDGE)
+	surface.surfaceFramebufferIdentifier = gl.GenFramebuffers(1, 0)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, surface.surfaceFramebufferIdentifier)
+	gl.FramebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, surface.surfaceTextureIdentifier, 0)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
+}

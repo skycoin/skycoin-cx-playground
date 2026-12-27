@@ -1,0 +1,8 @@
+package cxosrender
+
+func RenderRectangleOutlineDrawFon(renderState *RenderState, left f32, top f32, width f32, height f32, lineThickness f32) {
+	RenderRectangleFillFon(renderState, left, top, width, lineThickness)
+	RenderRectangleFillFon(renderState, left, top + height - lineThickness, width, lineThickness)
+	RenderRectangleFillFon(renderState, left, top + lineThickness, lineThickness, height - lineThickness - lineThickness)
+	RenderRectangleFillFon(renderState, left + width - lineThickness, top + lineThickness, lineThickness, height - lineThickness - lineThickness)
+}

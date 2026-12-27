@@ -1,6 +1,7 @@
 package main
 
 import "cxostext"
+import "cxosrender"
 import "sys/string"
 
 // The apps, one window each. The window of an app has the index of its app.
@@ -40,7 +41,7 @@ type Window struct {
 	// windowOpenCount grows when the window opens, so that its app sees it.
 	windowOpenCount i32
 	windowRedrawNeeded bool
-	windowSurface RenderSurface
+	windowSurface cxosrender.RenderSurface
 }
 
 // windowCommandAddFon adds a command for the next windowSystemUpdateFon.
@@ -99,12 +100,12 @@ type WindowCommand struct {
 }
 
 type DesktopState struct {
-	desktopBackgroundSurface RenderSurface
+	desktopBackgroundSurface cxosrender.RenderSurface
 	desktopBackgroundRedrawNeeded bool
-	desktopTaskBarSurface RenderSurface
+	desktopTaskBarSurface cxosrender.RenderSurface
 	// The windowStackChangeCount that the task bar shows.
 	desktopTaskBarWindowStackChangeCount i32
-	desktopLaunchMenuSurface RenderSurface
+	desktopLaunchMenuSurface cxosrender.RenderSurface
 	desktopLaunchMenuOpen bool
 	desktopLaunchMenuRedrawNeeded bool
 	desktopLaunchMenuHoverEntryIndex i32
@@ -154,22 +155,22 @@ func windowSystemInitFon(windowState *WindowState, screenWidth i32, screenHeight
 	windowCreateFon(windowState, AppIndexSketch, DeskCodeBevelDesk, "sketch", "Sketch", 230, 96, 360, 276)
 	windowCreateFon(windowState, AppIndexThisMachine, DeskCodeBevelDesk, "this machine", "This Machine", 170, 150, 348, 188)
 	for windowIndex := 0; windowIndex < len(windowState.windows); windowIndex++ {
-		windowState.windows[windowIndex].windowSurface = renderSurfaceCreateFon(windowState.windows[windowIndex].windowWidth, windowState.windows[windowIndex].windowHeight)
+		windowState.windows[windowIndex].windowSurface = cxosrender.RenderSurfaceCreateFon(windowState.windows[windowIndex].windowWidth, windowState.windows[windowIndex].windowHeight)
 	}
 	windowState.windowDragAppIndex = -1
 }
 
 func windowSystemTeardownFon(windowState *WindowState) {
 	for windowIndex := 0; windowIndex < len(windowState.windows); windowIndex++ {
-		renderSurfaceDeleteFon(windowState.windows[windowIndex].windowSurface)
+		cxosrender.RenderSurfaceDeleteFon(windowState.windows[windowIndex].windowSurface)
 	}
 }
 
 func desktopSystemInitFon(desktopState *DesktopState, screenWidth i32, screenHeight i32) {
 	global desktopLaunchMenuEntryTexts
-	desktopState.desktopBackgroundSurface = renderSurfaceCreateFon(screenWidth, screenHeight)
-	desktopState.desktopTaskBarSurface = renderSurfaceCreateFon(screenWidth, DesktopTaskBarHeight)
-	desktopState.desktopLaunchMenuSurface = renderSurfaceCreateFon(DesktopLaunchMenuWidth, 30 + len(desktopLaunchMenuEntryTexts) * DesktopLaunchMenuEntryHeight)
+	desktopState.desktopBackgroundSurface = cxosrender.RenderSurfaceCreateFon(screenWidth, screenHeight)
+	desktopState.desktopTaskBarSurface = cxosrender.RenderSurfaceCreateFon(screenWidth, DesktopTaskBarHeight)
+	desktopState.desktopLaunchMenuSurface = cxosrender.RenderSurfaceCreateFon(DesktopLaunchMenuWidth, 30 + len(desktopLaunchMenuEntryTexts) * DesktopLaunchMenuEntryHeight)
 	desktopState.desktopBackgroundRedrawNeeded = true
 	desktopState.desktopTaskBarWindowStackChangeCount = -1
 	desktopState.desktopLaunchMenuRedrawNeeded = true
@@ -178,9 +179,9 @@ func desktopSystemInitFon(desktopState *DesktopState, screenWidth i32, screenHei
 }
 
 func desktopSystemTeardownFon(desktopState *DesktopState) {
-	renderSurfaceDeleteFon(desktopState.desktopLaunchMenuSurface)
-	renderSurfaceDeleteFon(desktopState.desktopTaskBarSurface)
-	renderSurfaceDeleteFon(desktopState.desktopBackgroundSurface)
+	cxosrender.RenderSurfaceDeleteFon(desktopState.desktopLaunchMenuSurface)
+	cxosrender.RenderSurfaceDeleteFon(desktopState.desktopTaskBarSurface)
+	cxosrender.RenderSurfaceDeleteFon(desktopState.desktopBackgroundSurface)
 }
 
 func windowRedrawRequestFon(windowState *WindowState, appIndex i32) {
@@ -222,13 +223,13 @@ func windowOpenFon(windowState *WindowState, appIndex i32) {
 }
 
 // windowMoveByFon moves a window by an offset and logs the new position.
-func windowMoveByFon(windowState *WindowState, screenState *ScreenState, appIndex i32, offsetX i32, offsetY i32) {
+func windowMoveByFon(windowState *WindowState, screenState *cxosrender.ScreenState, appIndex i32, offsetX i32, offsetY i32) {
 	windowMoveFon(windowState, screenState, appIndex, windowState.windows[appIndex].windowPositionX + offsetX, windowState.windows[appIndex].windowPositionY + offsetY)
 	cxostext.PageLogLinePrintFon(sprintf("move %s %d %d", windowState.windows[appIndex].windowAppName, windowState.windows[appIndex].windowPositionX, windowState.windows[appIndex].windowPositionY))
 }
 
 // windowDragMoveFon takes the dragged window to a point of the screen.
-func windowDragMoveFon(windowState *WindowState, screenState *ScreenState, screenX i32, screenY i32) {
+func windowDragMoveFon(windowState *WindowState, screenState *cxosrender.ScreenState, screenX i32, screenY i32) {
 	if windowState.windowDragAppIndex < 0 {
 		return
 	}
@@ -250,7 +251,7 @@ func windowDragStopFon(windowState *WindowState) {
 }
 
 // windowSystemUpdateFon runs the commands that the other systems added.
-func windowSystemUpdateFon(windowState *WindowState, screenState *ScreenState) {
+func windowSystemUpdateFon(windowState *WindowState, screenState *cxosrender.ScreenState) {
 	for commandIndex := 0; commandIndex < windowState.windowCommandCount; commandIndex++ {
 		var windowCommand WindowCommand = windowState.windowCommands[commandIndex]
 		if windowCommand.windowCommandCode == WindowCommandCodeOpen {
@@ -340,7 +341,7 @@ func windowFocusCycleFon(windowState *WindowState) {
 	}
 }
 
-func windowMoveFon(windowState *WindowState, screenState *ScreenState, appIndex i32, positionX i32, positionY i32) {
+func windowMoveFon(windowState *WindowState, screenState *cxosrender.ScreenState, appIndex i32, positionX i32, positionY i32) {
 	var appWindow Window = windowState.windows[appIndex]
 	var minimumPositionY i32 = DesktopTopBarHeight
 	var maximumPositionX i32 = screenState.screenWidth - 60
@@ -371,85 +372,85 @@ func windowMoveFon(windowState *WindowState, screenState *ScreenState, appIndex 
 
 // windowDecorationDrawFon draws the DEEPLINE frame of a window: a dark glass
 // panel, a title bar with corner ticks and the close box.
-func windowDecorationDrawFon(renderState *RenderState, appWindow Window) {
+func windowDecorationDrawFon(renderState *cxosrender.RenderState, appWindow Window) {
 	var windowWidth f32 = i32.f32(appWindow.windowWidth)
 	var windowHeight f32 = i32.f32(appWindow.windowHeight)
-	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, windowWidth, windowHeight, 0.02, 0.07, 0.14, 0.96, 0.01, 0.03, 0.08, 0.96)
-	renderRectangleHorizontalGradientFillFon(renderState, 0.0, 0.0, windowWidth, 24.0, 0.05, 0.25, 0.42, 1.0, 0.02, 0.09, 0.18, 1.0)
-	renderColorSetFon(0.2, 0.75, 1.0, 1.0)
-	renderRectangleFillFon(renderState, 0.0, 23.0, windowWidth, 1.0)
-	renderColorSetFon(0.12, 0.42, 0.62, 1.0)
-	renderRectangleOutlineDrawFon(renderState, 0.0, 0.0, windowWidth, windowHeight, 1.0)
-	renderColorSetFon(0.35, 0.9, 1.0, 1.0)
-	renderRectangleFillFon(renderState, 0.0, 0.0, 10.0, 2.0)
-	renderRectangleFillFon(renderState, 0.0, 0.0, 2.0, 10.0)
-	renderRectangleFillFon(renderState, windowWidth - 10.0, windowHeight - 2.0, 10.0, 2.0)
-	renderRectangleFillFon(renderState, windowWidth - 2.0, windowHeight - 10.0, 2.0, 10.0)
-	renderColorSetFon(0.7, 0.95, 1.0, 1.0)
-	renderTextDrawFon(renderState, appWindow.windowTitleText, 10.0, 4.0, 2.0)
-	renderColorSetFon(1.0, 0.35, 0.5, 1.0)
-	renderRectangleOutlineDrawFon(renderState, windowWidth - 22.0, 4.0, 16.0, 16.0, 1.0)
-	renderLineDrawFon(renderState, windowWidth - 18.0, 8.0, windowWidth - 10.0, 16.0, 2.0)
-	renderLineDrawFon(renderState, windowWidth - 10.0, 8.0, windowWidth - 18.0, 16.0, 2.0)
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, windowWidth, windowHeight, 0.02, 0.07, 0.14, 0.96, 0.01, 0.03, 0.08, 0.96)
+	cxosrender.RenderRectangleHorizontalGradientFillFon(renderState, 0.0, 0.0, windowWidth, 24.0, 0.05, 0.25, 0.42, 1.0, 0.02, 0.09, 0.18, 1.0)
+	cxosrender.RenderColorSetFon(0.2, 0.75, 1.0, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 23.0, windowWidth, 1.0)
+	cxosrender.RenderColorSetFon(0.12, 0.42, 0.62, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, 0.0, 0.0, windowWidth, windowHeight, 1.0)
+	cxosrender.RenderColorSetFon(0.35, 0.9, 1.0, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 0.0, 10.0, 2.0)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 0.0, 2.0, 10.0)
+	cxosrender.RenderRectangleFillFon(renderState, windowWidth - 10.0, windowHeight - 2.0, 10.0, 2.0)
+	cxosrender.RenderRectangleFillFon(renderState, windowWidth - 2.0, windowHeight - 10.0, 2.0, 10.0)
+	cxosrender.RenderColorSetFon(0.7, 0.95, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, appWindow.windowTitleText, 10.0, 4.0, 2.0)
+	cxosrender.RenderColorSetFon(1.0, 0.35, 0.5, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, windowWidth - 22.0, 4.0, 16.0, 16.0, 1.0)
+	cxosrender.RenderLineDrawFon(renderState, windowWidth - 18.0, 8.0, windowWidth - 10.0, 16.0, 2.0)
+	cxosrender.RenderLineDrawFon(renderState, windowWidth - 10.0, 8.0, windowWidth - 18.0, 16.0, 2.0)
 }
 
 // desktopBackgroundSurfaceRedrawFon draws the wallpaper, the icons and the top
 // bar of DEEPLINE.
-func desktopBackgroundSurfaceRedrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
+func desktopBackgroundSurfaceRedrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
 	var screenWidth f32 = i32.f32(screenState.screenWidth)
 	var screenHeight f32 = i32.f32(screenState.screenHeight)
-	renderSurfaceTargetBeginFon(renderState, desktopState.desktopBackgroundSurface)
-	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, screenHeight, 0.0, 0.04, 0.1, 1.0, 0.01, 0.02, 0.05, 1.0)
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, desktopState.desktopBackgroundSurface)
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, screenHeight, 0.0, 0.04, 0.1, 1.0, 0.01, 0.02, 0.05, 1.0)
 	// A perspective floor of lines toward a horizon, faint.
 	var horizonTop f32 = screenHeight * 0.62
-	renderColorSetFon(0.1, 0.4, 0.8, 0.10)
+	cxosrender.RenderColorSetFon(0.1, 0.4, 0.8, 0.10)
 	for floorLineIndex := 0; floorLineIndex < 13; floorLineIndex++ {
 		var floorLineOffset f32 = i32.f32(floorLineIndex - 6)
-		renderLineDrawFon(renderState, screenWidth * 0.5 + floorLineOffset * 30.0, horizonTop, screenWidth * 0.5 + floorLineOffset * 240.0, screenHeight, 1.0)
+		cxosrender.RenderLineDrawFon(renderState, screenWidth * 0.5 + floorLineOffset * 30.0, horizonTop, screenWidth * 0.5 + floorLineOffset * 240.0, screenHeight, 1.0)
 	}
 	var floorLineTop f32 = horizonTop
 	var floorLineSpacing f32 = 6.0
 	for floorLineTop < screenHeight {
-		renderColorSetFon(0.1, 0.45, 0.85, 0.10)
-		renderRectangleFillFon(renderState, 0.0, floorLineTop, screenWidth, 1.0)
+		cxosrender.RenderColorSetFon(0.1, 0.45, 0.85, 0.10)
+		cxosrender.RenderRectangleFillFon(renderState, 0.0, floorLineTop, screenWidth, 1.0)
 		floorLineTop = floorLineTop + floorLineSpacing
 		floorLineSpacing = floorLineSpacing * 1.35
 	}
-	renderColorSetFon(0.2, 0.6, 1.0, 0.25)
-	renderRectangleFillFon(renderState, 0.0, horizonTop, screenWidth, 1.0)
+	cxosrender.RenderColorSetFon(0.2, 0.6, 1.0, 0.25)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, horizonTop, screenWidth, 1.0)
 	// The dotted grid of the upper sky.
-	renderColorSetFon(0.2, 0.5, 0.9, 0.12)
+	cxosrender.RenderColorSetFon(0.2, 0.5, 0.9, 0.12)
 	for dotTop := 60; i32.f32(dotTop) < horizonTop - 20.0; dotTop = dotTop + 40 {
 		for dotLeft := 140; dotLeft < screenState.screenWidth; dotLeft = dotLeft + 40 {
-			renderRectangleWholePixelsFillFon(renderState, dotLeft, dotTop, 2, 2)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, dotLeft, dotTop, 2, 2)
 		}
 	}
-	renderTextGlowDrawFon(renderState, "DEEPLINE", screenWidth - 400.0, horizonTop - 100.0, 8.0, 0.1, 0.35, 0.6)
-	renderColorSetFon(0.2, 0.5, 0.75, 0.7)
-	renderTextDrawFon(renderState, "a desktop written in CX, running on WebAssembly", screenWidth - 400.0, horizonTop - 30.0, 1.0)
+	cxosrender.RenderTextGlowDrawFon(renderState, "DEEPLINE", screenWidth - 400.0, horizonTop - 100.0, 8.0, 0.1, 0.35, 0.6)
+	cxosrender.RenderColorSetFon(0.2, 0.5, 0.75, 0.7)
+	cxosrender.RenderTextDrawFon(renderState, "a desktop written in CX, running on WebAssembly", screenWidth - 400.0, horizonTop - 30.0, 1.0)
 	// The icons down the left side.
 	for iconIndex := 0; iconIndex < 6; iconIndex++ {
 		var iconTop f32 = i32.f32(DesktopTopBarHeight + 16 + iconIndex * 76)
-		renderColorSetFon(0.03, 0.12, 0.2, 0.7)
-		renderRectangleFillFon(renderState, 18.0, iconTop, 92.0, 66.0)
-		renderColorSetFon(0.15, 0.5, 0.75, 0.6)
-		renderRectangleOutlineDrawFon(renderState, 18.0, iconTop, 92.0, 66.0, 1.0)
-		renderColorSetFon(0.4, 0.9, 1.0, 1.0)
-		renderIconDrawFon(renderState, iconIndex, 48.0, iconTop + 6.0, 2.0)
-		renderColorSetFon(0.6, 0.9, 1.0, 1.0)
+		cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 0.7)
+		cxosrender.RenderRectangleFillFon(renderState, 18.0, iconTop, 92.0, 66.0)
+		cxosrender.RenderColorSetFon(0.15, 0.5, 0.75, 0.6)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, 18.0, iconTop, 92.0, 66.0, 1.0)
+		cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+		cxosrender.RenderIconDrawFon(renderState, iconIndex, 48.0, iconTop + 6.0, 2.0)
+		cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
 		var labelText str = desktopIconLabelTextFof(iconIndex)
-		renderTextDrawFon(renderState, labelText, 64.0 - i32.f32(renderTextWidthFof(labelText, 1)) / 2.0, iconTop + 48.0, 1.0)
+		cxosrender.RenderTextDrawFon(renderState, labelText, 64.0 - i32.f32(cxosrender.RenderTextWidthFof(labelText, 1)) / 2.0, iconTop + 48.0, 1.0)
 	}
 	// The top bar.
-	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, 28.0, 0.03, 0.12, 0.22, 0.97, 0.01, 0.05, 0.1, 0.97)
-	renderColorSetFon(0.2, 0.7, 1.0, 0.8)
-	renderRectangleFillFon(renderState, 0.0, 27.0, screenWidth, 1.0)
-	renderColorSetFon(0.4, 0.9, 1.0, 1.0)
-	renderIconDrawFon(renderState, RenderIconIndexRelay, 8.0, 6.0, 1.0)
-	renderTextGlowDrawFon(renderState, "DEEPLINE", 30.0, 6.0, 2.0, 0.4, 0.9, 1.0)
-	renderColorSetFon(0.3, 0.6, 0.8, 1.0)
-	renderTextDrawFon(renderState, "` opens the APPS menu", 150.0, 10.0, 1.0)
-	renderSurfaceTargetEndFon()
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, 28.0, 0.03, 0.12, 0.22, 0.97, 0.01, 0.05, 0.1, 0.97)
+	cxosrender.RenderColorSetFon(0.2, 0.7, 1.0, 0.8)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 27.0, screenWidth, 1.0)
+	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	cxosrender.RenderIconDrawFon(renderState, cxosrender.RenderIconIndexRelay, 8.0, 6.0, 1.0)
+	cxosrender.RenderTextGlowDrawFon(renderState, "DEEPLINE", 30.0, 6.0, 2.0, 0.4, 0.9, 1.0)
+	cxosrender.RenderColorSetFon(0.3, 0.6, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "` opens the APPS menu", 150.0, 10.0, 1.0)
+	cxosrender.RenderSurfaceTargetEndFon()
 	desktopState.desktopBackgroundRedrawNeeded = false
 }
 
@@ -480,35 +481,35 @@ func desktopIconAtPointAppIndexFof(screenX i32, screenY i32) (appIndex i32) {
 
 // desktopTaskBarSurfaceRedrawFon draws the APPS button and a tab for each open
 // window.
-func desktopTaskBarSurfaceRedrawFon(renderState *RenderState, desktopState *DesktopState, windowState *WindowState, screenState *ScreenState) {
+func desktopTaskBarSurfaceRedrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, windowState *WindowState, screenState *cxosrender.ScreenState) {
 	var screenWidth f32 = i32.f32(screenState.screenWidth)
 	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
-	renderSurfaceTargetBeginFon(renderState, desktopState.desktopTaskBarSurface)
-	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, 32.0, 0.02, 0.09, 0.17, 0.97, 0.01, 0.03, 0.07, 0.97)
-	renderColorSetFon(0.2, 0.7, 1.0, 0.8)
-	renderRectangleFillFon(renderState, 0.0, 0.0, screenWidth, 1.0)
-	renderColorSetFon(0.05, 0.3, 0.5, 1.0)
-	renderRectangleFillFon(renderState, 6.0, 5.0, 84.0, 22.0)
-	renderColorSetFon(0.4, 0.9, 1.0, 1.0)
-	renderRectangleOutlineDrawFon(renderState, 6.0, 5.0, 84.0, 22.0, 1.0)
-	renderTextDrawFon(renderState, "APPS", 24.0, 8.0, 2.0)
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, desktopState.desktopTaskBarSurface)
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, 32.0, 0.02, 0.09, 0.17, 0.97, 0.01, 0.03, 0.07, 0.97)
+	cxosrender.RenderColorSetFon(0.2, 0.7, 1.0, 0.8)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 0.0, screenWidth, 1.0)
+	cxosrender.RenderColorSetFon(0.05, 0.3, 0.5, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 6.0, 5.0, 84.0, 22.0)
+	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, 6.0, 5.0, 84.0, 22.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "APPS", 24.0, 8.0, 2.0)
 	var tabLeft f32 = 100.0
 	for tabAppIndex := 0; tabAppIndex < AppIndexJotter; tabAppIndex++ {
 		if windowState.windows[tabAppIndex].windowOpen && windowState.windows[tabAppIndex].windowDeskCode == DeskCodeDeepline {
 			if tabAppIndex == focusedAppIndex {
-				renderColorSetFon(0.06, 0.28, 0.45, 1.0)
+				cxosrender.RenderColorSetFon(0.06, 0.28, 0.45, 1.0)
 			} else {
-				renderColorSetFon(0.03, 0.12, 0.2, 1.0)
+				cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 1.0)
 			}
-			renderRectangleFillFon(renderState, tabLeft, 5.0, 136.0, 22.0)
-			renderColorSetFon(0.2, 0.6, 0.85, 1.0)
-			renderRectangleOutlineDrawFon(renderState, tabLeft, 5.0, 136.0, 22.0, 1.0)
-			renderColorSetFon(0.6, 0.92, 1.0, 1.0)
-			renderTextDrawFon(renderState, renderTextCutToColumnsFof(string.SubstringByByteRange(windowState.windows[tabAppIndex].windowTitleText, 0, string.ByteIndexOfFirstSubstring(windowState.windows[tabAppIndex].windowTitleText, " ")), 10), tabLeft + 8.0, 8.0, 2.0)
+			cxosrender.RenderRectangleFillFon(renderState, tabLeft, 5.0, 136.0, 22.0)
+			cxosrender.RenderColorSetFon(0.2, 0.6, 0.85, 1.0)
+			cxosrender.RenderRectangleOutlineDrawFon(renderState, tabLeft, 5.0, 136.0, 22.0, 1.0)
+			cxosrender.RenderColorSetFon(0.6, 0.92, 1.0, 1.0)
+			cxosrender.RenderTextDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(string.SubstringByByteRange(windowState.windows[tabAppIndex].windowTitleText, 0, string.ByteIndexOfFirstSubstring(windowState.windows[tabAppIndex].windowTitleText, " ")), 10), tabLeft + 8.0, 8.0, 2.0)
 			tabLeft = tabLeft + 142.0
 		}
 	}
-	renderSurfaceTargetEndFon()
+	cxosrender.RenderSurfaceTargetEndFon()
 	desktopState.desktopTaskBarWindowStackChangeCount = windowState.windowStackChangeCount
 }
 
@@ -532,35 +533,35 @@ func desktopTaskBarAtPointAppIndexFof(windowState *WindowState, screenX i32) (ap
 	}
 }
 
-func desktopLaunchMenuSurfaceRedrawFon(renderState *RenderState, desktopState *DesktopState) {
+func desktopLaunchMenuSurfaceRedrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState) {
 	global desktopLaunchMenuEntryTexts
 	var launchMenuHeight f32 = i32.f32(desktopState.desktopLaunchMenuSurface.surfaceHeight)
-	renderSurfaceTargetBeginFon(renderState, desktopState.desktopLaunchMenuSurface)
-	renderColorSetFon(0.02, 0.07, 0.14, 0.97)
-	renderRectangleFillFon(renderState, 0.0, 0.0, i32.f32(DesktopLaunchMenuWidth), launchMenuHeight)
-	renderColorSetFon(0.3, 0.85, 1.0, 1.0)
-	renderRectangleOutlineDrawFon(renderState, 0.0, 0.0, i32.f32(DesktopLaunchMenuWidth), launchMenuHeight, 1.0)
-	renderColorSetFon(0.2, 0.55, 0.8, 1.0)
-	renderTextDrawFon(renderState, "APPS // open", 10.0, 8.0, 1.0)
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, desktopState.desktopLaunchMenuSurface)
+	cxosrender.RenderColorSetFon(0.02, 0.07, 0.14, 0.97)
+	cxosrender.RenderRectangleFillFon(renderState, 0.0, 0.0, i32.f32(DesktopLaunchMenuWidth), launchMenuHeight)
+	cxosrender.RenderColorSetFon(0.3, 0.85, 1.0, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, 0.0, 0.0, i32.f32(DesktopLaunchMenuWidth), launchMenuHeight, 1.0)
+	cxosrender.RenderColorSetFon(0.2, 0.55, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "APPS // open", 10.0, 8.0, 1.0)
 	for entryIndex := 0; entryIndex < len(desktopLaunchMenuEntryTexts); entryIndex++ {
 		var entryTop f32 = 24.0 + i32.f32(entryIndex * DesktopLaunchMenuEntryHeight)
 		if entryIndex == desktopState.desktopLaunchMenuHoverEntryIndex {
-			renderRectangleHorizontalGradientFillFon(renderState, 2.0, entryTop, i32.f32(DesktopLaunchMenuWidth - 4), 24.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.1, 0.2, 1.0)
+			cxosrender.RenderRectangleHorizontalGradientFillFon(renderState, 2.0, entryTop, i32.f32(DesktopLaunchMenuWidth - 4), 24.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.1, 0.2, 1.0)
 		}
-		renderColorSetFon(0.6, 0.92, 1.0, 1.0)
-		renderTextDrawFon(renderState, desktopLaunchMenuEntryTexts[entryIndex], 12.0, entryTop + 4.0, 2.0)
+		cxosrender.RenderColorSetFon(0.6, 0.92, 1.0, 1.0)
+		cxosrender.RenderTextDrawFon(renderState, desktopLaunchMenuEntryTexts[entryIndex], 12.0, entryTop + 4.0, 2.0)
 	}
-	renderSurfaceTargetEndFon()
+	cxosrender.RenderSurfaceTargetEndFon()
 	desktopState.desktopLaunchMenuRedrawNeeded = false
 }
 
-func desktopLaunchMenuTopFof(desktopState *DesktopState, screenState *ScreenState) (launchMenuTop i32) {
+func desktopLaunchMenuTopFof(desktopState *DesktopState, screenState *cxosrender.ScreenState) (launchMenuTop i32) {
 	launchMenuTop = screenState.screenHeight - DesktopTaskBarHeight - desktopState.desktopLaunchMenuSurface.surfaceHeight - 4
 }
 
 // desktopLaunchMenuAtPointEntryIndexFof returns the menu entry at a point of
 // the screen, or -1.
-func desktopLaunchMenuAtPointEntryIndexFof(desktopState *DesktopState, screenState *ScreenState, screenX i32, screenY i32) (entryIndex i32) {
+func desktopLaunchMenuAtPointEntryIndexFof(desktopState *DesktopState, screenState *cxosrender.ScreenState, screenX i32, screenY i32) (entryIndex i32) {
 	global desktopLaunchMenuEntryTexts
 	entryIndex = -1
 	var firstEntryTop i32 = desktopLaunchMenuTopFof(desktopState, screenState) + 24
@@ -593,7 +594,7 @@ func desktopLaunchMenuEntryChooseFon(desktopState *DesktopState, windowState *Wi
 }
 
 // desktopSurfacesRedrawFon draws the surfaces of the desktop that changed.
-func desktopSurfacesRedrawFon(renderState *RenderState, desktopState *DesktopState, windowState *WindowState, screenState *ScreenState) {
+func desktopSurfacesRedrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, windowState *WindowState, screenState *cxosrender.ScreenState) {
 	if desktopState.desktopBackgroundRedrawNeeded {
 		desktopBackgroundSurfaceRedrawFon(renderState, desktopState, screenState)
 	}
@@ -606,47 +607,47 @@ func desktopSurfacesRedrawFon(renderState *RenderState, desktopState *DesktopSta
 }
 
 // desktopBackgroundDrawFon draws what lies under the windows.
-func desktopBackgroundDrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
-	renderSurfaceDrawFon(renderState, desktopState.desktopBackgroundSurface, 0, 0, 1.0)
+func desktopBackgroundDrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
+	cxosrender.RenderSurfaceDrawFon(renderState, desktopState.desktopBackgroundSurface, 0, 0, 1.0)
 	desktopClockDrawFon(renderState, desktopState, screenState)
 }
 
 // desktopWindowDrawFon draws the surface of a window with its shadow, and with
 // a glow when it is focused.
-func desktopWindowDrawFon(renderState *RenderState, appWindow Window, focused bool) {
+func desktopWindowDrawFon(renderState *cxosrender.RenderState, appWindow Window, focused bool) {
 	var windowLeft f32 = i32.f32(appWindow.windowPositionX)
 	var windowTop f32 = i32.f32(appWindow.windowPositionY)
 	var windowWidth f32 = i32.f32(appWindow.windowWidth)
 	var windowHeight f32 = i32.f32(appWindow.windowHeight)
-	renderColorSetFon(0.0, 0.0, 0.0, 0.35)
-	renderRectangleFillFon(renderState, windowLeft + 8.0, windowTop + 10.0, windowWidth, windowHeight)
+	cxosrender.RenderColorSetFon(0.0, 0.0, 0.0, 0.35)
+	cxosrender.RenderRectangleFillFon(renderState, windowLeft + 8.0, windowTop + 10.0, windowWidth, windowHeight)
 	if focused {
-		renderColorSetFon(0.2, 0.7, 1.0, 0.10)
-		renderRectangleOutlineDrawFon(renderState, windowLeft - 6.0, windowTop - 6.0, windowWidth + 12.0, windowHeight + 12.0, 3.0)
-		renderColorSetFon(0.2, 0.75, 1.0, 0.22)
-		renderRectangleOutlineDrawFon(renderState, windowLeft - 3.0, windowTop - 3.0, windowWidth + 6.0, windowHeight + 6.0, 2.0)
+		cxosrender.RenderColorSetFon(0.2, 0.7, 1.0, 0.10)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, windowLeft - 6.0, windowTop - 6.0, windowWidth + 12.0, windowHeight + 12.0, 3.0)
+		cxosrender.RenderColorSetFon(0.2, 0.75, 1.0, 0.22)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, windowLeft - 3.0, windowTop - 3.0, windowWidth + 6.0, windowHeight + 6.0, 2.0)
 	}
-	renderSurfaceDrawFon(renderState, appWindow.windowSurface, appWindow.windowPositionX, appWindow.windowPositionY, 1.0)
+	cxosrender.RenderSurfaceDrawFon(renderState, appWindow.windowSurface, appWindow.windowPositionX, appWindow.windowPositionY, 1.0)
 	if focused {
-		renderColorSetFon(0.35, 0.9, 1.0, 0.9)
-		renderRectangleOutlineDrawFon(renderState, windowLeft, windowTop, windowWidth, windowHeight, 1.0)
+		cxosrender.RenderColorSetFon(0.35, 0.9, 1.0, 0.9)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, windowLeft, windowTop, windowWidth, windowHeight, 1.0)
 	}
 }
 
-func desktopTaskBarDrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
-	renderSurfaceDrawFon(renderState, desktopState.desktopTaskBarSurface, 0, screenState.screenHeight - DesktopTaskBarHeight, 1.0)
+func desktopTaskBarDrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
+	cxosrender.RenderSurfaceDrawFon(renderState, desktopState.desktopTaskBarSurface, 0, screenState.screenHeight - DesktopTaskBarHeight, 1.0)
 }
 
-func desktopLaunchMenuDrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
+func desktopLaunchMenuDrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
 	if desktopState.desktopLaunchMenuOpen {
-		renderSurfaceDrawFon(renderState, desktopState.desktopLaunchMenuSurface, 6, desktopLaunchMenuTopFof(desktopState, screenState), 1.0)
+		cxosrender.RenderSurfaceDrawFon(renderState, desktopState.desktopLaunchMenuSurface, 6, desktopLaunchMenuTopFof(desktopState, screenState), 1.0)
 	}
 }
 
 // desktopMousePressFon handles a press of the left button at a point of the
 // screen. When it hits the content of a window, it returns the app and the
 // point in the content, which main passes on. The app is -1 otherwise.
-func desktopMousePressFon(desktopState *DesktopState, windowState *WindowState, screenState *ScreenState, screenX i32, screenY i32) (contentAppIndex i32, contentX i32, contentY i32) {
+func desktopMousePressFon(desktopState *DesktopState, windowState *WindowState, screenState *cxosrender.ScreenState, screenX i32, screenY i32) (contentAppIndex i32, contentX i32, contentY i32) {
 	contentAppIndex = -1
 	if desktopState.desktopLaunchMenuOpen {
 		var entryIndex i32 = desktopLaunchMenuAtPointEntryIndexFof(desktopState, screenState, screenX, screenY)
@@ -697,7 +698,7 @@ func desktopMouseReleaseFon(windowState *WindowState) {
 	windowCommandAddFon(windowState, WindowCommandCodeDragStop, -1, 0, 0)
 }
 
-func desktopMouseMoveFon(desktopState *DesktopState, windowState *WindowState, screenState *ScreenState, screenX i32, screenY i32) {
+func desktopMouseMoveFon(desktopState *DesktopState, windowState *WindowState, screenState *cxosrender.ScreenState, screenX i32, screenY i32) {
 	if windowState.windowDragAppIndex >= 0 {
 		windowCommandAddFon(windowState, WindowCommandCodeDragMove, -1, screenX, screenY)
 		return

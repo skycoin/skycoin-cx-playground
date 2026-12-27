@@ -1,0 +1,6 @@
+package cxosrender
+
+func RenderSystemInitFon(renderState *RenderState) {
+	RenderAtlasTextureCreateFon(renderState)
+	RenderScanlineTextureCreateFon(renderState)
+}

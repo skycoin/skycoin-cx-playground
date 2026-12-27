@@ -1,0 +1,11 @@
+package cxosrender
+
+// FrameStatisticsState holds the statistics for PULSE: the frame rate over the
+// last second and the time each frame worked, without the wait for the display.
+type FrameStatisticsState struct {
+	frameRateFrameCount i32
+	frameRatePerSecond i32
+	frameRateStartSeconds f64
+	frameWorkMilliseconds [60]f32
+	frameWorkNextIndex i32
+}

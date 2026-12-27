@@ -1,0 +1,22 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderIconDrawFon draws one icon of the atlas, 16 by 16 pixels times
+// iconScale.
+func RenderIconDrawFon(renderState *RenderState, iconIndex i32, left f32, top f32, iconScale f32) {
+	renderState.renderQuadDrawCount++
+	var iconTextureU f32 = i32.f32((iconIndex % 8) * 16) / 128.0
+	var iconTextureV f32 = i32.f32(RenderAtlasIconTop + (iconIndex / 8) * 16) / 80.0
+	var iconTextureWidth f32 = 16.0 / 128.0
+	var iconTextureHeight f32 = 16.0 / 80.0
+	var iconSize f32 = 16.0 * iconScale
+	gl.TexCoord2f(iconTextureU, iconTextureV)
+	gl.Vertex2f(left, top)
+	gl.TexCoord2f(iconTextureU + iconTextureWidth, iconTextureV)
+	gl.Vertex2f(left + iconSize, top)
+	gl.TexCoord2f(iconTextureU + iconTextureWidth, iconTextureV + iconTextureHeight)
+	gl.Vertex2f(left + iconSize, top + iconSize)
+	gl.TexCoord2f(iconTextureU, iconTextureV + iconTextureHeight)
+	gl.Vertex2f(left, top + iconSize)
+}

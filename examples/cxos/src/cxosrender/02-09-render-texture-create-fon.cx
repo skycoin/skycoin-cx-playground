@@ -1,0 +1,13 @@
+package cxosrender
+
+import "sys/gl"
+
+func RenderTextureCreateFon(textureWidth i32, textureHeight i32, pixelColors []ui32, wrapModeCode i32) (textureIdentifier i32) {
+	textureIdentifier = gl.GenTextures(1, 0)
+	gl.BindTexture(gl.TEXTURE_2D, textureIdentifier)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapModeCode)
+	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapModeCode)
+	gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, textureWidth, textureHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixelColors)
+}

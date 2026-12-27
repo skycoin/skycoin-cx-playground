@@ -1,0 +1,8 @@
+package cxosrender
+
+import "sys/gl"
+
+func RenderSystemTeardownFon(renderState *RenderState) {
+	gl.DeleteTextures(1, renderState.renderScanlineTextureIdentifier)
+	gl.DeleteTextures(1, renderState.renderAtlasTextureIdentifier)
+}

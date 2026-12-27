@@ -1,0 +1,7 @@
+package cxosrender
+
+import "sys/string"
+
+func RenderTextWidthFof(text str, glyphScale i32) (width i32) {
+	width = string.ByteLength(text) * RenderGlyphWidth * glyphScale
+}

@@ -1,0 +1,5 @@
+package cxosrender
+
+func RenderSurfaceDrawFon(renderState *RenderState, surface RenderSurface, left i32, top i32, alpha f32) {
+	RenderTextureDrawFon(renderState, surface.surfaceTextureIdentifier, i32.f32(left), i32.f32(top), i32.f32(surface.surfaceWidth), i32.f32(surface.surfaceHeight), alpha)
+}

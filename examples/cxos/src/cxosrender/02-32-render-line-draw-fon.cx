@@ -1,0 +1,21 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderLineDrawFon draws a line as one quad.
+func RenderLineDrawFon(renderState *RenderState, startX f32, startY f32, endX f32, endY f32, lineThickness f32) {
+	var deltaX f32 = endX - startX
+	var deltaY f32 = endY - startY
+	var lineLength f32 = f32.sqrt(deltaX*deltaX + deltaY*deltaY)
+	if lineLength < 0.01 {
+		return
+	}
+	renderState.renderQuadDrawCount++
+	var edgeOffsetX f32 = 0.0 - deltaY / lineLength * lineThickness * 0.5
+	var edgeOffsetY f32 = deltaX / lineLength * lineThickness * 0.5
+	gl.TexCoord2f(renderState.renderSolidTextureU, renderState.renderSolidTextureV)
+	gl.Vertex2f(startX + edgeOffsetX, startY + edgeOffsetY)
+	gl.Vertex2f(endX + edgeOffsetX, endY + edgeOffsetY)
+	gl.Vertex2f(endX - edgeOffsetX, endY - edgeOffsetY)
+	gl.Vertex2f(startX - edgeOffsetX, startY - edgeOffsetY)
+}

@@ -1,0 +1,13 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderScreenTargetBeginFon starts the frame on the canvas.
+func RenderScreenTargetBeginFon(renderState *RenderState, screenWidth i32, screenHeight i32) {
+	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
+	RenderTargetPixelProjectionSetFon(screenWidth, screenHeight)
+	gl.ClearColor(0.01, 0.025, 0.06, 1.0)
+	gl.Clear(gl.COLOR_BUFFER_BIT)
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderAtlasTextureIdentifier)
+	gl.Begin(gl.QUADS)
+}

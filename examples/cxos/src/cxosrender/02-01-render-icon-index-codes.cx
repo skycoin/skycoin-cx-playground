@@ -1,0 +1,11 @@
+package cxosrender
+
+// The icons of DEEPLINE, 16 by 16: # is lit, + is half lit.
+const RenderIconIndexTerm = 0
+
+const RenderIconIndexVault = 1
+const RenderIconIndexPulse = 2
+const RenderIconIndexTrace = 3
+const RenderIconIndexBevelDesk = 4
+const RenderIconIndexAbout = 5
+const RenderIconIndexRelay = 6

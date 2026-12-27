@@ -1,0 +1,14 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderTargetPixelProjectionSetFon sets the OpenGL projection for the surface
+// or screen that is drawn into: x goes right and y down, in its pixels.
+func RenderTargetPixelProjectionSetFon(targetWidth i32, targetHeight i32) {
+	gl.Viewport(0, 0, targetWidth, targetHeight)
+	gl.MatrixMode(gl.PROJECTION)
+	gl.LoadIdentity()
+	gl.Ortho(0.0D, i32.f64(targetWidth), i32.f64(targetHeight), 0.0D, -1.0D, 1.0D)
+	gl.MatrixMode(gl.MODELVIEW)
+	gl.LoadIdentity()
+}

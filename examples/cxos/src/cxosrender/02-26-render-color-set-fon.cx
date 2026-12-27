@@ -1,0 +1,7 @@
+package cxosrender
+
+import "sys/gl"
+
+func RenderColorSetFon(red f32, green f32, blue f32, alpha f32) {
+	gl.Color4f(red, green, blue, alpha)
+}

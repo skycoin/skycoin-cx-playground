@@ -1,43 +1,26 @@
 package main
 
 import "cxostext"
+import "cxosrender"
 import "sys/gl"
 import "sys/glfw"
 import "sys/os"
 import "sys/string"
 import "sys/time"
 
-type ScreenState struct {
-	screenWidth i32
-	screenHeight i32
-	screenGlfwWindowIdentifier i32
-	screenMouseX i32
-	screenMouseY i32
-}
-
 type BootScreenState struct {
 	bootScreenActive bool
 	bootScreenStartSeconds f64
 	bootScreenShownLineCount i32
-	bootScreenSurface RenderSurface
-}
-
-// FrameStatisticsState holds the statistics for PULSE: the frame rate over the
-// last second and the time each frame worked, without the wait for the display.
-type FrameStatisticsState struct {
-	frameRateFrameCount i32
-	frameRatePerSecond i32
-	frameRateStartSeconds f64
-	frameWorkMilliseconds [60]f32
-	frameWorkNextIndex i32
+	bootScreenSurface cxosrender.RenderSurface
 }
 
 // CxosState is all state of the program, one struct per system.
 type CxosState struct {
 	tickTimeSeconds f64
-	screenState ScreenState
-	frameStatisticsState FrameStatisticsState
-	renderState RenderState
+	screenState cxosrender.ScreenState
+	frameStatisticsState cxosrender.FrameStatisticsState
+	renderState cxosrender.RenderState
 	bootScreenState BootScreenState
 	windowState WindowState
 	desktopState DesktopState
@@ -132,55 +115,55 @@ func inputMousePositionEventReceiveFon(glfwWindowIdentifier i32, mouseX f64, mou
 
 // desktopClockDrawFon draws the time at the right of the top bar. The text is
 // made again only when the second changes.
-func desktopClockDrawFon(renderState *RenderState, desktopState *DesktopState, screenState *ScreenState) {
+func desktopClockDrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, screenState *cxosrender.ScreenState) {
 	var clockUnixSeconds i64 = time.UnixMilli() / 1000L
 	if clockUnixSeconds != desktopState.desktopClockUnixSeconds {
 		desktopState.desktopClockUnixSeconds = clockUnixSeconds
 		desktopState.desktopClockText = cxostext.ClockTimeOfDayTextFof()
 	}
-	renderColorSetFon(0.5, 0.92, 1.0, 1.0)
-	renderTextDrawFon(renderState, desktopState.desktopClockText, i32.f32(screenState.screenWidth - renderTextWidthFof(desktopState.desktopClockText, 2) - 12), 6.0, 2.0)
+	cxosrender.RenderColorSetFon(0.5, 0.92, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, desktopState.desktopClockText, i32.f32(screenState.screenWidth - cxosrender.RenderTextWidthFof(desktopState.desktopClockText, 2) - 12), 6.0, 2.0)
 }
 
 func bootScreenSystemInitFon(bootScreenState *BootScreenState, screenWidth i32, screenHeight i32) {
 	bootScreenState.bootScreenActive = true
 	bootScreenState.bootScreenShownLineCount = -1
-	bootScreenState.bootScreenSurface = renderSurfaceCreateFon(screenWidth, screenHeight)
+	bootScreenState.bootScreenSurface = cxosrender.RenderSurfaceCreateFon(screenWidth, screenHeight)
 }
 
 func bootScreenSystemTeardownFon(bootScreenState *BootScreenState) {
-	renderSurfaceDeleteFon(bootScreenState.bootScreenSurface)
+	cxosrender.RenderSurfaceDeleteFon(bootScreenState.bootScreenSurface)
 }
 
-func bootScreenSurfaceRedrawFon(renderState *RenderState, bootScreenState *BootScreenState, screenState *ScreenState, shownLineCount i32) {
+func bootScreenSurfaceRedrawFon(renderState *cxosrender.RenderState, bootScreenState *BootScreenState, screenState *cxosrender.ScreenState, shownLineCount i32) {
 	global bootScreenLineTexts
-	renderSurfaceTargetBeginFon(renderState, bootScreenState.bootScreenSurface)
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, bootScreenState.bootScreenSurface)
 	var screenWidth f32 = i32.f32(screenState.screenWidth)
 	var screenHeight f32 = i32.f32(screenState.screenHeight)
-	renderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, screenHeight, 0.0, 0.02, 0.05, 1.0, 0.0, 0.05, 0.1, 1.0)
+	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, screenHeight, 0.0, 0.02, 0.05, 1.0, 0.0, 0.05, 0.1, 1.0)
 	var contentLeft f32 = screenWidth / 2.0 - 300.0
 	var contentTop f32 = screenHeight / 2.0 - 180.0
-	renderTextGlowDrawFon(renderState, "DEEPLINE", contentLeft, contentTop, 10.0, 0.3, 0.85, 1.0)
-	renderColorSetFon(0.25, 0.6, 0.85, 1.0)
-	renderTextDrawFon(renderState, "a desktop written in CX", contentLeft + 4.0, contentTop + 88.0, 2.0)
+	cxosrender.RenderTextGlowDrawFon(renderState, "DEEPLINE", contentLeft, contentTop, 10.0, 0.3, 0.85, 1.0)
+	cxosrender.RenderColorSetFon(0.25, 0.6, 0.85, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "a desktop written in CX", contentLeft + 4.0, contentTop + 88.0, 2.0)
 	for lineIndex := 0; lineIndex < shownLineCount && lineIndex < len(bootScreenLineTexts); lineIndex++ {
 		if lineIndex == 0 {
-			renderColorSetFon(0.5, 0.9, 1.0, 1.0)
+			cxosrender.RenderColorSetFon(0.5, 0.9, 1.0, 1.0)
 		} else {
-			renderColorSetFon(0.3, 0.7, 0.9, 1.0)
+			cxosrender.RenderColorSetFon(0.3, 0.7, 0.9, 1.0)
 		}
-		renderTextDrawFon(renderState, bootScreenLineTexts[lineIndex], contentLeft, contentTop + 130.0 + i32.f32(lineIndex * 18), 2.0)
+		cxosrender.RenderTextDrawFon(renderState, bootScreenLineTexts[lineIndex], contentLeft, contentTop + 130.0 + i32.f32(lineIndex * 18), 2.0)
 		if string.ByteIndexOfFirstSubstring(bootScreenLineTexts[lineIndex], "[ ok ]") == 0 {
-			renderColorSetFon(0.3, 1.0, 0.6, 1.0)
-			renderTextDrawFon(renderState, "ok", contentLeft + 24.0, contentTop + 130.0 + i32.f32(lineIndex * 18), 2.0)
+			cxosrender.RenderColorSetFon(0.3, 1.0, 0.6, 1.0)
+			cxosrender.RenderTextDrawFon(renderState, "ok", contentLeft + 24.0, contentTop + 130.0 + i32.f32(lineIndex * 18), 2.0)
 		}
 	}
-	renderSurfaceTargetEndFon()
+	cxosrender.RenderSurfaceTargetEndFon()
 }
 
 // bootScreenFrameDrawFon draws one frame of the boot screen and returns true
 // when its time is over.
-func bootScreenFrameDrawFon(renderState *RenderState, bootScreenState *BootScreenState, screenState *ScreenState, tickTimeSeconds f64) (finished bool) {
+func bootScreenFrameDrawFon(renderState *cxosrender.RenderState, bootScreenState *BootScreenState, screenState *cxosrender.ScreenState, tickTimeSeconds f64) (finished bool) {
 	global bootScreenLineTexts
 	var shownLineCount i32 = f64.i32((tickTimeSeconds - bootScreenState.bootScreenStartSeconds) / 0.2D)
 	if shownLineCount > len(bootScreenLineTexts) {
@@ -190,23 +173,23 @@ func bootScreenFrameDrawFon(renderState *RenderState, bootScreenState *BootScree
 		bootScreenSurfaceRedrawFon(renderState, bootScreenState, screenState, shownLineCount)
 		bootScreenState.bootScreenShownLineCount = shownLineCount
 	}
-	renderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
-	renderSurfaceDrawFon(renderState, bootScreenState.bootScreenSurface, 0, 0, 1.0)
+	cxosrender.RenderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	cxosrender.RenderSurfaceDrawFon(renderState, bootScreenState.bootScreenSurface, 0, 0, 1.0)
 	var screenWidth f32 = i32.f32(screenState.screenWidth)
 	var screenHeight f32 = i32.f32(screenState.screenHeight)
 	var progressFraction f64 = (tickTimeSeconds - bootScreenState.bootScreenStartSeconds) / (0.2D * i32.f64(len(bootScreenLineTexts)) + 0.6D)
 	if progressFraction > 1.0D {
 		progressFraction = 1.0D
 	}
-	renderColorSetFon(0.1, 0.35, 0.55, 1.0)
-	renderRectangleOutlineDrawFon(renderState, screenWidth / 2.0 - 300.0, screenHeight / 2.0 + 190.0, 600.0, 10.0, 1.0)
-	renderRectangleHorizontalGradientFillFon(renderState, screenWidth / 2.0 - 298.0, screenHeight / 2.0 + 192.0, 596.0 * f64.f32(progressFraction), 6.0, 0.1, 0.4, 1.0, 1.0, 0.3, 0.95, 1.0, 1.0)
+	cxosrender.RenderColorSetFon(0.1, 0.35, 0.55, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, screenWidth / 2.0 - 300.0, screenHeight / 2.0 + 190.0, 600.0, 10.0, 1.0)
+	cxosrender.RenderRectangleHorizontalGradientFillFon(renderState, screenWidth / 2.0 - 298.0, screenHeight / 2.0 + 192.0, 596.0 * f64.f32(progressFraction), 6.0, 0.1, 0.4, 1.0, 1.0, 0.3, 0.95, 1.0, 1.0)
 	if f64.i32(tickTimeSeconds * 3.0D) % 2 == 0 {
-		renderColorSetFon(0.4, 0.9, 1.0, 1.0)
-		renderRectangleFillFon(renderState, screenWidth / 2.0 - 300.0, screenHeight / 2.0 - 50.0 + i32.f32(bootScreenState.bootScreenShownLineCount * 18) + 2.0, 12.0, 14.0)
+		cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+		cxosrender.RenderRectangleFillFon(renderState, screenWidth / 2.0 - 300.0, screenHeight / 2.0 - 50.0 + i32.f32(bootScreenState.bootScreenShownLineCount * 18) + 2.0, 12.0, 14.0)
 	}
-	renderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
-	renderScreenTargetEndFon()
+	cxosrender.RenderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	cxosrender.RenderScreenTargetEndFon()
 	finished = progressFraction >= 1.0D
 }
 
@@ -257,14 +240,14 @@ func cxosDeskWindowSurfacesRedrawFon(cxosState *CxosState, deskCode i32) {
 // cxosDesktopFrameDrawFon redraws the surfaces that changed and composes the
 // screen. The windows of BevelDesk come first, as its own window shows them.
 func cxosDesktopFrameDrawFon(cxosState *CxosState) {
-	var renderState *RenderState = &cxosState.renderState
-	var screenState *ScreenState = &cxosState.screenState
+	var renderState *cxosrender.RenderState = &cxosState.renderState
+	var screenState *cxosrender.ScreenState = &cxosState.screenState
 	var windowState *WindowState = &cxosState.windowState
 	var desktopState *DesktopState = &cxosState.desktopState
 	cxosDeskWindowSurfacesRedrawFon(cxosState, DeskCodeBevelDesk)
 	cxosDeskWindowSurfacesRedrawFon(cxosState, DeskCodeDeepline)
 	desktopSurfacesRedrawFon(renderState, desktopState, windowState, screenState)
-	renderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	cxosrender.RenderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
 	desktopBackgroundDrawFon(renderState, desktopState, screenState)
 	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeDeepline)
 	for stackIndex := 0; stackIndex < len(windowState.windowStackAppIndexes); stackIndex++ {
@@ -278,22 +261,8 @@ func cxosDesktopFrameDrawFon(cxosState *CxosState) {
 	desktopTaskBarDrawFon(renderState, desktopState, screenState)
 	pulseTaskBarFrameRateDrawFon(renderState, &cxosState.pulseState, &cxosState.frameStatisticsState, screenState)
 	desktopLaunchMenuDrawFon(renderState, desktopState, screenState)
-	renderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
-	renderScreenTargetEndFon()
-}
-
-func frameStatisticsAddFon(frameStatisticsState *FrameStatisticsState, tickTimeSeconds f64, workMilliseconds f32) {
-	frameStatisticsState.frameRateFrameCount++
-	if tickTimeSeconds - frameStatisticsState.frameRateStartSeconds >= 1.0D {
-		frameStatisticsState.frameRatePerSecond = f64.i32(i32.f64(frameStatisticsState.frameRateFrameCount) / (tickTimeSeconds - frameStatisticsState.frameRateStartSeconds) + 0.5D)
-		frameStatisticsState.frameRateFrameCount = 0
-		frameStatisticsState.frameRateStartSeconds = tickTimeSeconds
-		if f64.i32(tickTimeSeconds) % 5 == 0 {
-			cxostext.PageLogLinePrintFon(sprintf("frame rate %d per second, work %d tenths of a millisecond", frameStatisticsState.frameRatePerSecond, f32.i32(workMilliseconds * 10.0)))
-		}
-	}
-	frameStatisticsState.frameWorkMilliseconds[frameStatisticsState.frameWorkNextIndex] = workMilliseconds
-	frameStatisticsState.frameWorkNextIndex = (frameStatisticsState.frameWorkNextIndex + 1) % len(frameStatisticsState.frameWorkMilliseconds)
+	cxosrender.RenderScanlinesDrawFon(renderState, screenState.screenWidth, screenState.screenHeight)
+	cxosrender.RenderScreenTargetEndFon()
 }
 
 // main runs DEEPLINE, a desktop in CX. Each window has its own surface, drawn
@@ -315,7 +284,7 @@ func main() {
 	cxosState.screenState.screenWidth = screenWidth
 	cxosState.screenState.screenHeight = screenHeight
 	cxosState.screenState.screenGlfwWindowIdentifier = glfwWindowIdentifier
-	renderSystemInitFon(&cxosState.renderState)
+	cxosrender.RenderSystemInitFon(&cxosState.renderState)
 	bootScreenSystemInitFon(&cxosState.bootScreenState, screenWidth, screenHeight)
 	windowSystemInitFon(&cxosState.windowState, screenWidth, screenHeight)
 	desktopSystemInitFon(&cxosState.desktopState, screenWidth, screenHeight)
@@ -342,7 +311,7 @@ func main() {
 			cxosSystemsUpdateFon(cxosState)
 			cxosDesktopFrameDrawFon(cxosState)
 		}
-		frameStatisticsAddFon(&cxosState.frameStatisticsState, cxosState.tickTimeSeconds, f64.f32((glfw.GetTime() - cxosState.tickTimeSeconds) * 1000.0D))
+		cxosrender.FrameStatisticsAddFon(&cxosState.frameStatisticsState, cxosState.tickTimeSeconds, f64.f32((glfw.GetTime() - cxosState.tickTimeSeconds) * 1000.0D))
 		glfw.SwapBuffers(glfwWindowIdentifier)
 	}
 	bevelDeskSystemTeardownFon(&cxosState.bevelDeskState)
@@ -350,6 +319,6 @@ func main() {
 	desktopSystemTeardownFon(&cxosState.desktopState)
 	windowSystemTeardownFon(&cxosState.windowState)
 	bootScreenSystemTeardownFon(&cxosState.bootScreenState)
-	renderSystemTeardownFon(&cxosState.renderState)
+	cxosrender.RenderSystemTeardownFon(&cxosState.renderState)
 	cxostext.PageLogLinePrintFon("desktop halt")
 }

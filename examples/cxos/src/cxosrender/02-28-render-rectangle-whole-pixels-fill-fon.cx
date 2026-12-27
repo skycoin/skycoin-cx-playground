@@ -1,0 +1,5 @@
+package cxosrender
+
+func RenderRectangleWholePixelsFillFon(renderState *RenderState, left i32, top i32, width i32, height i32) {
+	RenderRectangleFillFon(renderState, i32.f32(left), i32.f32(top), i32.f32(width), i32.f32(height))
+}

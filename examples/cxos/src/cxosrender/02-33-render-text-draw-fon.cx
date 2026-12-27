@@ -1,0 +1,33 @@
+package cxosrender
+
+import "sys/gl"
+import "sys/string"
+
+// RenderTextDrawFon draws a text from its top left, each glyph glyphScale times
+// its size in the atlas, in the current color.
+func RenderTextDrawFon(renderState *RenderState, text str, left f32, top f32, glyphScale f32) {
+	var textBytes []ui8 = string.BytesOfString(text)
+	var characterCount i32 = len(textBytes)
+	var glyphWidth f32 = 6.0 * glyphScale
+	var glyphHeight f32 = 8.0 * glyphScale
+	var glyphTextureWidth f32 = 6.0 / 128.0
+	var glyphTextureHeight f32 = 8.0 / 80.0
+	var glyphLeft f32 = left
+	for characterIndex := 0; characterIndex < characterCount; characterIndex++ {
+		var characterCode i32 = ui8.i32(textBytes[characterIndex])
+		if characterCode > 32 && characterCode < 128 {
+			var glyphTextureU f32 = renderState.renderGlyphTextureU[characterCode - 32]
+			var glyphTextureV f32 = renderState.renderGlyphTextureV[characterCode - 32]
+			gl.TexCoord2f(glyphTextureU, glyphTextureV)
+			gl.Vertex2f(glyphLeft, top)
+			gl.TexCoord2f(glyphTextureU + glyphTextureWidth, glyphTextureV)
+			gl.Vertex2f(glyphLeft + glyphWidth, top)
+			gl.TexCoord2f(glyphTextureU + glyphTextureWidth, glyphTextureV + glyphTextureHeight)
+			gl.Vertex2f(glyphLeft + glyphWidth, top + glyphHeight)
+			gl.TexCoord2f(glyphTextureU, glyphTextureV + glyphTextureHeight)
+			gl.Vertex2f(glyphLeft, top + glyphHeight)
+		}
+		glyphLeft = glyphLeft + glyphWidth
+	}
+	renderState.renderQuadDrawCount = renderState.renderQuadDrawCount + characterCount
+}

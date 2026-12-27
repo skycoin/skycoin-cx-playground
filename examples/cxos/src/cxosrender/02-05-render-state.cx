@@ -1,0 +1,13 @@
+package cxosrender
+
+type RenderState struct {
+	renderAtlasTextureIdentifier i32
+	renderScanlineTextureIdentifier i32
+	renderGlyphTextureU [96]f32
+	renderGlyphTextureV [96]f32
+	renderSolidTextureU f32
+	renderSolidTextureV f32
+	// Statistics the PULSE monitor shows.
+	renderQuadDrawCount i32
+	renderSurfaceRedrawCount i32
+}

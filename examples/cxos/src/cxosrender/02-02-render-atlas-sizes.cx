@@ -1,0 +1,12 @@
+package cxosrender
+
+// The atlas is one texture with the 96 glyphs of the font from 32 to 127 in
+// cells of 8 by 8 pixels, 16 to a row, and below them the icons, 16 by 16.
+// Glyph 127 is solid, and every flat rectangle samples its centre, so a
+// whole frame draws from one texture.
+const RenderAtlasWidth = 128
+
+const RenderAtlasHeight = 80
+const RenderAtlasIconTop = 48
+const RenderGlyphWidth = 6
+const RenderGlyphHeight = 8

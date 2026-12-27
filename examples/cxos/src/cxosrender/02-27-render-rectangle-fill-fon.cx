@@ -1,0 +1,12 @@
+package cxosrender
+
+import "sys/gl"
+
+func RenderRectangleFillFon(renderState *RenderState, left f32, top f32, width f32, height f32) {
+	renderState.renderQuadDrawCount++
+	gl.TexCoord2f(renderState.renderSolidTextureU, renderState.renderSolidTextureV)
+	gl.Vertex2f(left, top)
+	gl.Vertex2f(left + width, top)
+	gl.Vertex2f(left + width, top + height)
+	gl.Vertex2f(left, top + height)
+}

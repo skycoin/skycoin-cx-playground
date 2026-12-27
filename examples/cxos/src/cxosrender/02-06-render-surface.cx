@@ -1,0 +1,10 @@
+package cxosrender
+
+// RenderSurface is a texture a window or layer draws into once, which the
+// compositor then draws as one quad each frame.
+type RenderSurface struct {
+	surfaceFramebufferIdentifier i32
+	surfaceTextureIdentifier i32
+	surfaceWidth i32
+	surfaceHeight i32
+}

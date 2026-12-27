@@ -1,0 +1,25 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderScanlinesDrawFon darkens every fourth row of the screen with one quad
+// of a repeating texture.
+func RenderScanlinesDrawFon(renderState *RenderState, screenWidth i32, screenHeight i32) {
+	var right f32 = i32.f32(screenWidth)
+	var bottom f32 = i32.f32(screenHeight)
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderScanlineTextureIdentifier)
+	gl.Begin(gl.QUADS)
+	gl.Color4f(0.0, 0.0, 0.0, 0.28)
+	gl.TexCoord2f(0.0, 0.0)
+	gl.Vertex2f(0.0, 0.0)
+	gl.TexCoord2f(right / 4.0, 0.0)
+	gl.Vertex2f(right, 0.0)
+	gl.TexCoord2f(right / 4.0, bottom / 4.0)
+	gl.Vertex2f(right, bottom)
+	gl.TexCoord2f(0.0, bottom / 4.0)
+	gl.Vertex2f(0.0, bottom)
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderAtlasTextureIdentifier)
+	gl.Begin(gl.QUADS)
+}

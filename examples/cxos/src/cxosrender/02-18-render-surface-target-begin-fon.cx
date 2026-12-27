@@ -1,0 +1,15 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderSurfaceTargetBeginFon starts drawing into a surface, cleared to
+// transparent.
+func RenderSurfaceTargetBeginFon(renderState *RenderState, surface RenderSurface) {
+	renderState.renderSurfaceRedrawCount++
+	gl.BindFramebuffer(gl.FRAMEBUFFER, surface.surfaceFramebufferIdentifier)
+	RenderTargetPixelProjectionSetFon(surface.surfaceWidth, surface.surfaceHeight)
+	gl.ClearColor(0.0, 0.0, 0.0, 0.0)
+	gl.Clear(gl.COLOR_BUFFER_BIT)
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderAtlasTextureIdentifier)
+	gl.Begin(gl.QUADS)
+}

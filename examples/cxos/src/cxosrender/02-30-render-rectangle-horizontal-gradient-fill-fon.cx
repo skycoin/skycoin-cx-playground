@@ -1,0 +1,17 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderRectangleHorizontalGradientFillFon fills a rectangle with a color that
+// changes from left to right.
+func RenderRectangleHorizontalGradientFillFon(renderState *RenderState, left f32, top f32, width f32, height f32, leftRed f32, leftGreen f32, leftBlue f32, leftAlpha f32, rightRed f32, rightGreen f32, rightBlue f32, rightAlpha f32) {
+	renderState.renderQuadDrawCount++
+	gl.TexCoord2f(renderState.renderSolidTextureU, renderState.renderSolidTextureV)
+	gl.Color4f(leftRed, leftGreen, leftBlue, leftAlpha)
+	gl.Vertex2f(left, top)
+	gl.Color4f(rightRed, rightGreen, rightBlue, rightAlpha)
+	gl.Vertex2f(left + width, top)
+	gl.Vertex2f(left + width, top + height)
+	gl.Color4f(leftRed, leftGreen, leftBlue, leftAlpha)
+	gl.Vertex2f(left, top + height)
+}

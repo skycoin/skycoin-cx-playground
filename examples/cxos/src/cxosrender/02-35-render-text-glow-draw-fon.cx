@@ -1,0 +1,12 @@
+package cxosrender
+
+// RenderTextGlowDrawFon draws a text with a faint copy a pixel around it,
+// for the neon titles.
+func RenderTextGlowDrawFon(renderState *RenderState, text str, left f32, top f32, glyphScale f32, red f32, green f32, blue f32) {
+	RenderColorSetFon(red, green, blue, 0.25)
+	RenderTextDrawFon(renderState, text, left - 1.0, top, glyphScale)
+	RenderTextDrawFon(renderState, text, left + 1.0, top, glyphScale)
+	RenderTextDrawFon(renderState, text, left, top + 1.0, glyphScale)
+	RenderColorSetFon(red, green, blue, 1.0)
+	RenderTextDrawFon(renderState, text, left, top, glyphScale)
+}

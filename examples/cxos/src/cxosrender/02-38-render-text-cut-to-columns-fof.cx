@@ -1,0 +1,13 @@
+package cxosrender
+
+import "sys/string"
+
+// RenderTextCutToColumnsFof cuts a text to at most columnCount glyphs.
+func RenderTextCutToColumnsFof(text str, columnCount i32) (cutText str) {
+	cutText = text
+	if columnCount < 0 {
+		cutText = ""
+	} else if string.ByteLength(text) > columnCount {
+		cutText = string.SubstringByByteRange(text, 0, columnCount)
+	}
+}

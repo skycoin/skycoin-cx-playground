@@ -1,0 +1,62 @@
+package cxosrender
+
+import "sys/gl"
+import "sys/string"
+
+// RenderAtlasTextureCreateFon draws the glyphs and icons into the pixels of the
+// atlas, uploads them, and keeps the texture coordinate of each glyph.
+func RenderAtlasTextureCreateFon(renderState *RenderState) {
+	global RenderGlyphRowTexts, RenderIconRowTexts
+	var pixelColors []ui32
+	for pixelIndex := 0; pixelIndex < RenderAtlasWidth * RenderAtlasHeight; pixelIndex++ {
+		pixelColors = append(pixelColors, 0U)
+	}
+	var litPixelColor ui32 = 4294967295U
+	var halfLitPixelColor ui32 = 2164260863U
+	for glyphIndex := 0; glyphIndex < len(RenderGlyphRowTexts); glyphIndex++ {
+		var cellLeft i32 = (glyphIndex % 16) * 8
+		var cellTop i32 = (glyphIndex / 16) * 8
+		renderState.renderGlyphTextureU[glyphIndex] = i32.f32(cellLeft) / 128.0
+		renderState.renderGlyphTextureV[glyphIndex] = i32.f32(cellTop) / 80.0
+		var glyphRowBytes []ui8 = string.BytesOfString(RenderGlyphRowTexts[glyphIndex])
+		var rowIndex i32
+		var columnIndex i32
+		for byteIndex := 0; byteIndex < len(glyphRowBytes); byteIndex++ {
+			var rowByte ui8 = glyphRowBytes[byteIndex]
+			if rowByte == 32UB {
+				rowIndex++
+				columnIndex = 0
+			} else {
+				if rowByte == 35UB {
+					pixelColors[(cellTop + rowIndex) * RenderAtlasWidth + cellLeft + columnIndex] = litPixelColor
+				}
+				columnIndex++
+			}
+		}
+	}
+	// Glyph 127, the solid cell that flat rectangles sample.
+	renderState.renderGlyphTextureU[95] = 120.0 / 128.0
+	renderState.renderGlyphTextureV[95] = 40.0 / 80.0
+	for solidRowIndex := 40; solidRowIndex < 48; solidRowIndex++ {
+		for solidColumnIndex := 120; solidColumnIndex < 128; solidColumnIndex++ {
+			pixelColors[solidRowIndex * RenderAtlasWidth + solidColumnIndex] = litPixelColor
+		}
+	}
+	renderState.renderSolidTextureU = 124.0 / 128.0
+	renderState.renderSolidTextureV = 44.0 / 80.0
+	for iconRowIndex := 0; iconRowIndex < len(RenderIconRowTexts); iconRowIndex++ {
+		var iconIndex i32 = iconRowIndex / 16
+		var iconLeft i32 = (iconIndex % 8) * 16
+		var iconRowTop i32 = RenderAtlasIconTop + (iconIndex / 8) * 16 + iconRowIndex % 16
+		var iconRowBytes []ui8 = string.BytesOfString(RenderIconRowTexts[iconRowIndex])
+		for iconColumnIndex := 0; iconColumnIndex < len(iconRowBytes); iconColumnIndex++ {
+			var pixelIndex i32 = iconRowTop * RenderAtlasWidth + iconLeft + iconColumnIndex
+			if iconRowBytes[iconColumnIndex] == 35UB {
+				pixelColors[pixelIndex] = litPixelColor
+			} else if iconRowBytes[iconColumnIndex] == 43UB {
+				pixelColors[pixelIndex] = halfLitPixelColor
+			}
+		}
+	}
+	renderState.renderAtlasTextureIdentifier = RenderTextureCreateFon(RenderAtlasWidth, RenderAtlasHeight, pixelColors, gl.CLAMP_TO_EDGE)
+}

@@ -1,0 +1,9 @@
+package cxosrender
+
+type ScreenState struct {
+	screenWidth i32
+	screenHeight i32
+	screenGlfwWindowIdentifier i32
+	screenMouseX i32
+	screenMouseY i32
+}

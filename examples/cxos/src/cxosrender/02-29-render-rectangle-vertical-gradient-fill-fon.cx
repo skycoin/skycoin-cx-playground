@@ -1,0 +1,16 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderRectangleVerticalGradientFillFon fills a rectangle with a color that
+// changes from top to bottom.
+func RenderRectangleVerticalGradientFillFon(renderState *RenderState, left f32, top f32, width f32, height f32, topRed f32, topGreen f32, topBlue f32, topAlpha f32, bottomRed f32, bottomGreen f32, bottomBlue f32, bottomAlpha f32) {
+	renderState.renderQuadDrawCount++
+	gl.TexCoord2f(renderState.renderSolidTextureU, renderState.renderSolidTextureV)
+	gl.Color4f(topRed, topGreen, topBlue, topAlpha)
+	gl.Vertex2f(left, top)
+	gl.Vertex2f(left + width, top)
+	gl.Color4f(bottomRed, bottomGreen, bottomBlue, bottomAlpha)
+	gl.Vertex2f(left + width, top + height)
+	gl.Vertex2f(left, top + height)
+}

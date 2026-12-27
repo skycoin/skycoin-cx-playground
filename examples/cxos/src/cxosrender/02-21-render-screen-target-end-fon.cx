@@ -1,0 +1,7 @@
+package cxosrender
+
+import "sys/gl"
+
+func RenderScreenTargetEndFon() {
+	gl.End()
+}

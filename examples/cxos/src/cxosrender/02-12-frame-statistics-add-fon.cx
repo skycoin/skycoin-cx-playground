@@ -1,0 +1,17 @@
+package cxosrender
+
+import "cxostext"
+
+func FrameStatisticsAddFon(frameStatisticsState *FrameStatisticsState, tickTimeSeconds f64, workMilliseconds f32) {
+	frameStatisticsState.frameRateFrameCount++
+	if tickTimeSeconds - frameStatisticsState.frameRateStartSeconds >= 1.0D {
+		frameStatisticsState.frameRatePerSecond = f64.i32(i32.f64(frameStatisticsState.frameRateFrameCount) / (tickTimeSeconds - frameStatisticsState.frameRateStartSeconds) + 0.5D)
+		frameStatisticsState.frameRateFrameCount = 0
+		frameStatisticsState.frameRateStartSeconds = tickTimeSeconds
+		if f64.i32(tickTimeSeconds) % 5 == 0 {
+			cxostext.PageLogLinePrintFon(sprintf("frame rate %d per second, work %d tenths of a millisecond", frameStatisticsState.frameRatePerSecond, f32.i32(workMilliseconds * 10.0)))
+		}
+	}
+	frameStatisticsState.frameWorkMilliseconds[frameStatisticsState.frameWorkNextIndex] = workMilliseconds
+	frameStatisticsState.frameWorkNextIndex = (frameStatisticsState.frameWorkNextIndex + 1) % len(frameStatisticsState.frameWorkMilliseconds)
+}

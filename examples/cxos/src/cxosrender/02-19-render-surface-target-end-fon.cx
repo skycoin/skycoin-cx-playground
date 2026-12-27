@@ -1,0 +1,8 @@
+package cxosrender
+
+import "sys/gl"
+
+func RenderSurfaceTargetEndFon() {
+	gl.End()
+	gl.BindFramebuffer(gl.FRAMEBUFFER, 0)
+}

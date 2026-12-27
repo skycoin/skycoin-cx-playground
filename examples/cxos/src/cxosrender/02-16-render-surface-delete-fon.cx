@@ -1,0 +1,8 @@
+package cxosrender
+
+import "sys/gl"
+
+func RenderSurfaceDeleteFon(surface RenderSurface) {
+	gl.DeleteFramebuffers(1, surface.surfaceFramebufferIdentifier)
+	gl.DeleteTextures(1, surface.surfaceTextureIdentifier)
+}

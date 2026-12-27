@@ -1,0 +1,24 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderTextureTintedDrawFon is RenderTextureDrawFon with the texture multiplied
+// by a color.
+func RenderTextureTintedDrawFon(renderState *RenderState, textureIdentifier i32, left f32, top f32, width f32, height f32, tintRed f32, tintGreen f32, tintBlue f32, tintAlpha f32) {
+	renderState.renderQuadDrawCount++
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, textureIdentifier)
+	gl.Begin(gl.QUADS)
+	gl.Color4f(tintRed, tintGreen, tintBlue, tintAlpha)
+	gl.TexCoord2f(0.0, 1.0)
+	gl.Vertex2f(left, top)
+	gl.TexCoord2f(1.0, 1.0)
+	gl.Vertex2f(left + width, top)
+	gl.TexCoord2f(1.0, 0.0)
+	gl.Vertex2f(left + width, top + height)
+	gl.TexCoord2f(0.0, 0.0)
+	gl.Vertex2f(left, top + height)
+	gl.End()
+	gl.BindTexture(gl.TEXTURE_2D, renderState.renderAtlasTextureIdentifier)
+	gl.Begin(gl.QUADS)
+}

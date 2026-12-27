@@ -1,0 +1,17 @@
+package cxosrender
+
+import "sys/gl"
+
+// RenderScanlineTextureCreateFon makes the 4 by 4 texture of the scan lines,
+// its last row dark.
+func RenderScanlineTextureCreateFon(renderState *RenderState) {
+	var pixelColors []ui32
+	for pixelIndex := 0; pixelIndex < 16; pixelIndex++ {
+		if pixelIndex >= 12 {
+			pixelColors = append(pixelColors, 4278190080U)
+		} else {
+			pixelColors = append(pixelColors, 0U)
+		}
+	}
+	renderState.renderScanlineTextureIdentifier = RenderTextureCreateFon(4, 4, pixelColors, gl.REPEAT)
+}

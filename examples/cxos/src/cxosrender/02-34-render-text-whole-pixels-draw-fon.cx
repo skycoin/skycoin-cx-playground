@@ -1,0 +1,5 @@
+package cxosrender
+
+func RenderTextWholePixelsDrawFon(renderState *RenderState, text str, left i32, top i32, glyphScale i32) {
+	RenderTextDrawFon(renderState, text, i32.f32(left), i32.f32(top), i32.f32(glyphScale))
+}

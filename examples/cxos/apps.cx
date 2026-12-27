@@ -1,6 +1,7 @@
 package main
 
 import "cxostext"
+import "cxosrender"
 import "sys/os"
 import "sys/string"
 
@@ -76,17 +77,17 @@ func appKeyPressFon(cxosState *CxosState, appIndex i32, keyCode i32, modifierKey
 // appWindowSurfaceRedrawFon draws the decoration and content of a window into
 // its surface.
 func appWindowSurfaceRedrawFon(cxosState *CxosState, appIndex i32) {
-	var renderState *RenderState = &cxosState.renderState
+	var renderState *cxosrender.RenderState = &cxosState.renderState
 	var windowState *WindowState = &cxosState.windowState
 	var appWindow Window = windowState.windows[appIndex]
-	renderSurfaceTargetBeginFon(renderState, appWindow.windowSurface)
+	cxosrender.RenderSurfaceTargetBeginFon(renderState, appWindow.windowSurface)
 	if appWindow.windowDeskCode == DeskCodeDeepline {
 		windowDecorationDrawFon(renderState, appWindow)
 	} else {
 		bevelDeskWindowDecorationDrawFon(renderState, windowState, appWindow)
 	}
 	appContentDrawFon(cxosState, appIndex, appWindow)
-	renderSurfaceTargetEndFon()
+	cxosrender.RenderSurfaceTargetEndFon()
 	windowState.windows[appIndex].windowRedrawNeeded = false
 }
 
@@ -170,7 +171,7 @@ func termInputRowTextFof(termState *TermState, appWindow Window) (inputRowText s
 	}
 }
 
-func termContentDrawFon(renderState *RenderState, termState *TermState, appWindow Window) {
+func termContentDrawFon(renderState *cxosrender.RenderState, termState *TermState, appWindow Window) {
 	var rowCount i32 = termRowCountFof(appWindow)
 	var firstLineIndex i32 = len(termState.termOutputLineTexts) - (rowCount - 1)
 	if firstLineIndex < 0 {
@@ -180,23 +181,23 @@ func termContentDrawFon(renderState *RenderState, termState *TermState, appWindo
 	for lineIndex := firstLineIndex; lineIndex < len(termState.termOutputLineTexts); lineIndex++ {
 		var lineStyleCode i32 = termState.termOutputLineStyleCodes[lineIndex]
 		if lineStyleCode == TermLineStyleCodeEcho {
-			renderColorSetFon(0.45, 0.75, 1.0, 1.0)
+			cxosrender.RenderColorSetFon(0.45, 0.75, 1.0, 1.0)
 		} else if lineStyleCode == TermLineStyleCodeError {
-			renderColorSetFon(1.0, 0.4, 0.5, 1.0)
+			cxosrender.RenderColorSetFon(1.0, 0.4, 0.5, 1.0)
 		} else if lineStyleCode == TermLineStyleCodeAccent {
-			renderColorSetFon(0.4, 1.0, 0.8, 1.0)
+			cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
 		} else {
-			renderColorSetFon(0.65, 0.9, 1.0, 1.0)
+			cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
 		}
-		renderTextDrawFon(renderState, termState.termOutputLineTexts[lineIndex], 8.0, lineTop, 2.0)
+		cxosrender.RenderTextDrawFon(renderState, termState.termOutputLineTexts[lineIndex], 8.0, lineTop, 2.0)
 		lineTop = lineTop + 16.0
 	}
-	renderColorSetFon(0.45, 0.75, 1.0, 1.0)
-	renderTextDrawFon(renderState, termInputRowTextFof(termState, appWindow), 8.0, lineTop, 2.0)
+	cxosrender.RenderColorSetFon(0.45, 0.75, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, termInputRowTextFof(termState, appWindow), 8.0, lineTop, 2.0)
 }
 
 // termCursorDrawFon draws the blinking cursor.
-func termCursorDrawFon(renderState *RenderState, termState *TermState, windowState *WindowState, tickTimeSeconds f64, appWindow Window) {
+func termCursorDrawFon(renderState *cxosrender.RenderState, termState *TermState, windowState *WindowState, tickTimeSeconds f64, appWindow Window) {
 	if windowFocusedAppIndexFof(windowState, DeskCodeDeepline) != AppIndexTerm || f64.i32(tickTimeSeconds * 2.0D) % 2 == 1 {
 		return
 	}
@@ -206,11 +207,11 @@ func termCursorDrawFon(renderState *RenderState, termState *TermState, windowSta
 		cursorRowIndex = rowCount - 1
 	}
 	var cursorLeft i32 = appWindow.windowPositionX + 8 + string.ByteLength(termInputRowTextFof(termState, appWindow)) * 12
-	renderColorSetFon(0.4, 0.9, 1.0, 0.85)
-	renderRectangleWholePixelsFillFon(renderState, cursorLeft, appWindow.windowPositionY + 30 + cursorRowIndex * 16, 10, 15)
+	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 0.85)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, cursorLeft, appWindow.windowPositionY + 30 + cursorRowIndex * 16, 10, 15)
 }
 
-func termKeyPressFon(termState *TermState, windowState *WindowState, frameStatisticsState *FrameStatisticsState, tickTimeSeconds f64, keyCode i32, modifierKeyBits i32) {
+func termKeyPressFon(termState *TermState, windowState *WindowState, frameStatisticsState *cxosrender.FrameStatisticsState, tickTimeSeconds f64, keyCode i32, modifierKeyBits i32) {
 	var inputLength i32 = string.ByteLength(termState.termInputText)
 	if keyCode == cxostext.KeyCodeEnter {
 		var commandLineText str = termState.termInputText
@@ -252,7 +253,7 @@ func termOutputClearFon(termState *TermState, windowState *WindowState) {
 }
 
 // termCommandLineRunFon runs a command line.
-func termCommandLineRunFon(termState *TermState, windowState *WindowState, frameStatisticsState *FrameStatisticsState, tickTimeSeconds f64, commandLineText str) {
+func termCommandLineRunFon(termState *TermState, windowState *WindowState, frameStatisticsState *cxosrender.FrameStatisticsState, tickTimeSeconds f64, commandLineText str) {
 	global traceRelayNames, traceRelayAddressTexts
 	if string.ByteLength(commandLineText) == 0 {
 		return
@@ -342,12 +343,12 @@ func termCommandLineRunFon(termState *TermState, windowState *WindowState, frame
 			if windowState.windows[listedAppIndex].windowOpen {
 				windowStateText = "open"
 			}
-			termOutputPrintFon(termState, windowState, sprintf("%d  %s  %s", 100 + listedAppIndex * 7, renderTextCutToColumnsFof(sprintf("%s            ", windowState.windows[listedAppIndex].windowAppName), 12), windowStateText), TermLineStyleCodeText)
+			termOutputPrintFon(termState, windowState, sprintf("%d  %s  %s", 100 + listedAppIndex * 7, cxosrender.RenderTextCutToColumnsFof(sprintf("%s            ", windowState.windows[listedAppIndex].windowAppName), 12), windowStateText), TermLineStyleCodeText)
 		}
 	} else if string.EqualityByByteValue(commandName, "scan") {
 		termOutputPrintFon(termState, windowState, "scanning the relay mesh...", TermLineStyleCodeAccent)
 		for relayIndex := 0; relayIndex < len(traceRelayNames); relayIndex++ {
-			termOutputPrintFon(termState, windowState, sprintf("  %s %s  port 7 open", renderTextCutToColumnsFof(sprintf("%s          ", traceRelayNames[relayIndex]), 9), traceRelayAddressTexts[relayIndex]), TermLineStyleCodeText)
+			termOutputPrintFon(termState, windowState, sprintf("  %s %s  port 7 open", cxosrender.RenderTextCutToColumnsFof(sprintf("%s          ", traceRelayNames[relayIndex]), 9), traceRelayAddressTexts[relayIndex]), TermLineStyleCodeText)
 		}
 	} else if string.EqualityByByteValue(commandName, "exit") {
 		windowCommandAddFon(windowState, WindowCommandCodeClose, AppIndexTerm, 0, 0)
@@ -472,14 +473,14 @@ func vaultPreviewLoadFon(vaultState *VaultState, windowState *WindowState) {
 	windowRedrawRequestFon(windowState, AppIndexVault)
 }
 
-func vaultContentDrawFon(renderState *RenderState, vaultState *VaultState, appWindow Window) {
+func vaultContentDrawFon(renderState *cxosrender.RenderState, vaultState *VaultState, appWindow Window) {
 	var windowWidth f32 = i32.f32(appWindow.windowWidth)
 	var windowHeight f32 = i32.f32(appWindow.windowHeight)
-	renderColorSetFon(0.3, 0.7, 0.95, 1.0)
-	renderTextDrawFon(renderState, sprintf("~/%s", vaultState.vaultFolderPathText), 10.0, 31.0, 2.0)
-	renderColorSetFon(0.1, 0.35, 0.55, 1.0)
-	renderRectangleFillFon(renderState, 8.0, 50.0, windowWidth - 16.0, 1.0)
-	renderRectangleFillFon(renderState, 262.0, 54.0, 1.0, windowHeight - 62.0)
+	cxosrender.RenderColorSetFon(0.3, 0.7, 0.95, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("~/%s", vaultState.vaultFolderPathText), 10.0, 31.0, 2.0)
+	cxosrender.RenderColorSetFon(0.1, 0.35, 0.55, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 8.0, 50.0, windowWidth - 16.0, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 262.0, 54.0, 1.0, windowHeight - 62.0)
 	for rowIndex := 0; rowIndex < VaultShownRowCount; rowIndex++ {
 		var entryIndex i32 = vaultState.vaultFirstShownEntryIndex + rowIndex
 		if entryIndex >= len(vaultState.vaultEntryNames) {
@@ -487,20 +488,20 @@ func vaultContentDrawFon(renderState *RenderState, vaultState *VaultState, appWi
 		}
 		var rowTop f32 = i32.f32(VaultFirstRowTop + rowIndex * 18)
 		if entryIndex == vaultState.vaultSelectedEntryIndex {
-			renderRectangleHorizontalGradientFillFon(renderState, 8.0, rowTop, 248.0, 18.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.12, 0.22, 1.0)
+			cxosrender.RenderRectangleHorizontalGradientFillFon(renderState, 8.0, rowTop, 248.0, 18.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.12, 0.22, 1.0)
 		}
 		var entryName str = vaultState.vaultEntryNames[entryIndex]
 		if cxostext.TextEndsWithFof(entryName, "/") {
-			renderColorSetFon(0.35, 1.0, 0.8, 1.0)
+			cxosrender.RenderColorSetFon(0.35, 1.0, 0.8, 1.0)
 		} else {
-			renderColorSetFon(0.65, 0.9, 1.0, 1.0)
+			cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
 		}
-		renderTextDrawFon(renderState, renderTextCutToColumnsFof(entryName, 20), 14.0, rowTop + 1.0, 2.0)
+		cxosrender.RenderTextDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(entryName, 20), 14.0, rowTop + 1.0, 2.0)
 	}
 	var previewColumnCount i32 = (appWindow.windowWidth - 280) / 12
-	renderColorSetFon(0.55, 0.8, 0.95, 1.0)
+	cxosrender.RenderColorSetFon(0.55, 0.8, 0.95, 1.0)
 	for previewLineIndex := 0; previewLineIndex < len(vaultState.vaultPreviewLineTexts) && previewLineIndex < VaultShownRowCount; previewLineIndex++ {
-		renderTextDrawFon(renderState, renderTextCutToColumnsFof(vaultState.vaultPreviewLineTexts[previewLineIndex], previewColumnCount), 272.0, i32.f32(VaultFirstRowTop + previewLineIndex * 18 + 1), 2.0)
+		cxosrender.RenderTextDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(vaultState.vaultPreviewLineTexts[previewLineIndex], previewColumnCount), 272.0, i32.f32(VaultFirstRowTop + previewLineIndex * 18 + 1), 2.0)
 	}
 }
 
@@ -567,23 +568,23 @@ func pulseSystemUpdateFon(pulseState *PulseState, windowState *WindowState, tick
 	}
 }
 
-func pulseContentDrawFon(renderState *RenderState, frameStatisticsState *FrameStatisticsState, windowState *WindowState, tickTimeSeconds f64, appWindow Window) {
+func pulseContentDrawFon(renderState *cxosrender.RenderState, frameStatisticsState *cxosrender.FrameStatisticsState, windowState *WindowState, tickTimeSeconds f64, appWindow Window) {
 	var windowWidth f32 = i32.f32(appWindow.windowWidth)
-	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	renderTextDrawFon(renderState, sprintf("%d FPS", frameStatisticsState.frameRatePerSecond), 12.0, 34.0, 4.0)
+	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("%d FPS", frameStatisticsState.frameRatePerSecond), 12.0, 34.0, 4.0)
 	var newestWorkMilliseconds f32 = frameStatisticsState.frameWorkMilliseconds[(frameStatisticsState.frameWorkNextIndex + len(frameStatisticsState.frameWorkMilliseconds) - 1) % len(frameStatisticsState.frameWorkMilliseconds)]
-	renderColorSetFon(0.6, 0.9, 1.0, 1.0)
-	renderTextDrawFon(renderState, sprintf("frame work %d.%d ms", f32.i32(newestWorkMilliseconds), f32.i32(newestWorkMilliseconds * 10.0) % 10), 170.0, 36.0, 2.0)
-	renderTextDrawFon(renderState, sprintf("uptime %s", cxostext.ClockUptimeTextFof(tickTimeSeconds)), 170.0, 54.0, 2.0)
+	cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("frame work %d.%d ms", f32.i32(newestWorkMilliseconds), f32.i32(newestWorkMilliseconds * 10.0) % 10), 170.0, 36.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("uptime %s", cxostext.ClockUptimeTextFof(tickTimeSeconds)), 170.0, 54.0, 2.0)
 	// The work of the last 60 frames, 25 ms to the top.
 	var graphLeft f32 = 12.0
 	var graphTop f32 = 80.0
 	var graphHeight f32 = 90.0
-	renderColorSetFon(0.03, 0.12, 0.2, 1.0)
-	renderRectangleFillFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight)
-	renderColorSetFon(0.1, 0.35, 0.55, 1.0)
-	renderRectangleOutlineDrawFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight, 1.0)
-	renderRectangleFillFon(renderState, graphLeft, graphTop + graphHeight - graphHeight * 16.6 / 25.0, windowWidth - 24.0, 1.0)
+	cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight)
+	cxosrender.RenderColorSetFon(0.1, 0.35, 0.55, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, graphLeft, graphTop, windowWidth - 24.0, graphHeight, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, graphLeft, graphTop + graphHeight - graphHeight * 16.6 / 25.0, windowWidth - 24.0, 1.0)
 	var graphBarWidth f32 = (windowWidth - 28.0) / 60.0
 	for frameIndex := 0; frameIndex < 60; frameIndex++ {
 		var workMilliseconds f32 = frameStatisticsState.frameWorkMilliseconds[(frameStatisticsState.frameWorkNextIndex + frameIndex) % 60]
@@ -592,54 +593,54 @@ func pulseContentDrawFon(renderState *RenderState, frameStatisticsState *FrameSt
 			graphBarHeight = graphHeight - 2.0
 		}
 		if workMilliseconds > 16.6 {
-			renderColorSetFon(1.0, 0.45, 0.5, 1.0)
+			cxosrender.RenderColorSetFon(1.0, 0.45, 0.5, 1.0)
 		} else {
-			renderColorSetFon(0.3, 0.85, 1.0, 1.0)
+			cxosrender.RenderColorSetFon(0.3, 0.85, 1.0, 1.0)
 		}
-		renderRectangleFillFon(renderState, graphLeft + 2.0 + i32.f32(frameIndex) * graphBarWidth, graphTop + graphHeight - 1.0 - graphBarHeight, graphBarWidth - 1.0, graphBarHeight)
+		cxosrender.RenderRectangleFillFon(renderState, graphLeft + 2.0 + i32.f32(frameIndex) * graphBarWidth, graphTop + graphHeight - 1.0 - graphBarHeight, graphBarWidth - 1.0, graphBarHeight)
 	}
-	renderColorSetFon(0.3, 0.6, 0.8, 1.0)
-	renderTextDrawFon(renderState, "work per frame, line at 16.6 ms", graphLeft, graphTop + graphHeight + 4.0, 1.0)
-	renderColorSetFon(0.6, 0.9, 1.0, 1.0)
-	renderTextDrawFon(renderState, sprintf("surfaces drawn %d", renderState.renderSurfaceRedrawCount), 12.0, 190.0, 2.0)
-	renderTextDrawFon(renderState, sprintf("quads drawn %d", renderState.renderQuadDrawCount), 12.0, 208.0, 2.0)
-	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	renderTextDrawFon(renderState, "PID  APP        STATE", 12.0, 234.0, 2.0)
+	cxosrender.RenderColorSetFon(0.3, 0.6, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "work per frame, line at 16.6 ms", graphLeft, graphTop + graphHeight + 4.0, 1.0)
+	cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("surfaces drawn %d", renderState.renderSurfaceRedrawCount), 12.0, 190.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, sprintf("quads drawn %d", renderState.renderQuadDrawCount), 12.0, 208.0, 2.0)
+	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "PID  APP        STATE", 12.0, 234.0, 2.0)
 	var appRowTop f32 = 252.0
 	for appIndex := 0; appIndex < AppIndexJotter; appIndex++ {
 		if windowState.windows[appIndex].windowOpen {
-			renderColorSetFon(0.6, 0.9, 1.0, 1.0)
-			renderTextDrawFon(renderState, sprintf("%d  %s  running", 100 + appIndex * 7, renderTextCutToColumnsFof(sprintf("%s          ", windowState.windows[appIndex].windowAppName), 9)), 12.0, appRowTop, 2.0)
+			cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+			cxosrender.RenderTextDrawFon(renderState, sprintf("%d  %s  running", 100 + appIndex * 7, cxosrender.RenderTextCutToColumnsFof(sprintf("%s          ", windowState.windows[appIndex].windowAppName), 9)), 12.0, appRowTop, 2.0)
 			appRowTop = appRowTop + 16.0
 		}
 	}
 }
 
 // pulseTaskBarFrameRateDrawFon shows the frame rate at the right of the task bar.
-func pulseTaskBarFrameRateDrawFon(renderState *RenderState, pulseState *PulseState, frameStatisticsState *FrameStatisticsState, screenState *ScreenState) {
+func pulseTaskBarFrameRateDrawFon(renderState *cxosrender.RenderState, pulseState *PulseState, frameStatisticsState *cxosrender.FrameStatisticsState, screenState *cxosrender.ScreenState) {
 	if frameStatisticsState.frameRatePerSecond != pulseState.pulseTaskBarFrameRatePerSecond {
 		pulseState.pulseTaskBarFrameRatePerSecond = frameStatisticsState.frameRatePerSecond
 		pulseState.pulseTaskBarFrameRateText = sprintf("%d FPS", frameStatisticsState.frameRatePerSecond)
 	}
-	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	renderTextDrawFon(renderState, pulseState.pulseTaskBarFrameRateText, i32.f32(screenState.screenWidth - renderTextWidthFof(pulseState.pulseTaskBarFrameRateText, 2) - 12), i32.f32(screenState.screenHeight - 24), 2.0)
+	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, pulseState.pulseTaskBarFrameRateText, i32.f32(screenState.screenWidth - cxosrender.RenderTextWidthFof(pulseState.pulseTaskBarFrameRateText, 2) - 12), i32.f32(screenState.screenHeight - 24), 2.0)
 }
 
-func aboutContentDrawFon(renderState *RenderState, appWindow Window) {
-	renderTextGlowDrawFon(renderState, "DEEPLINE", 20.0, 40.0, 6.0, 0.3, 0.85, 1.0)
-	renderColorSetFon(0.6, 0.9, 1.0, 1.0)
-	renderTextDrawFon(renderState, "version 1.0, a desktop written in CX", 20.0, 100.0, 2.0)
-	renderTextDrawFon(renderState, "runs in this tab on WebAssembly", 20.0, 120.0, 2.0)
-	renderTextDrawFon(renderState, "drawn with sys/gl on WebGL2", 20.0, 140.0, 2.0)
-	renderTextDrawFon(renderState, "font, icons and map drawn in CX", 20.0, 160.0, 2.0)
-	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	renderTextDrawFon(renderState, "` APPS menu  tab focus  esc close", 20.0, 192.0, 2.0)
-	renderTextDrawFon(renderState, "ctrl+arrows move a window", 20.0, 210.0, 2.0)
-	renderColorSetFon(0.05, 0.3, 0.5, 1.0)
-	renderRectangleFillFon(renderState, 20.0, 240.0, 150.0, 26.0)
-	renderColorSetFon(0.4, 0.9, 1.0, 1.0)
-	renderRectangleOutlineDrawFon(renderState, 20.0, 240.0, 150.0, 26.0, 1.0)
-	renderTextDrawFon(renderState, "OPEN TERM", 41.0, 245.0, 2.0)
+func aboutContentDrawFon(renderState *cxosrender.RenderState, appWindow Window) {
+	cxosrender.RenderTextGlowDrawFon(renderState, "DEEPLINE", 20.0, 40.0, 6.0, 0.3, 0.85, 1.0)
+	cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "version 1.0, a desktop written in CX", 20.0, 100.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, "runs in this tab on WebAssembly", 20.0, 120.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, "drawn with sys/gl on WebGL2", 20.0, 140.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, "font, icons and map drawn in CX", 20.0, 160.0, 2.0)
+	cxosrender.RenderColorSetFon(0.4, 1.0, 0.8, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "` APPS menu  tab focus  esc close", 20.0, 192.0, 2.0)
+	cxosrender.RenderTextDrawFon(renderState, "ctrl+arrows move a window", 20.0, 210.0, 2.0)
+	cxosrender.RenderColorSetFon(0.05, 0.3, 0.5, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, 20.0, 240.0, 150.0, 26.0)
+	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, 20.0, 240.0, 150.0, 26.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, "OPEN TERM", 41.0, 245.0, 2.0)
 }
 
 func aboutMousePressFon(windowState *WindowState, contentX i32, contentY i32) {
