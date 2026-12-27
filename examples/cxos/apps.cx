@@ -325,10 +325,11 @@ func termCommandLineRunFon(cxosState *CxosState, commandLineText str) {
 		termOutputPrintFon(termState, windowState, "cat FILE       print a file", TermLineStyleCodeText)
 		termOutputPrintFon(termState, windowState, "write FILE TXT write a line to a file", TermLineStyleCodeText)
 		termOutputPrintFon(termState, windowState, "mkdir DIR / rm FILE", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "open APP       term vault pulse trace bevel about", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "open APP       term vault pulse trace", TermLineStyleCodeText)
+		termOutputPrintFon(termState, windowState, "               beveldesk about", TermLineStyleCodeText)
 		termOutputPrintFon(termState, windowState, "ps / scan / date / uptime / whoami / uname", TermLineStyleCodeText)
 		termOutputPrintFon(termState, windowState, "echo TEXT / clear / exit / reboot", TermLineStyleCodeText)
-		termOutputPrintFon(termState, windowState, "keys: ` deck, tab, esc, ctrl+arrows", TermLineStyleCodeAccent)
+		termOutputPrintFon(termState, windowState, "keys: ` APPS menu, tab, esc, ctrl+arrows", TermLineStyleCodeAccent)
 	} else if string.EqualityByByteValue(commandName, "clear") {
 		termOutputClearFon(termState, windowState)
 	} else if string.EqualityByByteValue(commandName, "echo") {
@@ -389,13 +390,13 @@ func termCommandLineRunFon(cxosState *CxosState, commandLineText str) {
 			termOutputPrintFon(termState, windowState, sprintf("open: no app %s", argumentText), TermLineStyleCodeError)
 		}
 	} else if string.EqualityByByteValue(commandName, "ps") {
-		termOutputPrintFon(termState, windowState, "PID  APP     STATE", TermLineStyleCodeAccent)
+		termOutputPrintFon(termState, windowState, "PID  APP           STATE", TermLineStyleCodeAccent)
 		for listedAppIndex := 0; listedAppIndex < AppCount; listedAppIndex++ {
 			var windowStateText str = "idle"
 			if windowState.windows[listedAppIndex].windowOpen {
 				windowStateText = "open"
 			}
-			termOutputPrintFon(termState, windowState, sprintf("%d  %s  %s", 100 + listedAppIndex * 7, renderTextCutToColumnsFof(sprintf("%s        ", windowState.windows[listedAppIndex].windowAppName), 7), windowStateText), TermLineStyleCodeText)
+			termOutputPrintFon(termState, windowState, sprintf("%d  %s  %s", 100 + listedAppIndex * 7, renderTextCutToColumnsFof(sprintf("%s            ", windowState.windows[listedAppIndex].windowAppName), 12), windowStateText), TermLineStyleCodeText)
 		}
 	} else if string.EqualityByByteValue(commandName, "scan") {
 		termOutputPrintFon(termState, windowState, "scanning the relay mesh...", TermLineStyleCodeAccent)
@@ -649,12 +650,12 @@ func pulseContentDrawFon(renderState *RenderState, frameStatisticsState *FrameSt
 	renderTextDrawFon(renderState, sprintf("surfaces drawn %d", renderState.renderSurfaceRedrawCount), 12.0, 190.0, 2.0)
 	renderTextDrawFon(renderState, sprintf("quads drawn %d", renderState.renderQuadDrawCount), 12.0, 208.0, 2.0)
 	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	renderTextDrawFon(renderState, "PID  APP      STATE", 12.0, 234.0, 2.0)
+	renderTextDrawFon(renderState, "PID  APP        STATE", 12.0, 234.0, 2.0)
 	var appRowTop f32 = 252.0
 	for appIndex := 0; appIndex < AppIndexJotter; appIndex++ {
 		if windowState.windows[appIndex].windowOpen {
 			renderColorSetFon(0.6, 0.9, 1.0, 1.0)
-			renderTextDrawFon(renderState, sprintf("%d  %s  running", 100 + appIndex * 7, renderTextCutToColumnsFof(sprintf("%s        ", windowState.windows[appIndex].windowAppName), 7)), 12.0, appRowTop, 2.0)
+			renderTextDrawFon(renderState, sprintf("%d  %s  running", 100 + appIndex * 7, renderTextCutToColumnsFof(sprintf("%s          ", windowState.windows[appIndex].windowAppName), 9)), 12.0, appRowTop, 2.0)
 			appRowTop = appRowTop + 16.0
 		}
 	}
@@ -680,7 +681,7 @@ func aboutContentDrawFon(renderState *RenderState, appWindow Window) {
 	renderTextDrawFon(renderState, "drawn with sys/gl on WebGL2", 20.0, 140.0, 2.0)
 	renderTextDrawFon(renderState, "font, icons and map drawn in CX", 20.0, 160.0, 2.0)
 	renderColorSetFon(0.4, 1.0, 0.8, 1.0)
-	renderTextDrawFon(renderState, "` deck  tab focus  esc close", 20.0, 192.0, 2.0)
+	renderTextDrawFon(renderState, "` APPS menu  tab focus  esc close", 20.0, 192.0, 2.0)
 	renderTextDrawFon(renderState, "ctrl+arrows move a window", 20.0, 210.0, 2.0)
 	renderColorSetFon(0.05, 0.3, 0.5, 1.0)
 	renderRectangleFillFon(renderState, 20.0, 240.0, 150.0, 26.0)

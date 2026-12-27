@@ -12,6 +12,9 @@ import "sys/time"
 
 const BevelDeskTaskBarHeight = 30
 const BevelDeskLaunchMenuWidth = 200
+
+// BevelDeskLaunchMenuButtonWidth is the width of the button that opens the menu.
+const BevelDeskLaunchMenuButtonWidth = 128
 const BevelDeskLaunchMenuEntryHeight = 24
 
 type BevelDeskState struct {
@@ -37,7 +40,7 @@ type SketchState struct {
 
 var bevelDeskLaunchMenuEntryTexts []str = []str{"Jotter", "Sketch", "This Machine", "", "Log off"}
 var bevelDeskLaunchMenuEntryAppIndexes []i32 = []i32{AppIndexJotter, AppIndexSketch, AppIndexThisMachine, -1, -2}
-var bevelDeskIconLabelTexts []str = []str{"Machine", "Jotter", "Sketch", "Bin"}
+var bevelDeskIconLabelTexts []str = []str{"This\nMachine", "Jotter", "Sketch", "Bin"}
 var sketchPaletteRed []f32 = []f32{1.0, 0.0, 0.8, 0.1, 0.1, 0.95, 0.9, 0.55}
 var sketchPaletteGreen []f32 = []f32{1.0, 0.0, 0.15, 0.6, 0.3, 0.8, 0.5, 0.35}
 var sketchPaletteBlue []f32 = []f32{1.0, 0.0, 0.2, 0.25, 0.8, 0.2, 0.1, 0.65}
@@ -158,12 +161,16 @@ func bevelDeskBackgroundSurfaceRedrawFon(renderState *RenderState, bevelDeskStat
 	for iconIndex := 0; iconIndex < len(bevelDeskIconLabelTexts); iconIndex++ {
 		var iconTop f32 = 16.0 + i32.f32(iconIndex * 84)
 		bevelDeskIconDrawFon(renderState, iconIndex, 26.0, iconTop)
-		var labelText str = bevelDeskIconLabelTexts[iconIndex]
-		var labelLeft f32 = 46.0 - i32.f32(renderTextWidthFof(labelText, 2)) / 2.0
-		renderColorSetFon(0.05, 0.1, 0.08, 1.0)
-		renderTextDrawFon(renderState, labelText, labelLeft + 1.0, iconTop + 45.0, 2.0)
-		renderColorSetFon(1.0, 1.0, 1.0, 1.0)
-		renderTextDrawFon(renderState, labelText, labelLeft, iconTop + 44.0, 2.0)
+		var labelLineTexts []str = textLinesFof(bevelDeskIconLabelTexts[iconIndex])
+		for lineIndex := 0; lineIndex < len(labelLineTexts); lineIndex++ {
+			var labelText str = labelLineTexts[lineIndex]
+			var labelTop f32 = iconTop + 44.0 + i32.f32(lineIndex * 16)
+			var labelLeft f32 = 46.0 - i32.f32(renderTextWidthFof(labelText, 2)) / 2.0
+			renderColorSetFon(0.05, 0.1, 0.08, 1.0)
+			renderTextDrawFon(renderState, labelText, labelLeft + 1.0, labelTop + 1.0, 2.0)
+			renderColorSetFon(1.0, 1.0, 1.0, 1.0)
+			renderTextDrawFon(renderState, labelText, labelLeft, labelTop, 2.0)
+		}
 	}
 	renderSurfaceTargetEndFon()
 }
@@ -218,14 +225,14 @@ func bevelDeskContentDrawFon(renderState *RenderState, bevelDeskState *BevelDesk
 	// The task bar.
 	var taskBarTop f32 = i32.f32(contentTop + contentHeight - BevelDeskTaskBarHeight)
 	bevelDeskBeveledBoxDrawFon(renderState, 1.0, taskBarTop, windowWidth - 2.0, i32.f32(BevelDeskTaskBarHeight - 1), true)
-	bevelDeskBeveledBoxDrawFon(renderState, 4.0, taskBarTop + 3.0, 100.0, 23.0, !bevelDeskState.bevelDeskLaunchMenuOpen)
+	bevelDeskBeveledBoxDrawFon(renderState, 4.0, taskBarTop + 3.0, i32.f32(BevelDeskLaunchMenuButtonWidth), 23.0, !bevelDeskState.bevelDeskLaunchMenuOpen)
 	renderColorSetFon(0.95, 0.55, 0.15, 1.0)
 	renderRectangleFillFon(renderState, 10.0, taskBarTop + 9.0, 6.0, 6.0)
 	renderColorSetFon(0.2, 0.55, 0.6, 1.0)
 	renderRectangleFillFon(renderState, 16.0, taskBarTop + 13.0, 6.0, 6.0)
 	renderColorSetFon(0.05, 0.05, 0.05, 1.0)
-	renderTextDrawFon(renderState, "Launch", 26.0, taskBarTop + 7.0, 2.0)
-	var tabLeft f32 = 110.0
+	renderTextDrawFon(renderState, "Open App", 26.0, taskBarTop + 7.0, 2.0)
+	var tabLeft f32 = i32.f32(BevelDeskLaunchMenuButtonWidth + 10)
 	var focusedAppIndex i32 = windowFocusedAppIndexFof(windowState, DeskCodeBevelDesk)
 	for tabAppIndex := AppIndexJotter; tabAppIndex < AppCount; tabAppIndex++ {
 		if windowState.windows[tabAppIndex].windowOpen {
@@ -303,12 +310,12 @@ func bevelDeskMousePressFon(cxosState *CxosState, appWindow Window, contentX i32
 		}
 	}
 	if contentY >= contentHeight - BevelDeskTaskBarHeight {
-		if contentX >= 4 && contentX < 104 {
+		if contentX >= 4 && contentX < 4 + BevelDeskLaunchMenuButtonWidth {
 			bevelDeskState.bevelDeskLaunchMenuOpen = true
 			pageLogLinePrintFon("bevel launch menu")
 			return
 		}
-		var tabLeft i32 = 110
+		var tabLeft i32 = BevelDeskLaunchMenuButtonWidth + 10
 		for tabAppIndex := AppIndexJotter; tabAppIndex < AppCount; tabAppIndex++ {
 			if windowState.windows[tabAppIndex].windowOpen {
 				if contentX >= tabLeft && contentX < tabLeft + 128 {

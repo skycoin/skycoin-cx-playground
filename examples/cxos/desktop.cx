@@ -24,7 +24,7 @@ const DeskCodeBevelDesk = 1
 const WindowTitleBarHeight = 24
 const DesktopTopBarHeight = 28
 const DesktopTaskBarHeight = 32
-const DesktopLaunchMenuWidth = 240
+const DesktopLaunchMenuWidth = 264
 const DesktopLaunchMenuEntryHeight = 26
 
 type Window struct {
@@ -67,7 +67,7 @@ type DesktopState struct {
 	desktopClockUnixSeconds i64
 }
 
-var desktopLaunchMenuEntryTexts []str = []str{"TERM      console", "VAULT     files", "PULSE     system", "TRACE     netmap", "BEVELDESK retro demo", "ABOUT     deepline", "REBOOT"}
+var desktopLaunchMenuEntryTexts []str = []str{"TERM      console", "VAULT     files", "PULSE     frame rate", "TRACE     relay map", "BEVELDESK retro demo", "ABOUT     DEEPLINE", "RESTART DEEPLINE"}
 var desktopLaunchMenuEntryAppIndexes []i32 = []i32{AppIndexTerm, AppIndexVault, AppIndexPulse, AppIndexTrace, AppIndexBevelDesk, AppIndexAbout, -1}
 
 func windowCreateFon(windowState *WindowState, appIndex i32, deskCode i32, appName str, titleText str, positionX i32, positionY i32, width i32, height i32) {
@@ -98,13 +98,13 @@ func windowSystemInitFon(windowState *WindowState, screenWidth i32, screenHeight
 	}
 	windowCreateFon(windowState, AppIndexTerm, DeskCodeDeepline, "term", "TERM // console", 150 + layoutOffsetX, 64 + layoutOffsetY, 612, 372)
 	windowCreateFon(windowState, AppIndexVault, DeskCodeDeepline, "vault", "VAULT // files", 230 + layoutOffsetX, 110 + layoutOffsetY, 640, 400)
-	windowCreateFon(windowState, AppIndexPulse, DeskCodeDeepline, "pulse", "PULSE // system", 590 + layoutOffsetX, 52 + layoutOffsetY, 408, 324)
-	windowCreateFon(windowState, AppIndexTrace, DeskCodeDeepline, "trace", "TRACE // netmap", 140 + layoutOffsetX, 96 + layoutOffsetY, 612, 414)
-	windowCreateFon(windowState, AppIndexBevelDesk, DeskCodeDeepline, "bevel", "BEVELDESK // retro demo", 110 + layoutOffsetX, 44 + layoutOffsetY, 720, 520)
-	windowCreateFon(windowState, AppIndexAbout, DeskCodeDeepline, "about", "ABOUT // deepline", 300 + layoutOffsetX, 170 + layoutOffsetY, 456, 300)
+	windowCreateFon(windowState, AppIndexPulse, DeskCodeDeepline, "pulse", "PULSE // frame rate", 590 + layoutOffsetX, 52 + layoutOffsetY, 408, 324)
+	windowCreateFon(windowState, AppIndexTrace, DeskCodeDeepline, "trace", "TRACE // relay map", 140 + layoutOffsetX, 96 + layoutOffsetY, 612, 414)
+	windowCreateFon(windowState, AppIndexBevelDesk, DeskCodeDeepline, "beveldesk", "BEVELDESK // retro demo", 110 + layoutOffsetX, 44 + layoutOffsetY, 720, 520)
+	windowCreateFon(windowState, AppIndexAbout, DeskCodeDeepline, "about", "ABOUT // DEEPLINE", 300 + layoutOffsetX, 170 + layoutOffsetY, 456, 300)
 	windowCreateFon(windowState, AppIndexJotter, DeskCodeBevelDesk, "jotter", "Jotter", 140, 36, 372, 236)
 	windowCreateFon(windowState, AppIndexSketch, DeskCodeBevelDesk, "sketch", "Sketch", 230, 96, 360, 276)
-	windowCreateFon(windowState, AppIndexThisMachine, DeskCodeBevelDesk, "machine", "This Machine", 170, 150, 348, 188)
+	windowCreateFon(windowState, AppIndexThisMachine, DeskCodeBevelDesk, "this machine", "This Machine", 170, 150, 348, 188)
 	for windowIndex := 0; windowIndex < len(windowState.windows); windowIndex++ {
 		windowState.windows[windowIndex].windowSurface = renderSurfaceCreateFon(windowState.windows[windowIndex].windowWidth, windowState.windows[windowIndex].windowHeight)
 	}
@@ -365,7 +365,7 @@ func desktopBackgroundSurfaceRedrawFon(renderState *RenderState, desktopState *D
 	renderIconDrawFon(renderState, RenderIconIndexRelay, 8.0, 6.0, 1.0)
 	renderTextGlowDrawFon(renderState, "DEEPLINE", 30.0, 6.0, 2.0, 0.4, 0.9, 1.0)
 	renderColorSetFon(0.3, 0.6, 0.8, 1.0)
-	renderTextDrawFon(renderState, "node cx-01   link secure   ` opens the deck", 150.0, 10.0, 1.0)
+	renderTextDrawFon(renderState, "` opens the APPS menu", 150.0, 10.0, 1.0)
 	renderSurfaceTargetEndFon()
 	desktopState.desktopBackgroundRedrawNeeded = false
 }
@@ -395,7 +395,7 @@ func desktopIconAtPointAppIndexFof(screenX i32, screenY i32) (appIndex i32) {
 	}
 }
 
-// desktopTaskBarSurfaceRedrawFon draws the DECK button and a tab for each open
+// desktopTaskBarSurfaceRedrawFon draws the APPS button and a tab for each open
 // window.
 func desktopTaskBarSurfaceRedrawFon(renderState *RenderState, desktopState *DesktopState, windowState *WindowState, screenState *ScreenState) {
 	var screenWidth f32 = i32.f32(screenState.screenWidth)
@@ -408,7 +408,7 @@ func desktopTaskBarSurfaceRedrawFon(renderState *RenderState, desktopState *Desk
 	renderRectangleFillFon(renderState, 6.0, 5.0, 84.0, 22.0)
 	renderColorSetFon(0.4, 0.9, 1.0, 1.0)
 	renderRectangleOutlineDrawFon(renderState, 6.0, 5.0, 84.0, 22.0, 1.0)
-	renderTextDrawFon(renderState, "DECK", 24.0, 8.0, 2.0)
+	renderTextDrawFon(renderState, "APPS", 24.0, 8.0, 2.0)
 	var tabLeft f32 = 100.0
 	for tabAppIndex := 0; tabAppIndex < AppIndexJotter; tabAppIndex++ {
 		if windowState.windows[tabAppIndex].windowOpen && windowState.windows[tabAppIndex].windowDeskCode == DeskCodeDeepline {
@@ -430,7 +430,7 @@ func desktopTaskBarSurfaceRedrawFon(renderState *RenderState, desktopState *Desk
 }
 
 // desktopTaskBarAtPointAppIndexFof returns the app of the tab under screenX, -2
-// for the DECK button, which opens the launch menu, and -1 for none.
+// for the APPS button, which opens the launch menu, and -1 for none.
 func desktopTaskBarAtPointAppIndexFof(windowState *WindowState, screenX i32) (appIndex i32) {
 	appIndex = -1
 	if screenX >= 6 && screenX < 90 {
@@ -454,15 +454,15 @@ func desktopLaunchMenuSurfaceRedrawFon(renderState *RenderState, desktopState *D
 	var launchMenuHeight f32 = i32.f32(desktopState.desktopLaunchMenuSurface.surfaceHeight)
 	renderSurfaceTargetBeginFon(renderState, desktopState.desktopLaunchMenuSurface)
 	renderColorSetFon(0.02, 0.07, 0.14, 0.97)
-	renderRectangleFillFon(renderState, 0.0, 0.0, 240.0, launchMenuHeight)
+	renderRectangleFillFon(renderState, 0.0, 0.0, i32.f32(DesktopLaunchMenuWidth), launchMenuHeight)
 	renderColorSetFon(0.3, 0.85, 1.0, 1.0)
-	renderRectangleOutlineDrawFon(renderState, 0.0, 0.0, 240.0, launchMenuHeight, 1.0)
+	renderRectangleOutlineDrawFon(renderState, 0.0, 0.0, i32.f32(DesktopLaunchMenuWidth), launchMenuHeight, 1.0)
 	renderColorSetFon(0.2, 0.55, 0.8, 1.0)
-	renderTextDrawFon(renderState, "DECK // launch", 10.0, 8.0, 1.0)
+	renderTextDrawFon(renderState, "APPS // open", 10.0, 8.0, 1.0)
 	for entryIndex := 0; entryIndex < len(desktopLaunchMenuEntryTexts); entryIndex++ {
 		var entryTop f32 = 24.0 + i32.f32(entryIndex * DesktopLaunchMenuEntryHeight)
 		if entryIndex == desktopState.desktopLaunchMenuHoverEntryIndex {
-			renderRectangleHorizontalGradientFillFon(renderState, 2.0, entryTop, 236.0, 24.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.1, 0.2, 1.0)
+			renderRectangleHorizontalGradientFillFon(renderState, 2.0, entryTop, i32.f32(DesktopLaunchMenuWidth - 4), 24.0, 0.1, 0.45, 0.7, 1.0, 0.02, 0.1, 0.2, 1.0)
 		}
 		renderColorSetFon(0.6, 0.92, 1.0, 1.0)
 		renderTextDrawFon(renderState, desktopLaunchMenuEntryTexts[entryIndex], 12.0, entryTop + 4.0, 2.0)
@@ -495,7 +495,7 @@ func desktopLaunchMenuToggleFon(desktopState *DesktopState) {
 	desktopState.desktopLaunchMenuRedrawNeeded = true
 	desktopState.desktopLaunchMenuHoverEntryIndex = -1
 	if desktopState.desktopLaunchMenuOpen {
-		pageLogLinePrintFon("deck open")
+		pageLogLinePrintFon("apps menu open")
 	}
 }
 
