@@ -1,12 +1,14 @@
 package main
 
 import "cxosskychatlink"
+import "dmsg"
 import "dmsglink"
 import "dmsgregistration"
 import "skychatdirect"
 
 // SkychatServiceState is all state of the chat process, one struct per system.
 type SkychatServiceState struct {
+	sessionState dmsg.DmsgSessionState
 	linkState dmsglink.LinkState
 	registrationState dmsgregistration.RegistrationState
 	skychatDirectState skychatdirect.SkychatDirectState

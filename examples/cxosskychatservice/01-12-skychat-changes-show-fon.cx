@@ -1,7 +1,7 @@
 package main
 
 import "cxosskychatlink"
-import "disc"
+import "hexadecimal"
 import "skychatdirect"
 
 // SkychatChangesShowFon sends the window what changed since the last tick.
@@ -33,7 +33,7 @@ func SkychatChangesShowFon(serviceState *SkychatServiceState) {
 		if statusCode != serviceState.skychatServiceShownStatusCodes[messageIndex] {
 			serviceState.skychatServiceShownStatusCodes[messageIndex] = statusCode
 			var messageFrame cxosskychatlink.SkychatLinkFrame
-			messageFrame.skychatLinkFramePublicKeyText = disc.HexOfBytes(serviceState.skychatDirectState.messageDefs[messageIndex].messagePeerPublicKey)
+			messageFrame.skychatLinkFramePublicKeyText = hexadecimal.DigitsOfBytesFof(serviceState.skychatDirectState.messageDefs[messageIndex].messagePeerPublicKey)
 			if statusCode == skychatdirect.MessageStatusArrived {
 				messageFrame.skychatLinkFrameCode = cxosskychatlink.SkychatLinkFrameCodeMessageArrived
 				messageFrame.skychatLinkFrameText = serviceState.skychatDirectState.messageDefs[messageIndex].messageBodyText

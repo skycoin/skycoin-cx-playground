@@ -340,9 +340,8 @@ import come from [skywire-cx](https://github.com/skycoin/skywire-cx) at the comm
 
 # Server
 
-The server is the root module and still builds against skycoin-cx
-v0.9.0-alpha1, whose package names it uses. The pages are built from the
-`web` module, which pins the skycoin-cx they run.
+The server is the root module. The pages are built from the `web` module. Both
+pin the same skycoin-cx.
 
 - Run `make run`. It builds the site and serves it with the API below:
 

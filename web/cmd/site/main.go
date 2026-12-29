@@ -102,17 +102,18 @@ func build(out, skywireCX string) error {
 // skychatServicePackages maps the packages that the chat program of CX OS
 // imports to their folders in skycoin/skywire-cx.
 var skychatServicePackages = map[string]string{
-	"noise":            "dmsg-cx/noise",
-	"gob":              "dmsg-cx/gob",
-	"yamux":            "dmsg-cx/yamux",
-	"json":             "dmsg-cx/json",
-	"http":             "dmsg-cx/http",
-	"disc":             "dmsg-cx/disc",
-	"dmsg":             "dmsg-cx/dmsg",
-	"dmsglink":         "dmsg-cx/link",
-	"dmsgregistration": "dmsg-cx/registration",
-	"skychatmessage":   "cx-skychat/skychatmessage",
-	"skychatdirect":    "cx-skychat/skychatdirect",
+	"noise":            "dmsg-cx/t0-noise",
+	"gob":              "dmsg-cx/t0-gob",
+	"hexadecimal":      "dmsg-cx/t0-hexadecimal",
+	"yamux":            "dmsg-cx/t0-yamux",
+	"json":             "dmsg-cx/t0-json",
+	"http":             "dmsg-cx/t0-http",
+	"disc":             "dmsg-cx/t1-disc",
+	"dmsg":             "dmsg-cx/t1-dmsg",
+	"dmsglink":         "dmsg-cx/t2-link",
+	"dmsgregistration": "dmsg-cx/t2-registration",
+	"skychatmessage":   "cx-skychat/t1-skychatmessage",
+	"skychatdirect":    "cx-skychat/t2-skychatdirect",
 }
 
 // skychatServiceCopy copies examples/cxosskychatservice to the site, with the

@@ -9,7 +9,7 @@ package main
 
 import "cxosskychatlink"
 import "cxostext"
-import "disc"
+import "hexadecimal"
 import "dmsg"
 import "dmsglink"
 import "dmsgregistration"
@@ -27,7 +27,7 @@ func main() {
 		discoveryPublicKeyText = append(discoveryPublicKeyText, argumentBytes[byteIndex])
 	}
 	var discoveryKeyDecoded bool
-	serviceState.registrationState.registrationDiscoveryPublicKey, discoveryKeyDecoded = disc.PubKeyOfHex(discoveryPublicKeyText)
+	serviceState.registrationState.registrationDiscoveryPublicKey, discoveryKeyDecoded = hexadecimal.BytesOfDigitsFof(discoveryPublicKeyText, hexadecimal.PublicKeySize)
 	var discoveryKeyChecked bool = assert(discoveryKeyDecoded, true, "the first argument is the public key of the discovery")
 	SkychatServerListReadFon(&serviceState.skychatServerList, cxostext.FilePath{filePathText: "dmsg-servers.txt"})
 	var serverListChecked bool = assert(serviceState.skychatServerList.skychatServerCount > 0, true, "dmsg-servers.txt names a server")
@@ -35,7 +35,7 @@ func main() {
 	// Any server will do. The clock spreads the users over them.
 	serviceState.skychatServerList.skychatServerIndex = i64.i32(time.UnixMilli() % i32.i64(serviceState.skychatServerList.skychatServerCount))
 	SkychatServerUseFon(&serviceState)
-	dmsg.StreamListen(skychatdirect.SkychatPort)
+	dmsg.StreamListenFon(&serviceState.sessionState, skychatdirect.SkychatPort)
 	serviceState.skychatServiceListenerHandle = net.TCPListen("127.0.0.1", cxosskychatlink.SkychatLinkPort)
 	for true {
 		var arrivalCount i32 = net.Update(50)
@@ -47,11 +47,11 @@ func main() {
 			SkychatNetworkLinkUpdateFon(&serviceState, tickTimeMilliseconds)
 		}
 		if serviceState.linkState.linkStatusCode == dmsglink.LinkStatusEstablished {
-			dmsgregistration.RegistrationSystemUpdateFon(&serviceState.registrationState, serviceState.linkState.linkEstablishedCount, tickTimeUnixNanoseconds, tickTimeMilliseconds)
-			skychatdirect.SkychatDirectSystemUpdateFon(&serviceState.skychatDirectState, serviceState.linkState.linkEstablishedCount, tickTimeUnixNanoseconds, tickTimeMilliseconds)
+			dmsgregistration.RegistrationSystemUpdateFon(&serviceState.registrationState, &serviceState.sessionState, serviceState.linkState.linkEstablishedCount, tickTimeUnixNanoseconds, tickTimeMilliseconds)
+			skychatdirect.SkychatDirectSystemUpdateFon(&serviceState.skychatDirectState, &serviceState.sessionState, serviceState.linkState.linkEstablishedCount, tickTimeUnixNanoseconds, tickTimeMilliseconds)
 		}
 		SkychatChangesShowFon(&serviceState)
-		dmsglink.LinkSystemSendFon(&serviceState.linkState)
+		dmsglink.LinkSystemSendFon(&serviceState.linkState, &serviceState.sessionState)
 		cxosskychatlink.SkychatLinkSocketFlushFon(&serviceState.skychatServiceSocketState)
 	}
 }

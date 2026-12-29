@@ -1,8 +1,9 @@
 // Command cxcorefile runs the serialized CX program appended to a file that
 // cx build made, the CX IR form, with no parser. It is the cx-core of
-// skycoin-cx t6-cx-core-run for js/wasm, where a core cannot read its own
+// skycoin-cx t7-cx-command-core for js/wasm, where a core cannot read its own
 // file, so the file is the first argument and the rest are os.Args. It links
-// the core opcodes only, so a program that calls a system library is refused.
+// no library that reaches the network, files or processes, so a program that
+// calls one is refused.
 package main
 
 import (
@@ -10,11 +11,17 @@ import (
 	"os"
 	"strings"
 
+	assert "github.com/skycoin/skycoin-cx/t0-cx-core-assert"
 	"github.com/skycoin/skycoin-cx/t0-cx-core-valuetypes"
-	"github.com/skycoin/skycoin-cx/t0-cx-library-terminal"
 	"github.com/skycoin/skycoin-cx/t3-cx-core-ast"
+	"github.com/skycoin/skycoin-cx/t4-cx-library-cxiropcodes"
+	"github.com/skycoin/skycoin-cx/t4-cx-library-hostabiopcodes"
+	"github.com/skycoin/skycoin-cx/t4-cx-library-metaopcodes"
+	"github.com/skycoin/skycoin-cx/t4-cx-library-reflectopcodes"
+	"github.com/skycoin/skycoin-cx/t4-cx-library-serializeopcodes"
 	printer "github.com/skycoin/skycoin-cx/t4-cx-runtime-printer"
-	core "github.com/skycoin/skycoin-cx/t5-cx-runtime-core"
+	core "github.com/skycoin/skycoin-cx/t5-cx-library-core"
+	"github.com/skycoin/skycoin-cx/t6-cx-command-programrun"
 )
 
 func main() {
@@ -25,11 +32,24 @@ func main() {
 	os.Exit(int(coreFileRun(os.Args[1], os.Args[2:])))
 }
 
+// coreFileOpcodeDispatch is the opcode switch of the libraries linked here.
+func coreFileOpcodeDispatch(prgrm *ast.CXProgram, code int, inputs []ast.CXValue, outputs []ast.CXValue) bool {
+	return core.CoreOpcodeDispatch(prgrm, code, inputs, outputs) ||
+		reflectopcodes.ReflectOpcodeDispatch(prgrm, code, inputs, outputs) ||
+		serializeopcodes.SerializeOpcodeDispatch(prgrm, code, inputs, outputs) ||
+		metaopcodes.MetaOpcodeDispatch(prgrm, code, inputs, outputs) ||
+		cxiropcodes.CxirOpcodeDispatch(prgrm, code, inputs, outputs) ||
+		hostabiopcodes.HostAbiOpcodeDispatch(prgrm, code, inputs, outputs)
+}
+
 // coreFileRun loads the program appended to path and runs it with args as
 // os.Args. It returns the exit code.
-func coreFileRun(path string, args []string) int32 {
-	core.ExecutorMemoryLimitsClamp()
-	program, fileError := core.TrailerRead(core.TrailerFilePathText(path))
+func coreFileRun(path string, args []string) (code int32) {
+	defer assert.RunInvariantCatch(func(failure *assert.RunInvariantFailure) {
+		code = programrun.RunInvariantFailurePrint(os.Stderr, failure)
+	})
+	programrun.ExecutorMemoryLimitsClamp()
+	program, fileError := programrun.TrailerRead(programrun.TrailerFilePathText(path))
 	if fileError != nil {
 		fmt.Fprintf(os.Stderr, "cxcorefile: %s: %s\n", fileError.FileErrorPath, fileError.FileErrorTextOf([]byte(path)))
 		return valuetypes.CXCompilationError
@@ -39,7 +59,7 @@ func coreFileRun(path string, args []string) int32 {
 		return valuetypes.CXCompilationError
 	}
 	core.Register(core.ProgramMake())
-	ast.OpcodeDispatch = core.CoreOpcodeDispatch
+	ast.OpcodeDispatch = coreFileOpcodeDispatch
 	prgrm, err := ast.Deserialize(program, nil)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "cxcorefile: %s\n", err)
@@ -56,6 +76,6 @@ func coreFileRun(path string, args []string) int32 {
 	core.LibrariesEnabledResolve(prgrm)
 	printer.CompileErrorsRegister(prgrm)
 	prgrm.ProgramStdinInit(os.Stdin)
-	terminal.ArgsSet(args)
-	return core.ExecutorRun(prgrm, core.ExecutorAuto, args)
+	prgrm.ProgramTerminal.ArgsSet(args)
+	return programrun.ExecutorRun(prgrm, programrun.ExecutorAuto, args)
 }

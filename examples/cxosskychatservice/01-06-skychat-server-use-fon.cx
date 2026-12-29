@@ -1,6 +1,6 @@
 package main
 
-import "disc"
+import "hexadecimal"
 import "sys/string"
 
 // SkychatServerUseFon makes the server at skychatServerIndex the one that the
@@ -9,7 +9,7 @@ func SkychatServerUseFon(serviceState *SkychatServiceState) {
 	var serverIndex i32 = serviceState.skychatServerList.skychatServerIndex
 	var serverPublicKey []ui8
 	var serverKeyDecoded bool
-	serverPublicKey, serverKeyDecoded = disc.PubKeyOfHex(string.BytesOfString(serviceState.skychatServerList.skychatServerPublicKeyTexts[serverIndex]))
+	serverPublicKey, serverKeyDecoded = hexadecimal.BytesOfDigitsFof(string.BytesOfString(serviceState.skychatServerList.skychatServerPublicKeyTexts[serverIndex]), hexadecimal.PublicKeySize)
 	var serverKeyChecked bool = assert(serverKeyDecoded, true, "dmsg-servers.txt has a line without a public key")
 	serviceState.linkState.linkServerPublicKey = serverPublicKey
 	serviceState.linkState.linkServerHost = "127.0.0.1"

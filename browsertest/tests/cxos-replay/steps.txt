@@ -1,13 +1,10 @@
 # DEEPLINE runs the recorded events of home/replay.txt with a fixed time for each
 # tick, and prints the state at the end. It draws nothing, so this test runs
 # without a graphics card. SKYCHAT opens but does not dial in a replay, which this
-# test cannot prove. The two runs have a home folder each. The names of the
-# main files start with a 2, and cx gets them in a folder without src: given a
-# folder with src in it, cx starts some tables with zeros.
+# test cannot prove. The two runs have a home folder each.
 open /
 wait-text #status Ready.
-files ../../../examples/cxos/src /home/cx/cx/src
-files-flat ../../../examples/cxos/2 /home/cx/deepline
+files ../../../examples/cxos /home/cx/deepline
 files home /home/cx/one
 files home /home/cx/two
 spawn one /home/cx/one cx --file-system=os --enable=file,clock,graphics,net /home/cx/deepline ++1024 ++768 ++replay ++replay.txt

@@ -23,7 +23,7 @@ func SkychatArrivalsReceiveFon(serviceState *SkychatServiceState, arrivalCount i
 			cxosskychatlink.SkychatLinkFrameSendFon(&serviceState.skychatServiceSocketState, frame)
 		} else if socketHandle == serviceState.linkState.linkSocketHandle {
 			if triggerCode == net.TriggerData {
-				dmsglink.LinkArrivalReadFon(&serviceState.linkState, arrivalIdentifier)
+				dmsglink.LinkArrivalReadFon(&serviceState.linkState, &serviceState.sessionState, arrivalIdentifier)
 				serviceState.linkState.linkArrivalTimeMilliseconds = tickTimeMilliseconds
 			} else if triggerCode == net.TriggerClosed || triggerCode == net.TriggerError {
 				SkychatNetworkLinkCloseFon(serviceState, tickTimeMilliseconds)

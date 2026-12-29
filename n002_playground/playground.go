@@ -3,6 +3,7 @@ package playground
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/ioutil"
@@ -15,13 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/skycoin/skycoin-cx/t4-execute"
-
-	"github.com/skycoin/skycoin-cx/t4-actions"
-	parsingcompletor "github.com/skycoin/skycoin-cx/t8-cxparsingcompletor"
-	cxparsing "github.com/skycoin/skycoin-cx/t9-cxparsing"
-
-	globals "github.com/skycoin/skycoin-cx/t2-globals"
+	cxast "github.com/skycoin/skycoin-cx/t3-cx-core-ast"
+	"github.com/skycoin/skycoin-cx/t6-cx-command-programrun"
+	"github.com/skycoin/skycoin-cx/t7-cx-command-embedding"
 )
 
 var (
@@ -186,19 +183,16 @@ func RunChild(args []string) (code int, ok bool) {
 		fmt.Println(err)
 		return 1, true
 	}
-	if err := compile(string(src) + "\n"); err != nil {
+	program, err := compile(string(src) + "\n")
+	if err != nil {
 		fmt.Println(err)
 		return 1, true
 	}
 	if args[1] == ChildASTArg {
-		actions.AST.PrintProgram()
+		program.ProgramPrint()
 		return 0, true
 	}
-	if err := execute.RunCompiled(actions.AST, 0, nil); err != nil {
-		fmt.Println(err)
-		return 1, true
-	}
-	return 0, true
+	return int(programrun.ExecutorRun(program, programrun.ExecutorAuto, nil)), true
 }
 
 func runChild(mode, code string) string {
@@ -232,17 +226,16 @@ func GetMemStatus(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "%s", strconv.FormatUint(m.HeapAlloc/1049000, 10)+"Mb Allocated / "+strconv.FormatUint(m.Sys/1049000, 10)+"Mb Reserved")
 }
 
-// compile parses code into a fresh actions.AST the same way cmd/cx does.
-func compile(code string) error {
-	parsingcompletor.InitCXCore()
-	globals.FoundCompileErrors = false
-	actions.LineNo = 0
-
-	if err := cxparsing.ParseSourceStrings([]string{code}, []string{"main.cx"}); err != nil {
-		return err
+// compile makes the program of code, the only source file, with the libraries
+// a program may call when cx gets no --enable.
+func compile(code string) (*cxast.CXProgram, error) {
+	embedding.LibrariesPrepare()
+	program := embedding.ProgramNew()
+	program.ProgramLibrariesEnabled = embedding.LibrariesDefault()
+	program.ProgramStdinInit(strings.NewReader(""))
+	errorLines, err := embedding.ProgramCompile(program, []cxast.CXSourceFilePathText{"main.cx"}, []string{code})
+	if err != nil {
+		return nil, errors.New(strings.Join(append(errorLines, err.Error()), "\n"))
 	}
-	if _, err := actions.AST.GetFunction(actions.AST.CxIrState.CxIrStateNameMain, actions.AST.CxIrState.CxIrStateNameMain); err != nil {
-		return fmt.Errorf("no main function in package main")
-	}
-	return cxparsing.AddInitFunction(actions.AST)
+	return program, nil
 }

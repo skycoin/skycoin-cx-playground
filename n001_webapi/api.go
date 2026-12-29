@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/skycoin/skycoin-cx/t3-ast"
+	"github.com/skycoin/skycoin-cx/t3-cx-core-ast"
 )
 
 // API represents an HTTP API.
@@ -49,12 +49,12 @@ func PackagesOfProgram(pg *ast.CXProgram) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		pkgNames := make([]string, 0, len(pg.Packages))
 		for _, pkgIdx := range pg.Packages {
-			pkg, err := pg.GetPackageFromArray(pkgIdx)
+			pkg, err := pg.PackageFromArrayGet(pkgIdx)
 			if err != nil {
 				panic(err)
 			}
 
-			pkgNames = append(pkgNames, pg.CXProgramNameText(pkg.Name))
+			pkgNames = append(pkgNames, string(pg.CXProgramNameText(pkg.NameGid)))
 		}
 
 		//httputil.WriteJSON(w, req, http.StatusOK, pkgNames)
@@ -66,12 +66,12 @@ func PackagesOfProgram(pg *ast.CXProgram) http.HandlerFunc {
 func ExportedSymbolsOfPackage(pg *ast.CXProgram, pkgName string) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		for _, pkgIdx := range pg.Packages {
-			pkg, err := pg.GetPackageFromArray(pkgIdx)
+			pkg, err := pg.PackageFromArrayGet(pkgIdx)
 			if err != nil {
 				panic(err)
 			}
 
-			if pg.CXProgramNameText(pkg.Name) != pkgName {
+			if string(pg.CXProgramNameText(pkg.NameGid)) != pkgName {
 				continue
 			}
 

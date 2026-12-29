@@ -7,7 +7,7 @@ import (
 
 	"github.com/skycoin/skycoin-cx-playground/n001_webapi"
 	"github.com/skycoin/skycoin-cx-playground/n002_playground"
-	"github.com/skycoin/skycoin-cx/t4-actions"
+	"github.com/skycoin/skycoin-cx/t7-cx-command-embedding"
 )
 
 func main() {
@@ -25,7 +25,7 @@ func main() {
 	http.HandleFunc("/playground/examples/code", playground.GetExampleFileContent)
 
 	http.Handle("/", http.FileServer(http.Dir("./_site")))
-	http.Handle("/program/", webapi.NewAPI("/program", actions.AST))
+	http.Handle("/program/", webapi.NewAPI("/program", embedding.ProgramNew()))
 	http.HandleFunc("/eval", playground.RunProgram)
 	http.HandleFunc("/mem", playground.GetMemStatus)
 	http.HandleFunc("/showast", playground.ShowAst)

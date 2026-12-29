@@ -1,7 +1,7 @@
 # The chat program of CX OS runs in a Worker and reaches a local Go dmsg server
 # through the loopback network of the page. A small CX program takes the place of
 # the SKYCHAT window, so this test runs without a graphics card.
-host start . $test/../cx-net-websocket-dmsg/dmsg-network.sh 28ec2000a31ba3c578b416f138a8a92b37e4ea66
+host start . $test/../cx-net-websocket-dmsg/dmsg-network.sh a40e341e2d0809b2f981c3bb9f9f4010b45b65b2
 open /os.html
 files $results/program /home/cx/dmsg-test
 files $test /home/cx/skychat-test

@@ -2,7 +2,7 @@ package main
 
 import "cxosskychatlink"
 import "cxostext"
-import "disc"
+import "hexadecimal"
 import "sys/cipher"
 
 // SkychatIdentityLoadFon takes the key of the user from the key file, or makes
@@ -25,7 +25,7 @@ func SkychatIdentityLoadFon(serviceState *SkychatServiceState) {
 		publicKey, secretKey = cipher.KeyPairGenerate()
 		// The folder is there when the user removed only the key.
 		var folderResult cxostext.FileResult = cxostext.FileFolderCreateFon(cxostext.FilePath{filePathText: "skychat"})
-		var writeResult cxostext.FileResult = cxostext.FileWriteFon(keyFilePath, sprintf("%s\n", disc.HexOfBytes(secretKey)))
+		var writeResult cxostext.FileResult = cxostext.FileWriteFon(keyFilePath, sprintf("%s\n", hexadecimal.DigitsOfBytesFof(secretKey)))
 		if writeResult.fileErrorCode != cxostext.FileErrorCodeNone {
 			serviceState.skychatServiceKeyFileConnectionCode = cxosskychatlink.SkychatConnectionCodeKeyFileNotWritten
 			return
@@ -35,5 +35,5 @@ func SkychatIdentityLoadFon(serviceState *SkychatServiceState) {
 	}
 	serviceState.linkState.linkLocalSecretKey = secretKey
 	serviceState.registrationState.registrationSecretKey = secretKey
-	serviceState.skychatServiceOwnPublicKeyText = disc.HexOfBytes(publicKey)
+	serviceState.skychatServiceOwnPublicKeyText = hexadecimal.DigitsOfBytesFof(publicKey)
 }

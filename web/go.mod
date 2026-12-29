@@ -6,24 +6,25 @@ tool (
 	github.com/0magnet/netscrape/cmd/browser
 	github.com/skycoin/skycoin-cx
 	github.com/skycoin/skycoin-cx/t4-cx-command-image
-	github.com/skycoin/skycoin-cx/t6-cx-command-core
+	github.com/skycoin/skycoin-cx/t7-cx-command-core
 )
 
 require (
 	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992
-	github.com/0magnet/bottle v0.0.1-0.20261227184508-b18528ba2e5a
+	github.com/0magnet/bottle v0.0.1-0.20261227191616-cd497bcd4e7d
 	github.com/0magnet/desk v0.0.3-0.20261227115428-e4200d723af9
 	github.com/0magnet/desk/panes v0.0.1-0.20261202211005-06b6a62c963f
-	github.com/0magnet/websh v0.0.1-0.20261202210137-407db2a23c45
-	github.com/0magnet/winbox-go v0.0.1-0.20261202205821-e268184cfc65
-	github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261219202034-5c8c4ee8d047
+	github.com/0magnet/websh v0.0.1-0.20261228144129-e4183c19a239
+	github.com/0magnet/winbox-go v0.0.1-0.20261228143456-ed2b73b421cc
+	github.com/skycoin/skycoin-cx v0.9.0-alpha2.0.20261229000151-f2e6de247c03
 	mvdan.cc/sh/v3 v3.15.0
 )
 
 require (
 	github.com/0magnet/netscrape v0.0.1-0.20261202205836-c7163fdaf4cd // indirect
-	github.com/0magnet/xterm-go v0.0.1-0.20261123110635-ef9c274ca8f7 // indirect
-	github.com/benhoyt/goawk v1.32.0 // indirect
+	github.com/0magnet/u-root v0.16.1-0.20261223200536-a9545dcd90f3 // indirect
+	github.com/0magnet/xterm-go v0.0.1-0.20261227102636-f2e36c7e4839 // indirect
+	github.com/benhoyt/goawk v1.34.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/fatih/color v1.19.0 // indirect
@@ -31,7 +32,7 @@ require (
 	github.com/go-gl/glfw/v3.3/glfw v0.0.0-20260823155953-d41da22a9587 // indirect
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
-	github.com/itchyny/gojq v0.12.20 // indirect
+	github.com/itchyny/gojq v0.12.21 // indirect
 	github.com/itchyny/timefmt-go v0.1.9 // indirect
 	github.com/ivanpirog/coloredcobra v1.0.2-0.20261108023330-9f19e1d2ab67 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
@@ -39,18 +40,17 @@ require (
 	github.com/madelynnblue/go-dsp v1.0.0 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/mattn/go-runewidth v0.0.31 // indirect
+	github.com/mattn/go-runewidth v0.0.34 // indirect
 	github.com/skycoin/gltext v0.0.0-20200425002731-afdd8ff94e14 // indirect
 	github.com/skycoin/skycoin v0.28.9-0.20261202205804-946a7d56e0a5 // indirect
-	github.com/skycoin/skycoin-cx/t0-cx-library-driver v0.0.0-20261211143647-de46dae70142 // indirect
+	github.com/skycoin/skycoin-cx/t0-cx-library-driver v0.0.0-20261229000151-f2e6de247c03 // indirect
 	github.com/spf13/cobra v1.10.2 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
-	github.com/u-root/u-root v0.16.1-0.20261202061034-b65ce18830e6 // indirect
-	golang.org/x/crypto v0.60.0 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/image v0.48.0 // indirect
 	golang.org/x/mobile v0.0.0-20261117202452-47699113848a // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	lukechampine.com/blake3 v1.5.3 // indirect
 )

@@ -3,7 +3,7 @@
 # runs in a Worker, so the picture does not stop during a handshake. A wrong
 # key gets a plain answer, a dead dmsg server is passed over, the program starts
 # again when it ends, and a reload keeps the key of the user.
-host start . $test/../cx-net-websocket-dmsg/dmsg-network.sh 28ec2000a31ba3c578b416f138a8a92b37e4ea66
+host start . $test/../cx-net-websocket-dmsg/dmsg-network.sh a40e341e2d0809b2f981c3bb9f9f4010b45b65b2
 open /os.html
 wait-text #log desktop ready
 files $results/program /home/cx/dmsg-test

@@ -1,7 +1,7 @@
 package main
 
 import "cxosskychatlink"
-import "disc"
+import "hexadecimal"
 import "skychatdirect"
 import "sys/string"
 
@@ -13,7 +13,7 @@ func SkychatWindowRequestsRunFon(serviceState *SkychatServiceState, tickTimeUnix
 			var peerPublicKey []ui8
 			var messageNumber i32
 			var messageStored bool
-			peerPublicKey, messageStored = disc.PubKeyOfHex(string.BytesOfString(frame.skychatLinkFramePublicKeyText))
+			peerPublicKey, messageStored = hexadecimal.BytesOfDigitsFof(string.BytesOfString(frame.skychatLinkFramePublicKeyText), hexadecimal.PublicKeySize)
 			if messageStored {
 				messageNumber, messageStored = skychatdirect.MessageSendFon(&serviceState.skychatDirectState, peerPublicKey, frame.skychatLinkFrameText, tickTimeUnixNanoseconds)
 			}

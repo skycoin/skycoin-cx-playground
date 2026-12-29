@@ -14,7 +14,7 @@ func SkychatNetworkLinkUpdateFon(serviceState *SkychatServiceState, tickTimeMill
 	var linkState *dmsglink.LinkState = &serviceState.linkState
 	if linkState.linkStatusCode == dmsglink.LinkStatusClosed {
 		if tickTimeMilliseconds >= linkState.linkDialTimeMilliseconds {
-			dmsg.SessionClientStart(linkState.linkLocalSecretKey, linkState.linkServerPublicKey)
+			dmsg.SessionClientStartFon(&serviceState.sessionState, linkState.linkLocalSecretKey, linkState.linkServerPublicKey)
 			linkState.linkSocketHandle = net.TCPDial(linkState.linkServerHost, linkState.linkServerPort)
 			linkState.linkStatusCode = dmsglink.LinkStatusConnecting
 			linkState.linkArrivalTimeMilliseconds = tickTimeMilliseconds
@@ -22,11 +22,11 @@ func SkychatNetworkLinkUpdateFon(serviceState *SkychatServiceState, tickTimeMill
 		return
 	}
 	var silenceMilliseconds i64 = tickTimeMilliseconds - linkState.linkArrivalTimeMilliseconds
-	if dmsg.SessionFailed() || silenceMilliseconds > dmsglink.LinkSilenceMillisecondsMax || (linkState.linkStatusCode == dmsglink.LinkStatusConnecting && silenceMilliseconds > SkychatConnectMillisecondsMax) {
+	if dmsg.SessionFailedFof(&serviceState.sessionState) || silenceMilliseconds > dmsglink.LinkSilenceMillisecondsMax || (linkState.linkStatusCode == dmsglink.LinkStatusConnecting && silenceMilliseconds > SkychatConnectMillisecondsMax) {
 		SkychatNetworkLinkCloseFon(serviceState, tickTimeMilliseconds)
 		return
 	}
-	if linkState.linkStatusCode == dmsglink.LinkStatusConnecting && dmsg.SessionEstablished() {
+	if linkState.linkStatusCode == dmsglink.LinkStatusConnecting && serviceState.sessionState.sessionEstablished {
 		linkState.linkStatusCode = dmsglink.LinkStatusEstablished
 		linkState.linkEstablishedCount++
 	}
