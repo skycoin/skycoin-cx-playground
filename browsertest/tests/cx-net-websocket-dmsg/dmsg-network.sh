@@ -8,10 +8,11 @@ git init -q source
 git -C source fetch -q --depth 1 https://github.com/skycoin/skywire-cx "$commit"
 git -C source checkout -q FETCH_HEAD
 mkdir program
+# Short names, as Go limits the length of a command line under js/wasm.
 number=100
 for file in $(make -s -C source --eval 'source-list: ; @echo $(SKYCHAT_CX)' source-list) cx-skychat/tests/skychat-exchange.cx; do
 	number=$((number + 1))
-	cp "source/$file" "program/$number-$(basename "$file")"
+	cp "source/$file" "program/$number.cx"
 done
 (cd source/cx-skychat/oracle && GOWORK=off go build -o ../../../oracle .)
 (cd program && ls *.cx >sources.txt)
