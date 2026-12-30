@@ -1,0 +1,43 @@
+package cxoseditor
+
+import "cxostext"
+import "sys/string"
+
+// EditorPasteFon puts the clipboard text at the cursor. Text with new lines
+// becomes several lines, and a text that ends with a new line becomes one
+// more empty line at its end.
+func EditorPasteFon(editorState *EditorState, editorFileDef *EditorFileDef) {
+	var clipboardText str = editorState.editorClipboardText
+	if string.ByteLength(clipboardText) == 0 {
+		editorFileDef.editorNoticeText = "the clipboard is empty"
+		return
+	}
+	EditorSnapshotPushFon(editorFileDef)
+	if editorFileDef.editorSelectActive {
+		EditorSelectionRemoveFon(editorFileDef)
+	}
+	var lineIndex i32 = editorFileDef.editorCursorLineIndex
+	var lineText str = editorFileDef.editorLines[lineIndex].textLineText
+	var beforeText str = string.SubstringByByteRange(lineText, 0, editorFileDef.editorCursorColumn)
+	var afterText str = string.SubstringByByteRange(lineText, editorFileDef.editorCursorColumn, string.ByteLength(lineText))
+	var pasteLines []cxostext.TextLine = cxostext.TextLinesFof(clipboardText)
+	if cxostext.TextEndsWithFof(clipboardText, "\n") {
+		pasteLines = append(pasteLines, cxostext.TextLine{textLineText: ""})
+	}
+	if len(pasteLines) == 1 {
+		EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: sprintf("%s%s%s", beforeText, pasteLines[0].textLineText, afterText)}})
+		editorFileDef.editorCursorColumn = editorFileDef.editorCursorColumn + len(pasteLines[0].textLineText)
+		return
+	}
+	var replacedLines []cxostext.TextLine
+	replacedLines = append(replacedLines, cxostext.TextLine{textLineText: sprintf("%s%s", beforeText, pasteLines[0].textLineText)})
+	for pasteIndex := 1; pasteIndex < len(pasteLines) - 1; pasteIndex++ {
+		replacedLines = append(replacedLines, pasteLines[pasteIndex])
+	}
+	var lastColumn i32 = len(pasteLines[len(pasteLines) - 1].textLineText)
+	var lastLineText str = pasteLines[len(pasteLines) - 1].textLineText
+	replacedLines = append(replacedLines, cxostext.TextLine{textLineText: sprintf("%s%s", lastLineText, afterText)})
+	EditorLineReplaceFon(editorFileDef, lineIndex, 1, replacedLines)
+	editorFileDef.editorCursorLineIndex = lineIndex + len(pasteLines) - 1
+	editorFileDef.editorCursorColumn = lastColumn
+}

@@ -1,0 +1,22 @@
+package cxoseditor
+
+import "sys/string"
+
+// EditorSelectionTextFof is the text of the selection, with new lines between
+// its lines.
+func EditorSelectionTextFof(editorFileDef *EditorFileDef) (selectedText str) {
+	var fromLineIndex i32
+	var fromColumn i32
+	var toLineIndex i32
+	var toColumn i32
+	fromLineIndex, fromColumn, toLineIndex, toColumn = EditorSelectionRangeFof(editorFileDef)
+	if fromLineIndex == toLineIndex {
+		selectedText = string.SubstringByByteRange(editorFileDef.editorLines[fromLineIndex].textLineText, fromColumn, toColumn)
+		return
+	}
+	selectedText = string.SubstringByByteRange(editorFileDef.editorLines[fromLineIndex].textLineText, fromColumn, string.ByteLength(editorFileDef.editorLines[fromLineIndex].textLineText))
+	for lineIndex := fromLineIndex + 1; lineIndex < toLineIndex; lineIndex++ {
+		selectedText = sprintf("%s\n%s", selectedText, editorFileDef.editorLines[lineIndex].textLineText)
+	}
+	selectedText = sprintf("%s\n%s", selectedText, string.SubstringByByteRange(editorFileDef.editorLines[toLineIndex].textLineText, 0, toColumn))
+}

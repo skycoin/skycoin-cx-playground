@@ -1,0 +1,19 @@
+package cxoseditor
+
+import "cxostext"
+
+// EditorFileLanguageTextFof returns a short language name for the status bar.
+func EditorFileLanguageTextFof(pathText str) (langText str) {
+	langText = "Plain Text"
+	if cxostext.TextEndsWithFof(pathText, ".cx") {
+		langText = "CX"
+	} else if cxostext.TextEndsWithFof(pathText, ".cs") {
+		langText = "C#"
+	} else if cxostext.TextEndsWithFof(pathText, ".go") {
+		langText = "Go"
+	} else if cxostext.TextEndsWithFof(pathText, ".rec") {
+		langText = "TAS Rec"
+	} else if cxostext.TextEndsWithFof(pathText, ".md") {
+		langText = "Markdown"
+	}
+}

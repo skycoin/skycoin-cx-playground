@@ -6,6 +6,12 @@ const EditorTextTop = 32
 const EditorRowHeight = 17
 const EditorColumnWidth = 12
 const EditorStatusHeight = 24
+const EditorTabBarHeight = 26
+const EditorSidebarHeaderHeight = 22
+const EditorMinimapWidth = 76
+const EditorMinimapScrollbarWidth = 6
+const EditorTabCap = 8
+const EditorTabWidth = 148
 
 // EditorFileSizeMax is the largest file that the editor opens, in bytes.
 const EditorFileSizeMax = 100000

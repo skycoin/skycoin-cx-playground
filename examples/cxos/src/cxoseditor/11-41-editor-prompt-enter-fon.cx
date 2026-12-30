@@ -1,0 +1,56 @@
+package cxoseditor
+
+import "cxostext"
+import "cxoswindow"
+import "sys/string"
+
+// EditorPromptEnterFon uses the text of the status row prompt: open or save a
+// path, find the text from the cursor, or go to a line number.
+func EditorPromptEnterFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
+	var inputLength i32 = string.ByteLength(editorFileDef.editorPathInputText)
+	if editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeFind {
+		var needleText str = editorFileDef.editorPathInputText
+		editorFileDef.editorPathPurposeCode = EditorPathPurposeCodeNone
+		editorFileDef.editorPathInputText = ""
+		EditorFindRunFon(editorFileDef, needleText)
+		return
+	}
+	if editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeGoto {
+		var lineNumber i32
+		var lineNumberValid bool
+		lineNumber, lineNumberValid = cxostext.DecimalNumberFof(editorFileDef.editorPathInputText)
+		editorFileDef.editorPathPurposeCode = EditorPathPurposeCodeNone
+		editorFileDef.editorPathInputText = ""
+		if lineNumberValid && lineNumber > 0 {
+			if lineNumber > len(editorFileDef.editorLines) {
+				lineNumber = len(editorFileDef.editorLines)
+			}
+			editorFileDef.editorCursorLineIndex = lineNumber - 1
+			editorFileDef.editorNoticeText = sprintf("line %d", lineNumber)
+			return
+		}
+		editorFileDef.editorNoticeText = "go to a line from 1 to its last"
+		return
+	}
+	if inputLength == 0 {
+		return
+	}
+	var filePath cxostext.FilePath = cxostext.FilePathJoinedFof(cxostext.FilePath{}, editorFileDef.editorPathInputText)
+	if editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeOpen {
+		EditorFileLoadFon(editorFileDef, windowState, windowGid, filePath)
+	} else {
+		var previousPath cxostext.FilePath = editorFileDef.editorFilePath
+		var fileThere cxostext.FileResult = cxostext.FileReadFof(filePath)
+		if fileThere.fileErrorCode == cxostext.FileErrorCodeNone {
+			editorFileDef.editorNoticeText = "this file is there already, open it instead"
+		} else {
+			editorFileDef.editorFilePath = filePath
+			EditorFileSaveFon(editorFileDef)
+			if editorFileDef.editorUnsaved {
+				editorFileDef.editorFilePath = previousPath
+			}
+		}
+	}
+	editorFileDef.editorPathPurposeCode = EditorPathPurposeCodeNone
+	editorFileDef.editorPathInputText = ""
+}

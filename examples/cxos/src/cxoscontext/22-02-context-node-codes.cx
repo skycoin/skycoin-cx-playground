@@ -1,0 +1,49 @@
+package cxoscontext
+
+// The kinds of the rows of the relation projection.
+const ContextNodeKindContext = 1
+const ContextNodeKindInboundEdge = 2
+const ContextNodeKindOutboundEdge = 3
+
+// Top-level kcg-code-explorer tabs of CONTEXT.
+const ContextTabContexts = 0
+const ContextTabImports = 1
+const ContextTabViolations = 2
+const ContextTabProjection = 3
+
+// Direction filter for the IMPORTS tab.
+const ContextImportDirBoth = 0
+const ContextImportDirInbound = 1
+const ContextImportDirOutbound = 2
+
+// Sub-filter for the VIOLATIONS tab.
+const ContextViolFilterAll = 0
+const ContextViolFilterOpen = 1
+const ContextViolFilterComments = 2
+const ContextViolFilterTickets = 3
+
+// Kind of object currently shown in the right key/value inspector.
+const ContextInspectKindContext = 0
+const ContextInspectKindImport = 1
+const ContextInspectKindViolation = 2
+const ContextInspectKindComment = 3
+const ContextInspectKindTicket = 4
+
+// The sections of a snapshot context file. A section key line such as
+// "inbound:" switches the section of the lines after it.
+const ContextSnapshotSectionNone = 0
+const ContextSnapshotSectionFiles = 1
+const ContextSnapshotSectionInbound = 2
+const ContextSnapshotSectionOutbound = 3
+
+// The home folder paths of the package. cxostext reads and writes them from
+// the folder that the program runs in.
+const ContextsFolderPathText = "contexts"
+const ContextIndexFileNameText = "index.txt"
+const ContextLogFilePathText = "contexts/violations.txt"
+
+// cxostext holds no constant for the semicolon key or for the letter P, and
+// the viewer must not edit cxostext. GLFW gives 59 to the semicolon key, and
+// shift+semicolon types the colon that opens the prompt. GLFW gives 80 to P.
+const ContextKeyCodeSemicolon = 59
+const ContextKeyCodeLetterP = 80

@@ -1,0 +1,17 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextIndexIndexOfPackageNameFof finds the index entry whose name starts
+// with packageNameText, so an edge that names a package opens the snapshot of
+// that package. It returns -1 when no snapshot holds the package.
+func ContextIndexIndexOfPackageNameFof(viewerState *ContextViewerState, packageNameText str) (indexEntryIndex i32) {
+	indexEntryIndex = -1
+	for indexCandidate := 0; indexCandidate < viewerState.contextCount; indexCandidate++ {
+		var tokens ContextTokenTexts = ContextTokenTextsFof(viewerState.contextNameTexts[indexCandidate])
+		if tokens.tokenCount > 0 && string.EqualityByByteValue(tokens.tokenTexts[0], packageNameText) {
+			indexEntryIndex = indexCandidate
+			return
+		}
+	}
+}

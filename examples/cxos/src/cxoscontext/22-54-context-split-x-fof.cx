@@ -1,0 +1,14 @@
+package cxoscontext
+
+// ContextSplitXFof returns the vertical split X coordinate: narrow left list on
+// PROJECTION (ExplorerPage.go wide-right) and 58/42 master-detail on other tabs.
+func ContextSplitXFof(viewerState *ContextViewerState, windowWidth i32) (splitX i32) {
+	if viewerState.activeTabCode == ContextTabProjection {
+		splitX = 248
+		return
+	}
+	splitX = (windowWidth * 58) / 100
+	if splitX < 360 {
+		splitX = 360
+	}
+}

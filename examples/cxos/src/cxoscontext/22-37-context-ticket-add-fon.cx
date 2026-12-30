@@ -1,0 +1,22 @@
+package cxoscontext
+
+// ContextTicketAddFon opens a ticket for a violation with the next
+// deterministic id T-001, T-002, ... and saves the log.
+func ContextTicketAddFon(viewerState *ContextViewerState, violationIdText str, summaryText str) {
+	var violationIndex i32 = ContextViolationIndexByIdFof(viewerState, violationIdText)
+	if violationIndex < 0 {
+		viewerState.noticeText = sprintf("no violation %s", violationIdText)
+		return
+	}
+	if viewerState.ticketCount >= ContextLogEntryCap {
+		viewerState.noticeText = sprintf("ticket log is full, %d entries", ContextLogEntryCap)
+		return
+	}
+	var ticketIndex i32 = viewerState.ticketCount
+	viewerState.ticketIdTexts[ticketIndex] = ContextWorkflowIdTextFof("T", ticketIndex + 1)
+	viewerState.ticketViolationIds[ticketIndex] = violationIdText
+	viewerState.ticketSummaryTexts[ticketIndex] = summaryText
+	viewerState.ticketCount++
+	ContextLogSaveFon(viewerState)
+	viewerState.noticeText = sprintf("ticket %s opened for %s", viewerState.ticketIdTexts[ticketIndex], violationIdText)
+}

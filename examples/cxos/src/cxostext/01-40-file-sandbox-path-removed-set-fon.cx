@@ -1,0 +1,15 @@
+package cxostext
+
+// FileSandboxPathRemovedSetFon records that the overlay removed a path, so a
+// read or a listing no longer sees the disk there, or drops that record.
+func FileSandboxPathRemovedSetFon(pathText str, pathRemoved bool) {
+	global FileSandbox
+	var fileSandbox *FileSandboxState = &FileSandbox
+	var removedPathIndex i32 = TextNamesIndexOfFof(fileSandbox.fileSandboxRemovedPathTexts, pathText)
+	if pathRemoved && removedPathIndex < 0 {
+		fileSandbox.fileSandboxRemovedPathTexts = append(fileSandbox.fileSandboxRemovedPathTexts, pathText)
+	}
+	if !pathRemoved && removedPathIndex >= 0 {
+		fileSandbox.fileSandboxRemovedPathTexts = TextNamesWithoutIndexFof(fileSandbox.fileSandboxRemovedPathTexts, removedPathIndex)
+	}
+}

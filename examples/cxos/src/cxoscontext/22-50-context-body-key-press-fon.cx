@@ -1,0 +1,26 @@
+package cxoscontext
+
+import "cxostext"
+
+// ContextBodyKeyPressFon scrolls the snapshot lines while the body holds focus.
+func ContextBodyKeyPressFon(viewerState *ContextViewerState, keyCode i32) {
+	if keyCode == cxostext.KeyCodeArrowUp {
+		ContextBodyScrollFon(viewerState, -1)
+	} else if keyCode == cxostext.KeyCodeArrowDown {
+		ContextBodyScrollFon(viewerState, 1)
+	} else if keyCode == cxostext.KeyCodePageUp {
+		ContextBodyScrollFon(viewerState, -ContextShownRowCount)
+	} else if keyCode == cxostext.KeyCodePageDown {
+		ContextBodyScrollFon(viewerState, ContextShownRowCount)
+	} else if keyCode == cxostext.KeyCodeHome {
+		viewerState.contextFirstShownLineIndex = 0
+	} else if keyCode == cxostext.KeyCodeEnd {
+		viewerState.contextFirstShownLineIndex = viewerState.contextBodyLineCount
+		ContextBodyScrollClampFon(viewerState)
+	} else if keyCode == cxostext.KeyCodeTab {
+		viewerState.relationFocused = true
+		viewerState.noticeText = "focus moved to context list"
+	} else if keyCode == cxostext.KeyCodeArrowLeft || keyCode == cxostext.KeyCodeBackspace {
+		ContextViewerBackFon(viewerState)
+	}
+}

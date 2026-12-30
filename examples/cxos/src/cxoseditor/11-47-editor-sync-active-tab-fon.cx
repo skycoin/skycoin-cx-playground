@@ -1,0 +1,20 @@
+package cxoseditor
+
+// EditorSyncActiveTabFon saves the live EditorFileDef fields back into
+// the active tab of the window, so switching tabs never loses unsaved edits or
+// the cursor.
+func EditorSyncActiveTabFon(editorFileDef *EditorFileDef) {
+	var activeIndex i32 = editorFileDef.editorActiveTabIndex
+	if activeIndex < 0 || activeIndex >= len(editorFileDef.editorTabs) {
+		return
+	}
+	editorFileDef.editorTabs[activeIndex] = EditorTabDef{
+		tabFilePath: editorFileDef.editorFilePath,
+		tabLines: editorFileDef.editorLines,
+		tabCursorLineIndex: editorFileDef.editorCursorLineIndex,
+		tabCursorColumn: editorFileDef.editorCursorColumn,
+		tabFirstLineIndex: editorFileDef.editorFirstLineIndex,
+		tabFirstColumn: editorFileDef.editorFirstColumn,
+		tabUnsaved: editorFileDef.editorUnsaved,
+	}
+}

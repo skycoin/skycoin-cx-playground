@@ -1,0 +1,14 @@
+package cxostext
+
+import "sys/string"
+
+// TextNamesIndexOfFof gives the index of a name in a list of names, or -1.
+func TextNamesIndexOfFof(names []str, name str) (nameIndex i32) {
+	nameIndex = -1
+	for candidateIndex := 0; candidateIndex < len(names); candidateIndex++ {
+		if string.EqualityByByteValue(names[candidateIndex], name) {
+			nameIndex = candidateIndex
+			return
+		}
+	}
+}

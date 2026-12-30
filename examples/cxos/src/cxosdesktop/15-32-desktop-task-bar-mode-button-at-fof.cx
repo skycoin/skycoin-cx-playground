@@ -1,0 +1,10 @@
+package cxosdesktop
+
+import "cxosrender"
+
+// DesktopTaskBarModeButtonAtFof is true when screenX is on the [AI]/[WIN]
+// mode toggle at the right end of the task bar.
+func DesktopTaskBarModeButtonAtFof(screenState *cxosrender.ScreenState, screenX i32) (modeButtonPressed bool) {
+	var modeButtonLeft i32 = screenState.screenWidth - DesktopTaskBarModeButtonWidth - DesktopTaskBarModeButtonRight
+	modeButtonPressed = screenX >= modeButtonLeft && screenX < screenState.screenWidth - DesktopTaskBarModeButtonRight
+}

@@ -1,0 +1,11 @@
+package cxoseditor
+
+import "cxoswindow"
+
+// EditorWorkspaceModeFof is true when an EDITOR window shows its workspace
+// chrome (tab bar and minimap): while the folder sidebar is open or more than
+// one tab is open. Collapsing the sidebar on a single buffer returns to the
+// plain text editor layout. TEDIT always stays in plain terminal editor layout.
+func EditorWorkspaceModeFof(windowDef *cxoswindow.WindowDef, editorFileDef *EditorFileDef) (workspaceMode bool) {
+	workspaceMode = windowDef.windowAppIndex == cxoswindow.AppIndexEditor && (editorFileDef.editorSidebarOpen || len(editorFileDef.editorTabs) > 1)
+}

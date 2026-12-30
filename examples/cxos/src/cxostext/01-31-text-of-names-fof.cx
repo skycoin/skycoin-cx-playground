@@ -1,0 +1,14 @@
+package cxostext
+
+import "sys/string"
+
+// TextOfNamesFof gives the names as one text, one name on each line.
+func TextOfNamesFof(names []str) (text str) {
+	for nameIndex := 0; nameIndex < len(names); nameIndex++ {
+		if string.ByteLength(text) > 0 {
+			text = sprintf("%s\n%s", text, names[nameIndex])
+		} else {
+			text = names[nameIndex]
+		}
+	}
+}

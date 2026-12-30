@@ -1,0 +1,25 @@
+package cxostext
+
+import "sys/string"
+
+// FileSandboxFolderLiveFof says whether a folder of a path is live: the home
+// folder, a folder the overlay made, or a folder of the disk that the overlay
+// did not remove.
+func FileSandboxFolderLiveFof(folderPathText str) (folderLive bool) {
+	global FileSandbox
+	var fileSandbox *FileSandboxState = &FileSandbox
+	if string.ByteLength(folderPathText) == 0 {
+		folderLive = true
+		return
+	}
+	if TextNamesIndexOfFof(fileSandbox.fileSandboxRemovedPathTexts, folderPathText) >= 0 {
+		return
+	}
+	if TextNamesIndexOfFof(fileSandbox.fileSandboxCreatedFolderPathTexts, folderPathText) >= 0 {
+		folderLive = true
+		return
+	}
+	var folderPath FilePath
+	folderPath.filePathText = folderPathText
+	folderLive = FileSandboxDiskEntryKindFof(folderPath) == FileSandboxDiskEntryFolder
+}

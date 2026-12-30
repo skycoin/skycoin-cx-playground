@@ -1,0 +1,29 @@
+package cxoscontext
+
+import "cxostext"
+
+// ContextLogSaveFon rewrites contexts/violations.txt from the state, so the
+// sandbox workflow log survives a restart. Every mutation calls this once.
+func ContextLogSaveFon(viewerState *ContextViewerState) {
+	var logText str = "# cxoscontext workflow log\n"
+	logText = sprintf("%s# comment <context-id> <text>\n", logText)
+	logText = sprintf("%s# violation <id> <context-id> <open|closed> <symbol> | <rule>\n", logText)
+	logText = sprintf("%s# ticket <id> <violation-id> <summary>\n", logText)
+	for commentIndex := 0; commentIndex < viewerState.commentCount; commentIndex++ {
+		logText = sprintf("%scomment %s %s\n", logText, viewerState.commentContextIds[commentIndex], viewerState.commentTexts[commentIndex])
+	}
+	for violationIndex := 0; violationIndex < viewerState.violationCount; violationIndex++ {
+		var statusText str = "open"
+		if !viewerState.violationOpenFlags[violationIndex] {
+			statusText = "closed"
+		}
+		logText = sprintf("%sviolation %s %s %s %s | %s\n", logText, viewerState.violationIdTexts[violationIndex], viewerState.violationContextIds[violationIndex], statusText, viewerState.violationSymbolTexts[violationIndex], viewerState.violationRuleTexts[violationIndex])
+	}
+	for ticketIndex := 0; ticketIndex < viewerState.ticketCount; ticketIndex++ {
+		logText = sprintf("%sticket %s %s %s\n", logText, viewerState.ticketIdTexts[ticketIndex], viewerState.ticketViolationIds[ticketIndex], viewerState.ticketSummaryTexts[ticketIndex])
+	}
+	var writeResult cxostext.FileResult = cxostext.FileWriteFon(cxostext.FilePath{filePathText: ContextLogFilePathText}, logText)
+	if writeResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		viewerState.noticeText = writeResult.fileErrorText
+	}
+}

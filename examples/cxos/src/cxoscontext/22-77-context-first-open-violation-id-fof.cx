@@ -1,0 +1,11 @@
+package cxoscontext
+
+// ContextFirstOpenViolationIdFof returns the first open violation id, or "".
+func ContextFirstOpenViolationIdFof(viewerState *ContextViewerState) (violationIdText str) {
+	for violationIndex := 0; violationIndex < viewerState.violationCount; violationIndex++ {
+		if viewerState.violationOpenFlags[violationIndex] {
+			violationIdText = viewerState.violationIdTexts[violationIndex]
+			return
+		}
+	}
+}

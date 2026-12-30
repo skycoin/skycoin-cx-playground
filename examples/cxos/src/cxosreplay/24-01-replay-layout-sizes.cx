@@ -1,0 +1,14 @@
+package cxosreplay
+
+// Layout and fixed-capacity constants for the pure-CX REPLAY viewer app.
+const ReplayLeftPaneWidth = 228
+const ReplayRowHeight = 18
+const ReplayHeaderTop = 31
+const ReplayListTop = 58
+const ReplayBottomBarHeight = 56
+const ReplayEventCap = 256
+const ReplayPlayStepTicks = 12
+// The recorded screen and state hash line of the right pane, and the first
+// timeline row below it. The trace list of the left pane keeps ReplayListTop.
+const ReplayRecordedLineTop = ReplayListTop + ReplayRowHeight
+const ReplayEventRowsTop = ReplayRecordedLineTop + ReplayRowHeight

@@ -1,0 +1,19 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+// DesktopTaskBarCoreAppIndexAtFof returns the core app of the quick button
+// under screenX in the AI mode, or -1.
+func DesktopTaskBarCoreAppIndexAtFof(windowState *cxoswindow.WindowState, screenX i32) (coreAppIndex i32) {
+	coreAppIndex = -1
+	if !windowState.windowAiMode {
+		return
+	}
+	for tableIndex := 0; tableIndex < DesktopTaskBarCoreAppCount; tableIndex++ {
+		var buttonLeft i32 = DesktopTaskBarFirstTabLeft + tableIndex * DesktopTaskBarCoreAppButtonSpacing
+		if screenX >= buttonLeft && screenX < buttonLeft + DesktopTaskBarCoreAppButtonWidth {
+			coreAppIndex = tableIndex
+			return
+		}
+	}
+}

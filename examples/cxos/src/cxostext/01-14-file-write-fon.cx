@@ -5,6 +5,11 @@ import "sys/string"
 
 // FileWriteFon writes a new file, or replaces the text of an old one.
 func FileWriteFon(filePath FilePath, fileText str) (fileResult FileResult) {
+	// The file sandbox overlay takes the text in memory during a VERIFY 2x pass.
+	if FileSandboxActiveFof() {
+		fileResult = FileSandboxWriteFon(filePath, fileText)
+		return
+	}
 	var fileWritten bool
 	var fileHandleIdentifier i32 = os.Create(filePath.filePathText)
 	if fileHandleIdentifier >= 0 {

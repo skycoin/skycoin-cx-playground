@@ -1,0 +1,18 @@
+package cxosreplay
+
+import "cxosrender"
+
+// ReplayButtonDrawFon draws one DEEPLINE transport button.
+func ReplayButtonDrawFon(renderState *cxosrender.RenderState, left i32, top i32, width i32, height i32, label str, active bool) {
+	if active {
+		cxosrender.RenderColorSetFon(0.10, 0.38, 0.56, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.04, 0.16, 0.28, 1.0)
+	}
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, left, top, width, height)
+	cxosrender.RenderColorSetFon(0.25, 0.72, 0.95, 0.9)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(left), i32.f32(top), i32.f32(width), i32.f32(height), 1.0)
+	cxosrender.RenderColorSetFon(0.80, 0.95, 1.0, 1.0)
+	var textW i32 = cxosrender.RenderTextWidthFof(label, 1)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, label, left + (width - textW) / 2, top + 6, 1)
+}

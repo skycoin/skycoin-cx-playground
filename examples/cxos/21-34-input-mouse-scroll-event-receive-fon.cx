@@ -1,0 +1,20 @@
+package main
+
+// InputMouseScrollEventReceiveFon records mouse wheel / trackpad scroll notches
+// as deterministic integer scroll events.
+func InputMouseScrollEventReceiveFon(glfwWindowIdentifier i32, xOffset f64, yOffset f64) {
+	global CxosStateGlobal
+	var deltaX i32 = f64.i32(xOffset)
+	var deltaY i32 = f64.i32(yOffset)
+	if deltaY == 0 {
+		if yOffset > 0.0D {
+			deltaY = 1
+		} else if yOffset < 0.0D {
+			deltaY = -1
+		}
+	}
+	if deltaX == 0 && deltaY == 0 {
+		return
+	}
+	InputEventAddFon(&CxosStateGlobal.inputState, InputEvent{inputEventCode: InputEventCodeMouseScroll, inputEventX: deltaX, inputEventY: deltaY})
+}

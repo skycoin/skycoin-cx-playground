@@ -16,8 +16,37 @@ type EditorFileDef struct {
 	editorFirstLineIndex i32
 	editorFirstColumn i32
 	editorUnsaved bool
+	// editorEditRevision counts the edits since the file was loaded or the
+	// buffer was cleared. editorSavedRevision is the revision the file on disk
+	// holds, or -1 after a new edit branched off past the saved state.
+	editorEditRevision i32
+	editorSavedRevision i32
 	editorPathPurposeCode i32
 	editorPathInputText str
 	// A short answer to the last thing the user did, or an error.
 	editorNoticeText str
+	// The other end of the selection while it is active.
+	editorSelectActive bool
+	editorSelectAnchorLineIndex i32
+	editorSelectAnchorColumn i32
+	// The undo stack holds the state before each edit, the newest at
+	// editorUndoCount - 1. The redo stack holds each state an undo replaced,
+	// the newest at editorRedoCount - 1. A state is one changed line, or a
+	// copy of the whole buffer for an edit that changed several lines.
+	editorUndoDefs [32]EditorUndoDef
+	editorUndoCount i32
+	editorRedoDefs [32]EditorUndoDef
+	editorRedoCount i32
+	// The open file tabs of a EDITOR window and the index of the tab it shows.
+	// The slice grows when a tab opens, so it stays empty for the other editors.
+	editorTabs []EditorTabDef
+	editorActiveTabIndex i32
+	// The folder list on the left while it is open, and whether it has the
+	// keyboard.
+	editorSidebarOpen bool
+	editorSidebarFocus bool
+	editorSidebarFolderPath cxostext.FilePath
+	editorSidebarEntryNames []str
+	editorSidebarSelectedIndex i32
+	editorSidebarFirstIndex i32
 }

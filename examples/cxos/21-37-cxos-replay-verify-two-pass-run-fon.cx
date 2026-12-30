@@ -1,0 +1,94 @@
+package main
+
+import "cxostext"
+import "cxoswindow"
+import "cxosreplay"
+import "sys/string"
+
+// CxosReplayVerifyTwoPassRunFon fulfills an in-app REPLAY VERIFY 2x request by
+// feeding the opened recording into two independent headless CX OS engine runs,
+// each inside the copy-on-write file sandbox of cxostext, at the screen size
+// that the trace records. It passes when the two full state snapshots are equal
+// and, when the trace records a state hash, the hash of the snapshots is that
+// hash.
+func CxosReplayVerifyTwoPassRunFon(cxosState *CxosState) {
+	global CxosReplaySimRunning
+	if CxosReplaySimRunning || !cxosState.replayState.replayVerifyRequested {
+		return
+	}
+	cxosState.replayState.replayVerifyRequested = false
+	var replayState *cxosreplay.ReplayViewerState = &cxosState.replayState
+	var replayGid cxoswindow.WindowGid = cxosState.windowState.windowAppGids[cxoswindow.AppIndexReplay]
+	cxoswindow.WindowRedrawRequestFon(&cxosState.windowState, replayGid)
+	if string.ByteLength(replayState.replayOpenedName) == 0 {
+		replayState.replayVerifyText = "VERIFY FAIL: no trace loaded"
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	var tracePath cxostext.FilePath = cxostext.FilePath{filePathText: sprintf("replays/%s", replayState.replayOpenedName)}
+	var readResult cxostext.FileResult = cxostext.FileReadFof(tracePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		replayState.replayVerifyText = "VERIFY FAIL: cannot read trace"
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	// A trace records its screen as screen=WxH. A trace without the field
+	// replays at 1024x768, the screen of the first traces.
+	var replayScreenWidth i32 = replayState.replayRecordedWidth
+	var replayScreenHeight i32 = replayState.replayRecordedHeight
+	if replayScreenWidth <= 0 || replayScreenHeight <= 0 {
+		replayScreenWidth = 1024
+		replayScreenHeight = 768
+	}
+	// Each pass runs inside the copy-on-write file sandbox, so a trace that
+	// writes, removes or makes files changes the overlay in memory only. The
+	// files of the user stay as they are, and both passes start from the same
+	// disk state. The pass returns on every path, so the sandbox always ends.
+	CxosReplaySimRunning = true
+	var ok1 bool
+	var state1 str
+	var err1 str
+	cxostext.FileSandboxBeginFon()
+	ok1, state1, err1 = CxosReplayHeadlessOnceFon(readResult.fileText, replayScreenWidth, replayScreenHeight)
+	cxostext.FileSandboxEndFon()
+	var ok2 bool
+	var state2 str
+	var err2 str
+	if ok1 {
+		cxostext.FileSandboxBeginFon()
+		ok2, state2, err2 = CxosReplayHeadlessOnceFon(readResult.fileText, replayScreenWidth, replayScreenHeight)
+		cxostext.FileSandboxEndFon()
+	}
+	CxosReplaySimRunning = false
+	if !ok1 {
+		replayState.replayVerifyText = sprintf("2x REPLAY FAIL (pass 1): %s", err1)
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	if !ok2 {
+		replayState.replayVerifyText = sprintf("2x REPLAY FAIL (pass 2): %s", err2)
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	var stateHash1 str = cxosreplay.ReplayStateHashTextFof(state1)
+	var stateHash2 str = cxosreplay.ReplayStateHashTextFof(state2)
+	if !string.EqualityByByteValue(state1, state2) || !string.EqualityByByteValue(stateHash1, stateHash2) {
+		replayState.replayVerifyText = sprintf("2x REPLAY FAIL: state mismatch %s != %s", stateHash1, stateHash2)
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	// The trace records the hash of the state that its session reached, as
+	// state_hash=<16 hex>. A trace without the field has no hash to check.
+	var recordedStateHash str = replayState.replayExpectedStateHash
+	if string.ByteLength(recordedStateHash) > 0 && !string.EqualityByByteValue(stateHash1, recordedStateHash) {
+		replayState.replayVerifyText = sprintf("2x REPLAY FAIL: hash %s != recorded %s", stateHash1, recordedStateHash)
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	if string.ByteLength(recordedStateHash) > 0 {
+		replayState.replayVerifyText = sprintf("2x REPLAY PASS state=%s == recorded hash, %dx%d (%dB, %d ev, %dt)", stateHash1, replayScreenWidth, replayScreenHeight, string.ByteLength(state1), replayState.replayEventCount, replayState.replayTotalTicks)
+	} else {
+		replayState.replayVerifyText = sprintf("2x REPLAY PASS state=%s at %dx%d (%dB, %d ev, %dt)", stateHash1, replayScreenWidth, replayScreenHeight, string.ByteLength(state1), replayState.replayEventCount, replayState.replayTotalTicks)
+	}
+	replayState.replayNoticeText = replayState.replayVerifyText
+}

@@ -1,0 +1,15 @@
+package cxoseditor
+
+// EditorLineNumberTextFof is a line number right aligned in 4 characters, so
+// the gutter and the text of a window keep their columns.
+func EditorLineNumberTextFof(lineNumber i32) (numberText str) {
+	if lineNumber < 10 {
+		numberText = sprintf("   %d", lineNumber)
+	} else if lineNumber < 100 {
+		numberText = sprintf("  %d", lineNumber)
+	} else if lineNumber < 1000 {
+		numberText = sprintf(" %d", lineNumber)
+	} else {
+		numberText = sprintf("%d", lineNumber)
+	}
+}

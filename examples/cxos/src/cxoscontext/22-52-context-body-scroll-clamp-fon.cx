@@ -1,0 +1,15 @@
+package cxoscontext
+
+// ContextBodyScrollClampFon keeps the body scroll inside the snapshot lines.
+func ContextBodyScrollClampFon(viewerState *ContextViewerState) {
+	var highestFirstIndex i32 = viewerState.contextBodyLineCount - ContextShownRowCount
+	if highestFirstIndex < 0 {
+		highestFirstIndex = 0
+	}
+	if viewerState.contextFirstShownLineIndex < 0 {
+		viewerState.contextFirstShownLineIndex = 0
+	}
+	if viewerState.contextFirstShownLineIndex > highestFirstIndex {
+		viewerState.contextFirstShownLineIndex = highestFirstIndex
+	}
+}

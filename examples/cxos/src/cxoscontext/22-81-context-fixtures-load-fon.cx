@@ -1,0 +1,28 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextFixturesLoadFon loads the disk fixtures of the viewer on its first
+// call: contexts/index.txt with the inbound and outbound edges of every indexed
+// snapshot, contexts/violations.txt, the relation rows, and the first context.
+// Every later call does nothing, also after a read that failed, so a missing
+// file is read once and its error stays in the notice.
+// ContextViewerSystemInitFon reads no file, so the load waits for the first
+// open of the CONTEXT window: ContextSystemUpdateFon runs it when the window is
+// open, and ContextViewerContentTextFof runs it when a client asks for the text
+// of the window before the window drew.
+func ContextFixturesLoadFon(viewerState *ContextViewerState) {
+	if viewerState.contextLoaded {
+		return
+	}
+	viewerState.contextLoaded = true
+	ContextIndexLoadFon(viewerState)
+	ContextLogLoadFon(viewerState)
+	ContextRelationRowsBuildFon(viewerState)
+	if viewerState.contextCount > 0 {
+		ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[0])
+	}
+	if string.ByteLength(viewerState.noticeText) == 0 {
+		viewerState.noticeText = "tabs 1-4: CONTEXTS | IMPORTS | VIOLATIONS | PROJECTION"
+	}
+}

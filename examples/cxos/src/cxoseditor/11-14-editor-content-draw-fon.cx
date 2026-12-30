@@ -8,34 +8,191 @@ import "sys/string"
 func EditorContentDrawFon(renderState *cxosrender.RenderState, editorState *EditorState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
 	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
-	var rowCount i32 = EditorRowCountFof(windowDef)
-	var columnCount i32 = EditorColumnCountFof(windowDef)
-	cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
+	var workspaceWindow bool = EditorWorkspaceModeFof(windowDef, editorFileDef)
+	var rowCount i32 = EditorRowCountFof(windowDef, editorFileDef)
+	var columnCount i32 = EditorColumnCountFof(windowDef, editorFileDef)
+	var textTop i32 = EditorTextTopFof(windowDef, editorFileDef)
+	var sidebarWidth i32
+	var textLeft i32 = EditorTextLeft + EditorGutterColumns * EditorColumnWidth
+	if editorFileDef.editorSidebarOpen {
+		sidebarWidth = EditorSidebarColumns * EditorColumnWidth
+		textLeft = textLeft + sidebarWidth
+		var sideTop i32 = cxoswindow.WindowTitleBarHeight
+		var sideHeight i32 = windowDef.windowHeight - EditorStatusHeight - sideTop - 4
+		cxosrender.RenderColorSetFon(0.025, 0.065, 0.12, 0.96)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, sideTop, sidebarWidth, sideHeight)
+		// FOLDERS header at the top of the sidebar.
+		cxosrender.RenderColorSetFon(0.45, 0.72, 0.90, 0.95)
+		var folderHeader str = "FOLDERS  ~/"
+		if string.ByteLength(editorFileDef.editorSidebarFolderPath.filePathText) > 0 {
+			folderHeader = sprintf("FOLDERS  ~/%s", editorFileDef.editorSidebarFolderPath.filePathText)
+		}
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(folderHeader, EditorSidebarColumns + 8), 8, sideTop + 7, 1)
+		cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.75)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, sideTop + EditorSidebarHeaderHeight - 1, sidebarWidth - 12, 1)
+		var listTop i32 = sideTop + EditorSidebarHeaderHeight + 4
+		var sideMaxRows i32 = EditorSidebarVisibleRowsFof(windowDef)
+		var entryCount i32 = len(editorFileDef.editorSidebarEntryNames)
+		var maxSideFirst i32 = entryCount - sideMaxRows
+		if maxSideFirst < 0 {
+			maxSideFirst = 0
+		}
+		if editorFileDef.editorSidebarFirstIndex > maxSideFirst {
+			editorFileDef.editorSidebarFirstIndex = maxSideFirst
+		}
+		if editorFileDef.editorSidebarFirstIndex < 0 {
+			editorFileDef.editorSidebarFirstIndex = 0
+		}
+		for visibleRow := 0; visibleRow < sideMaxRows; visibleRow++ {
+			var entryIndex i32 = editorFileDef.editorSidebarFirstIndex + visibleRow
+			if entryIndex >= entryCount {
+				break
+			}
+			var rawName str = editorFileDef.editorSidebarEntryNames[entryIndex]
+			var entryText str = cxosrender.RenderTextCutToColumnsFof(rawName, EditorSidebarColumns - 3)
+			var rowY i32 = listTop + visibleRow * EditorRowHeight
+			var joinedPath cxostext.FilePath = cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, rawName)
+			var entryFileOpened bool = !cxostext.TextEndsWithFof(rawName, "/") && string.EqualityByByteValue(joinedPath.filePathText, editorFileDef.editorFilePath.filePathText)
+			if entryIndex == editorFileDef.editorSidebarSelectedIndex {
+				cxosrender.RenderColorSetFon(0.12, 0.32, 0.52, 0.95)
+				cxosrender.RenderRectangleWholePixelsFillFon(renderState, 4, rowY - 2, sidebarWidth - 12, EditorRowHeight)
+				cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+				cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(sprintf("> %s", entryText)), 6, rowY + 1, 2)
+			} else if entryFileOpened {
+				cxosrender.RenderColorSetFon(0.06, 0.18, 0.30, 0.85)
+				cxosrender.RenderRectangleWholePixelsFillFon(renderState, 4, rowY - 2, sidebarWidth - 12, EditorRowHeight)
+				cxosrender.RenderColorSetFon(0.35, 0.95, 1.0, 1.0)
+				cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(sprintf("* %s", entryText)), 6, rowY + 1, 2)
+			} else if cxostext.TextEndsWithFof(rawName, "/") {
+				cxosrender.RenderColorSetFon(0.42, 0.82, 0.96, 1.0)
+				cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(sprintf("+ %s", entryText)), 6, rowY + 1, 2)
+			} else {
+				cxosrender.RenderColorSetFon(0.58, 0.78, 0.90, 1.0)
+				cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(sprintf("  %s", entryText)), 6, rowY + 1, 2)
+			}
+		}
+		if entryCount > sideMaxRows {
+			var sideTrackHeight i32 = sideHeight - EditorSidebarHeaderHeight - 8
+			var sideThumbH i32 = (sideMaxRows * sideTrackHeight) / entryCount
+			if sideThumbH < 18 {
+				sideThumbH = 18
+			}
+			var sideThumbY i32 = listTop + (editorFileDef.editorSidebarFirstIndex * (sideTrackHeight - sideThumbH)) / maxSideFirst
+			cxosrender.RenderColorSetFon(0.04, 0.12, 0.20, 0.9)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, sidebarWidth - 6, listTop, 4, sideTrackHeight)
+			cxosrender.RenderColorSetFon(0.28, 0.78, 0.98, 0.85)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, sidebarWidth - 6, sideThumbY, 4, sideThumbH)
+		}
+		cxosrender.RenderColorSetFon(0.14, 0.38, 0.58, 0.85)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, sidebarWidth, sideTop, 1, sideHeight)
+	}
+	if workspaceWindow {
+		EditorTabBarDrawFon(renderState, editorFileDef, windowDef, sidebarWidth)
+	}
+	var fromLineIndex i32
+	var fromColumn i32
+	var toLineIndex i32
+	var toColumn i32
+	if editorFileDef.editorSelectActive {
+		fromLineIndex, fromColumn, toLineIndex, toColumn = EditorSelectionRangeFof(editorFileDef)
+	}
+	var codeAreaWidth i32 = windowDef.windowWidth - sidebarWidth - 2
+	if workspaceWindow {
+		codeAreaWidth = codeAreaWidth - EditorMinimapWidth
+	}
 	for rowIndex := 0; rowIndex < rowCount && editorFileDef.editorFirstLineIndex + rowIndex < len(editorFileDef.editorLines); rowIndex++ {
-		var lineText str = editorFileDef.editorLines[editorFileDef.editorFirstLineIndex + rowIndex].textLineText
+		var lineIndex i32 = editorFileDef.editorFirstLineIndex + rowIndex
+		var rowTop i32 = textTop + rowIndex * EditorRowHeight
+		// Subtle active-line highlight band across gutter and code viewport.
+		if lineIndex == editorFileDef.editorCursorLineIndex {
+			cxosrender.RenderColorSetFon(0.08, 0.22, 0.36, 0.55)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, sidebarWidth + 1, rowTop - 1, codeAreaWidth, EditorRowHeight)
+			cxosrender.RenderColorSetFon(0.85, 0.96, 1.0, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.36, 0.54, 0.70, 0.9)
+		}
+		// The gutter keeps 4 digits for the line number and a separator, shifted right of the sidebar when open.
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(sprintf("%s|", EditorLineNumberTextFof(lineIndex + 1))), EditorTextLeft + sidebarWidth, rowTop, 2)
+		var lineText str = editorFileDef.editorLines[lineIndex].textLineText
 		var lineLength i32 = string.ByteLength(lineText)
 		if lineLength > editorFileDef.editorFirstColumn {
 			var lastColumn i32 = editorFileDef.editorFirstColumn + columnCount
 			if lastColumn > lineLength {
 				lastColumn = lineLength
 			}
-			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(string.SubstringByByteRange(lineText, editorFileDef.editorFirstColumn, lastColumn)), EditorTextLeft, EditorTextTop + rowIndex * EditorRowHeight, 2)
+			var shownText str = string.SubstringByByteRange(lineText, editorFileDef.editorFirstColumn, lastColumn)
+			if editorFileDef.editorSelectActive && lineIndex >= fromLineIndex && lineIndex <= toLineIndex {
+				// A soft band over the selected columns of the row.
+				var selectionStartColumn i32 = editorFileDef.editorFirstColumn
+				if lineIndex == fromLineIndex && fromColumn > selectionStartColumn {
+					selectionStartColumn = fromColumn
+				}
+				var selectionEndColumn i32 = lastColumn
+				if lineIndex == toLineIndex && toColumn < selectionEndColumn {
+					selectionEndColumn = toColumn
+				}
+				if selectionEndColumn > selectionStartColumn {
+					cxosrender.RenderColorSetFon(0.2, 0.45, 0.7, 0.55)
+					cxosrender.RenderRectangleWholePixelsFillFon(renderState, textLeft + (selectionStartColumn - editorFileDef.editorFirstColumn) * EditorColumnWidth - 1, rowTop - 1, (selectionEndColumn - selectionStartColumn) * EditorColumnWidth, EditorRowHeight)
+				}
+			}
+			EditorLineSyntaxDrawFon(renderState, shownText, textLeft, rowTop)
 		}
 	}
+	if workspaceWindow {
+		EditorMinimapDrawFon(renderState, editorFileDef, windowDef, rowCount)
+	}
 	var statusTop i32 = windowDef.windowHeight - EditorStatusHeight
-	cxosrender.RenderColorSetFon(0.1, 0.35, 0.55, 1.0)
-	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 8, statusTop - 3, windowDef.windowWidth - 16, 1)
-	var statusText str = sprintf("%d:%d  %s", editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, editorFileDef.editorNoticeText)
+	cxosrender.RenderColorSetFon(0.025, 0.075, 0.14, 0.98)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, statusTop - 3, windowDef.windowWidth, EditorStatusHeight + 3)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, statusTop - 3, windowDef.windowWidth, 1)
+	var statusTail str = editorFileDef.editorNoticeText
+	if string.ByteLength(statusTail) == 0 {
+		if windowDef.windowAppIndex == cxoswindow.AppIndexTedit {
+			statusTail = "^S Save  ^O Open  ^F Find  ^G Goto  ^Z Undo  ^K Cut  ^/ Comment"
+		} else {
+			statusTail = sprintf("lines %d", len(editorFileDef.editorLines))
+		}
+	}
+	var statusText str = sprintf("%d:%d  %s", editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, statusTail)
+	if workspaceWindow {
+		statusText = sprintf("Line %d, Column %d   %s", editorFileDef.editorCursorLineIndex + 1, editorFileDef.editorCursorColumn + 1, statusTail)
+	}
 	cxosrender.RenderColorSetFon(1.0, 0.8, 0.4, 1.0)
 	if editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeOpen {
 		statusText = sprintf("open ~/%s_", editorFileDef.editorPathInputText)
 	} else if editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeSave {
 		statusText = sprintf("save as ~/%s_", editorFileDef.editorPathInputText)
+	} else if editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeFind {
+		statusText = sprintf("find %s_", editorFileDef.editorPathInputText)
+		if string.ByteLength(editorFileDef.editorPathInputText) == 0 {
+			statusText = sprintf("%s   type text, enter finds, ctrl+U cancels", statusText)
+		}
+	} else if editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeGoto {
+		statusText = sprintf("goto line %s_", editorFileDef.editorPathInputText)
+		if string.ByteLength(editorFileDef.editorPathInputText) == 0 {
+			statusText = sprintf("%s   type a number, enter goes, ctrl+U cancels", statusText)
+		}
 	} else {
-		cxosrender.RenderColorSetFon(0.4, 0.6, 0.75, 1.0)
+		cxosrender.RenderColorSetFon(0.55, 0.78, 0.92, 1.0)
 	}
-	if editorFileDef.editorPathPurposeCode != EditorPathPurposeCodeNone && string.ByteLength(editorFileDef.editorPathInputText) == 0 {
-		statusText = sprintf("%s   type a path, ctrl+U cancels", statusText)
+	if editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeOpen || editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeSave {
+		if string.ByteLength(editorFileDef.editorPathInputText) == 0 {
+			statusText = sprintf("%s   type a path, ctrl+U cancels", statusText)
+		}
 	}
-	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(statusText, columnCount), EditorTextLeft, statusTop + 2, 2)
+	var statusMaxCols i32 = windowDef.windowWidth / EditorColumnWidth - 4
+	if workspaceWindow && editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeNone {
+		statusMaxCols = (windowDef.windowWidth - 220) / EditorColumnWidth
+		if statusMaxCols < 12 {
+			statusMaxCols = 12
+		}
+		var rightMeta str = sprintf("Spaces: 2   %s", EditorFileLanguageTextFof(editorFileDef.editorFilePath.filePathText))
+		var rightMetaLeft i32 = windowDef.windowWidth - cxosrender.RenderTextWidthFof(rightMeta, 1) - 12
+		cxosrender.RenderColorSetFon(0.45, 0.72, 0.88, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, rightMeta, rightMetaLeft, statusTop + 6, 1)
+		cxosrender.RenderColorSetFon(0.62, 0.84, 0.96, 1.0)
+	}
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(statusText, statusMaxCols), EditorTextLeft, statusTop + 2, 2)
 }

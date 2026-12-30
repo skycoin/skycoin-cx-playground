@@ -1,0 +1,20 @@
+package main
+
+import "cxostext"
+import "cxoswindow"
+import "cxosdesktop"
+
+// CxosPaneKeyRunFon maps F1..F7 directly in the exact taskbar order:
+// F1 TERM, F2 EDITOR, F3 TEDIT, F4 VAULT, F5 CONTEXT, F6 REPLAY, F7 AGENT.
+func CxosPaneKeyRunFon(cxosState *CxosState, keyCode i32) {
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
+	var paneIndex i32 = keyCode - cxostext.KeyCodeF1
+	if paneIndex < 0 || paneIndex >= cxosdesktop.DesktopTaskBarCoreAppCount {
+		return
+	}
+	var appIndex i32 = cxosdesktop.DesktopTaskBarCoreAppIndexFof(paneIndex)
+	if appIndex < 0 {
+		return
+	}
+	cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, windowState.windowAppGids[appIndex], 0, 0)
+}

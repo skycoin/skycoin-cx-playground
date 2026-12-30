@@ -1,0 +1,11 @@
+package cxostext
+
+// TextNamesWithoutIndexFof gives the names without the one at the index.
+func TextNamesWithoutIndexFof(names []str, removedIndex i32) (namesWithoutIndex []str) {
+	namesWithoutIndex = []str{}
+	for nameIndex := 0; nameIndex < len(names); nameIndex++ {
+		if nameIndex != removedIndex {
+			namesWithoutIndex = append(namesWithoutIndex, names[nameIndex])
+		}
+	}
+}

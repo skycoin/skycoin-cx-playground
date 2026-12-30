@@ -3,7 +3,7 @@ package cxoswindow
 type WindowState struct {
 	windowMgn WindowMgn
 	// The first window of each app, by its app index.
-	windowAppGids [11]WindowGid
+	windowAppGids [15]WindowGid
 	// windowStackGids holds every window, open or not, the bottom one first.
 	windowStackGids [32]WindowGid
 	windowStackCount i32
@@ -16,4 +16,6 @@ type WindowState struct {
 	// The commands that WindowSystemUpdateFon runs next, the first one first.
 	windowCommands [64]WindowCommand
 	windowCommandCount i32
+	// The AI fullscreen mode of the desktop (single source of truth).
+	windowAiMode bool
 }

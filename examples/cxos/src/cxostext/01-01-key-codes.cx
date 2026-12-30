@@ -4,12 +4,22 @@ package cxostext
 const (
 	KeyCodeSpace = 32
 	KeyCodeLetterA = 65
+	KeyCodeLetterB = 66
 	KeyCodeLetterC = 67
+	KeyCodeLetterF = 70
+	KeyCodeLetterG = 71
+	KeyCodeLetterK = 75
 	KeyCodeLetterL = 76
+	KeyCodeLetterN = 78
 	KeyCodeLetterO = 79
 	KeyCodeLetterS = 83
 	KeyCodeLetterU = 85
+	KeyCodeLetterV = 86
+	KeyCodeLetterW = 87
+	KeyCodeLetterX = 88
+	KeyCodeLetterY = 89
 	KeyCodeLetterZ = 90
+	KeyCodeSlash = 47
 	KeyCodeGraveAccent = 96
 	KeyCodeEscape = 256
 	KeyCodeEnter = 257
@@ -24,10 +34,18 @@ const (
 	KeyCodePageDown = 267
 	KeyCodeHome = 268
 	KeyCodeEnd = 269
+	KeyCodeF1 = 290
+	KeyCodeF2 = 291
+	KeyCodeF3 = 292
+	KeyCodeF4 = 293
+	KeyCodeF5 = 294
+	KeyCodeF6 = 295
+	KeyCodeF7 = 296
 )
 
 // The bits of the modifier keys of glfw that DEEPLINE reads.
 const (
 	ModifierKeyBitShift = 1
 	ModifierKeyBitControl = 2
+	ModifierKeyBitSuper = 8
 )

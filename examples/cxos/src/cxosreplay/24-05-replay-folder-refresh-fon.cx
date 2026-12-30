@@ -1,0 +1,29 @@
+package cxosreplay
+
+import "cxostext"
+import "sys/string"
+
+// ReplayFolderRefreshFon loads the sorted list of .rec files from ~/replays.
+func ReplayFolderRefreshFon(replayState *ReplayViewerState) {
+	var folderResult cxostext.FileResult = cxostext.FileFolderListFof(cxostext.FilePath{filePathText: "replays"})
+	if folderResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		replayState.replayEntryNames = []str{}
+		replayState.replayNoticeText = "replays/ folder empty or missing"
+		return
+	}
+	var lines []cxostext.TextLine = cxostext.TextLinesFof(folderResult.fileText)
+	var names []str
+	for i := 0; i < len(lines); i++ {
+		var name str = lines[i].textLineText
+		if string.ByteLength(name) > 0 && cxostext.TextEndsWithFof(name, ".rec") {
+			names = append(names, name)
+		}
+	}
+	replayState.replayEntryNames = names
+	if replayState.replaySelectedIndex >= len(names) {
+		replayState.replaySelectedIndex = len(names) - 1
+	}
+	if replayState.replaySelectedIndex < 0 {
+		replayState.replaySelectedIndex = 0
+	}
+}

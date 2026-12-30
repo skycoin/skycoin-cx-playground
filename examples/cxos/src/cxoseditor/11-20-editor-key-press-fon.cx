@@ -3,22 +3,35 @@ package cxoseditor
 import "cxostext"
 import "cxoswindow"
 
+// EditorKeyPressFon gives a key to the sidebar, a status row prompt, a
+// control shortcut, the cursor or the text.
 func EditorKeyPressFon(editorState *EditorState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, keyCode i32, modifierKeyBits i32) {
 	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var controlPressed bool = modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl
 	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+	if editorFileDef.editorSidebarFocus {
+		if !EditorSidebarKeyPressFon(editorState, editorFileDef, windowState, windowGid, keyCode, modifierKeyBits) && controlPressed {
+			EditorControlKeyPressFon(editorState, editorFileDef, windowState, windowGid, keyCode, modifierKeyBits)
+		}
+		EditorCursorShowFon(editorFileDef, windowDef)
+		EditorTitleUpdateFon(editorFileDef, windowState, windowGid)
+		return
+	}
 	if editorFileDef.editorPathPurposeCode != EditorPathPurposeCodeNone {
 		EditorPathKeyPressFon(editorFileDef, windowState, windowGid, keyCode, modifierKeyBits)
-	} else if modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl {
-		editorFileDef.editorPathInputText = ""
-		if keyCode == cxostext.KeyCodeLetterS {
-			EditorFileSaveFon(editorFileDef)
-		} else if keyCode == cxostext.KeyCodeLetterO && editorFileDef.editorUnsaved {
-			editorFileDef.editorNoticeText = "not saved, ctrl+S saves"
-		} else if keyCode == cxostext.KeyCodeLetterO {
-			editorFileDef.editorPathPurposeCode = EditorPathPurposeCodeOpen
-		}
-	} else if !EditorCursorKeyPressFon(editorFileDef, EditorRowCountFof(windowDef), keyCode) {
+		EditorCursorShowFon(editorFileDef, windowDef)
+		EditorTitleUpdateFon(editorFileDef, windowState, windowGid)
+		return
+	}
+	if controlPressed {
+		EditorControlKeyPressFon(editorState, editorFileDef, windowState, windowGid, keyCode, modifierKeyBits)
+		EditorCursorShowFon(editorFileDef, windowDef)
+		EditorTitleUpdateFon(editorFileDef, windowState, windowGid)
+		return
+	}
+	// Ctrl+Home and Ctrl+End move over the whole file.
+	if !EditorCursorKeyPressFon(editorFileDef, EditorRowCountFof(windowDef, editorFileDef), keyCode, modifierKeyBits) {
 		EditorTextKeyPressFon(editorFileDef, keyCode, modifierKeyBits)
 	}
 	EditorCursorShowFon(editorFileDef, windowDef)

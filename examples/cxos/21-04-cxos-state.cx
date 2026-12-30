@@ -14,6 +14,8 @@ import "cxosdesktop"
 import "cxosbootscreen"
 import "cxoscontrol"
 import "cxosagent"
+import "cxoscontext"
+import "cxosreplay"
 
 // CxosState is all state of the program, one struct per system.
 type CxosState struct {
@@ -40,4 +42,6 @@ type CxosState struct {
 	skychatState cxosskychat.SkychatState
 	controlState cxoscontrol.ControlState
 	agentState cxosagent.AgentState
+	contextState cxoscontext.ContextViewerState
+	replayState cxosreplay.ReplayViewerState
 }

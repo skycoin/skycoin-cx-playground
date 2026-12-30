@@ -1,0 +1,14 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextValueAfterPrefixFof gives the text after a prefix such as
+// "context-id: ", and states whether the line starts with the prefix.
+func ContextValueAfterPrefixFof(lineText str, prefixText str) (valueText str, prefixFound bool) {
+	var prefixIndex i32 = string.ByteIndexOfFirstSubstring(lineText, prefixText)
+	if prefixIndex != 0 {
+		return
+	}
+	prefixFound = true
+	valueText = string.SubstringByByteRange(lineText, string.ByteLength(prefixText), string.ByteLength(lineText))
+}

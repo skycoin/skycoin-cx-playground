@@ -1,0 +1,26 @@
+package cxoscontext
+
+import "cxosrender"
+
+// ContextButtonDrawFon draws one clickable DEEPLINE toolbar button at scale 2.
+func ContextButtonDrawFon(renderState *cxosrender.RenderState, x i32, y i32, w i32, h i32, label str, active bool) {
+	if active {
+		cxosrender.RenderColorSetFon(0.10, 0.38, 0.56, 0.96)
+	} else {
+		cxosrender.RenderColorSetFon(0.04, 0.14, 0.24, 0.92)
+	}
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, h)
+	if active {
+		cxosrender.RenderColorSetFon(0.45, 0.95, 1.0, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.18, 0.48, 0.72, 0.9)
+	}
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(x), i32.f32(y), i32.f32(w), i32.f32(h), 1.0)
+	if active {
+		cxosrender.RenderColorSetFon(1.0, 0.95, 0.72, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.65, 0.92, 1.0, 1.0)
+	}
+	var labelX i32 = x + (w - cxosrender.RenderTextWidthFof(label, 2)) / 2
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, label, labelX, y + 3, 2)
+}

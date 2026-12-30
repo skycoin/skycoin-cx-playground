@@ -1,0 +1,9 @@
+package cxoscontext
+
+// ContextFocusTextFof names the part that holds the keyboard focus.
+func ContextFocusTextFof(viewerState *ContextViewerState) (focusText str) {
+	focusText = "body"
+	if viewerState.relationFocused {
+		focusText = "list"
+	}
+}

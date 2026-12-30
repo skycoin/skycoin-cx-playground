@@ -1,0 +1,68 @@
+package cxoscontext
+
+import "cxostext"
+
+// ContextRelationKeyPressFon handles keyboard navigation on the active tab.
+func ContextRelationKeyPressFon(viewerState *ContextViewerState, keyCode i32) {
+	if keyCode == cxostext.KeyCodeArrowLeft || keyCode == cxostext.KeyCodeBackspace {
+		ContextViewerBackFon(viewerState)
+		return
+	}
+	if keyCode == cxostext.KeyCodeTab {
+		if viewerState.activeTabCode == ContextTabProjection {
+			viewerState.relationFocused = !viewerState.relationFocused
+		} else {
+			viewerState.activeTabCode = (viewerState.activeTabCode + 1) % 4
+			if viewerState.activeTabCode == ContextTabImports {
+				ContextImportRowsBuildFon(viewerState)
+			}
+		}
+		return
+	}
+	if viewerState.activeTabCode == ContextTabImports {
+		if keyCode == cxostext.KeyCodeArrowUp && viewerState.importSelectedIndex > 0 {
+			viewerState.importSelectedIndex--
+			viewerState.inspectedKindCode = ContextInspectKindImport
+			viewerState.inspectedIndex = viewerState.importSelectedIndex
+		} else if keyCode == cxostext.KeyCodeArrowDown && viewerState.importSelectedIndex + 1 < viewerState.importRowCount {
+			viewerState.importSelectedIndex++
+			viewerState.inspectedKindCode = ContextInspectKindImport
+			viewerState.inspectedIndex = viewerState.importSelectedIndex
+		} else if keyCode == cxostext.KeyCodeEnter {
+			ContextImportRowActivateFon(viewerState, viewerState.importSelectedIndex)
+		}
+		if viewerState.importFirstShownIndex > viewerState.importSelectedIndex {
+			viewerState.importFirstShownIndex = viewerState.importSelectedIndex
+		}
+		return
+	}
+	if viewerState.activeTabCode == ContextTabViolations {
+		var totalRows i32 = ContextViolTableCountFof(viewerState)
+		if keyCode == cxostext.KeyCodeArrowUp && viewerState.violSelectedIndex > 0 {
+			viewerState.violSelectedIndex--
+			ContextViolInspectSelectFon(viewerState, viewerState.violSelectedIndex)
+		} else if keyCode == cxostext.KeyCodeArrowDown && viewerState.violSelectedIndex + 1 < totalRows {
+			viewerState.violSelectedIndex++
+			ContextViolInspectSelectFon(viewerState, viewerState.violSelectedIndex)
+		}
+		return
+	}
+	// CONTEXTS tab or left list of PROJECTION tab
+	if keyCode == cxostext.KeyCodeArrowUp && viewerState.contextSelectedIndex > 0 {
+		viewerState.contextSelectedIndex--
+		viewerState.inspectedKindCode = ContextInspectKindContext
+		viewerState.inspectedIndex = viewerState.contextSelectedIndex
+		if viewerState.activeTabCode == ContextTabProjection {
+			ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[viewerState.contextSelectedIndex])
+		}
+	} else if keyCode == cxostext.KeyCodeArrowDown && viewerState.contextSelectedIndex + 1 < viewerState.contextCount {
+		viewerState.contextSelectedIndex++
+		viewerState.inspectedKindCode = ContextInspectKindContext
+		viewerState.inspectedIndex = viewerState.contextSelectedIndex
+		if viewerState.activeTabCode == ContextTabProjection {
+			ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[viewerState.contextSelectedIndex])
+		}
+	} else if keyCode == cxostext.KeyCodeEnter {
+		ContextRelationRowEnterFon(viewerState)
+	}
+}

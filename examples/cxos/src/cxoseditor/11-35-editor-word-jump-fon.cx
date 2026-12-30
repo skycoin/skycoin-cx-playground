@@ -1,0 +1,85 @@
+package cxoseditor
+
+import "sys/string"
+
+// EditorWordJumpFon moves the cursor one word forward or backward, over line
+// ends. A word is a run of letters, digits or underscores.
+func EditorWordJumpFon(editorFileDef *EditorFileDef, forward bool) {
+	var lineIndex i32 = editorFileDef.editorCursorLineIndex
+	var column i32 = editorFileDef.editorCursorColumn
+	var lineLength i32 = string.ByteLength(editorFileDef.editorLines[lineIndex].textLineText)
+	var lineBytes []ui8 = string.BytesOfString(editorFileDef.editorLines[lineIndex].textLineText)
+	if forward {
+		var skipping bool = true
+		for skipping {
+			skipping = false
+			if column >= lineLength {
+				if lineIndex + 1 >= len(editorFileDef.editorLines) {
+					return
+				}
+				lineIndex++
+				column = 0
+				lineBytes = string.BytesOfString(editorFileDef.editorLines[lineIndex].textLineText)
+				lineLength = len(lineBytes)
+				skipping = true
+				continue
+			}
+			if !EditorWordByteFof(ui8.i32(lineBytes[column])) {
+				column++
+				skipping = true
+			}
+		}
+		var wordRunning bool = true
+		for wordRunning {
+			wordRunning = false
+			if column >= lineLength {
+				if lineIndex + 1 >= len(editorFileDef.editorLines) {
+					break
+				}
+				lineIndex++
+				column = 0
+				lineBytes = string.BytesOfString(editorFileDef.editorLines[lineIndex].textLineText)
+				lineLength = len(lineBytes)
+				wordRunning = true
+				continue
+			}
+			if EditorWordByteFof(ui8.i32(lineBytes[column])) {
+				column++
+				wordRunning = true
+			}
+		}
+	} else {
+		var skipping bool = true
+		for skipping {
+			skipping = false
+			if column <= 0 {
+				if lineIndex <= 0 {
+					return
+				}
+				lineIndex--
+				lineBytes = string.BytesOfString(editorFileDef.editorLines[lineIndex].textLineText)
+				lineLength = len(lineBytes)
+				column = lineLength
+				skipping = true
+				continue
+			}
+			if !EditorWordByteFof(ui8.i32(lineBytes[column - 1])) {
+				column--
+				skipping = true
+			}
+		}
+		var wordRunning bool = true
+		for wordRunning {
+			wordRunning = false
+			if column <= 0 {
+				break
+			}
+			if EditorWordByteFof(ui8.i32(lineBytes[column - 1])) {
+				column--
+				wordRunning = true
+			}
+		}
+	}
+	editorFileDef.editorCursorLineIndex = lineIndex
+	editorFileDef.editorCursorColumn = column
+}

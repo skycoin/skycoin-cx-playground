@@ -1,0 +1,195 @@
+package cxoscontext
+
+import "cxoswindow"
+import "sys/string"
+
+// ContextViewerMousePressFon handles clicks on Row 1 tabs, Row 2 filter/dir
+// chips, Row 3 master table / inspector buttons / projection list, and Row 4
+// bottom workflow toolbar + command prompt. A click can reach the window before
+// its first draw, so the function runs the lazy-load trigger first.
+func ContextViewerMousePressFon(viewerState *ContextViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, contentX i32, contentY i32) {
+	ContextSystemUpdateFon(viewerState, windowState)
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var windowY i32 = contentY + cxoswindow.WindowTitleBarHeight
+	var botTop i32 = windowDef.windowHeight - ContextBottomBarHeight
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+	// Row 1: Top Tabs (y = 26..51)
+	if windowY >= 26 && windowY <= 51 {
+		viewerState.promptActive = false
+		if contentX >= 8 && contentX < 136 {
+			viewerState.activeTabCode = ContextTabContexts
+			viewerState.relationFocused = true
+			viewerState.inspectedKindCode = ContextInspectKindContext
+			viewerState.inspectedIndex = viewerState.contextSelectedIndex
+		} else if contentX >= 142 && contentX < 258 {
+			viewerState.activeTabCode = ContextTabImports
+			viewerState.relationFocused = true
+			ContextImportRowsBuildFon(viewerState)
+		} else if contentX >= 264 && contentX < 416 {
+			viewerState.activeTabCode = ContextTabViolations
+			viewerState.relationFocused = true
+			ContextViolInspectSelectFon(viewerState, viewerState.violSelectedIndex)
+		} else if contentX >= 422 && contentX < 574 {
+			viewerState.activeTabCode = ContextTabProjection
+			viewerState.relationFocused = false
+		}
+		return
+	}
+	// Row 2: Filter / Direction Chip Bar (y = 52..79)
+	if windowY >= 52 && windowY <= 79 {
+		viewerState.promptActive = false
+		if viewerState.activeTabCode == ContextTabImports {
+			if contentX >= 10 && contentX < 72 {
+				viewerState.importDirectionCode = ContextImportDirBoth
+				ContextImportRowsBuildFon(viewerState)
+			} else if contentX >= 78 && contentX < 118 {
+				viewerState.importDirectionCode = ContextImportDirInbound
+				ContextImportRowsBuildFon(viewerState)
+			} else if contentX >= 124 && contentX < 176 {
+				viewerState.importDirectionCode = ContextImportDirOutbound
+				ContextImportRowsBuildFon(viewerState)
+			} else if contentX >= 190 && contentX < 460 && viewerState.importFilterContextIndex >= 0 {
+				viewerState.importFilterContextIndex = -1
+				ContextImportRowsBuildFon(viewerState)
+				viewerState.noticeText = "cleared context filter (showing all imports)"
+			}
+		} else if viewerState.activeTabCode == ContextTabViolations {
+			if contentX >= 10 && contentX < 62 {
+				viewerState.violFilterCode = ContextViolFilterAll
+				viewerState.violSelectedIndex = 0
+				ContextViolInspectSelectFon(viewerState, 0)
+			} else if contentX >= 68 && contentX < 132 {
+				viewerState.violFilterCode = ContextViolFilterOpen
+				viewerState.violSelectedIndex = 0
+				ContextViolInspectSelectFon(viewerState, 0)
+			} else if contentX >= 138 && contentX < 190 {
+				viewerState.violFilterCode = ContextViolFilterComments
+				viewerState.violSelectedIndex = 0
+				ContextViolInspectSelectFon(viewerState, 0)
+			} else if contentX >= 196 && contentX < 248 {
+				viewerState.violFilterCode = ContextViolFilterTickets
+				viewerState.violSelectedIndex = 0
+				ContextViolInspectSelectFon(viewerState, 0)
+			}
+		}
+		return
+	}
+	// Row 4: Bottom workflow action buttons
+	if windowY >= botTop + 4 && windowY <= botTop + 30 {
+		if contentX >= 10 && contentX < 74 {
+			viewerState.promptActive = false
+			ContextRelationRowEnterFon(viewerState)
+		} else if contentX >= 80 && contentX < 166 {
+			viewerState.promptActive = false
+			ContextViewerBackFon(viewerState)
+		} else if contentX >= 172 && contentX < 236 {
+			if viewerState.promptActive {
+				viewerState.promptActive = false
+				viewerState.promptText = ""
+				viewerState.noticeText = "prompt closed"
+			} else {
+				ContextPromptOpenFon(viewerState)
+			}
+		} else if contentX >= 242 && contentX < 306 {
+			var ctxId str = ContextActiveContextIdFof(viewerState)
+			ContextPromptOpenPrefillFon(viewerState, sprintf("comment %s ", ctxId), "type comment text and press Enter")
+		} else if contentX >= 312 && contentX < 388 {
+			var ctxId str = ContextActiveContextIdFof(viewerState)
+			ContextPromptOpenPrefillFon(viewerState, sprintf("add violation %s ", ctxId), "type <symbol> <rule> and press Enter")
+		} else if contentX >= 394 && contentX < 458 {
+			var violId str = ContextFirstOpenViolationIdFof(viewerState)
+			if string.ByteLength(violId) == 0 {
+				violId = "V-001"
+			}
+			ContextPromptOpenPrefillFon(viewerState, sprintf("add ticket %s ", violId), "type ticket summary and press Enter")
+		} else if contentX >= 464 && contentX < 540 {
+			var violId str = ContextFirstOpenViolationIdFof(viewerState)
+			if string.ByteLength(violId) > 0 {
+				viewerState.promptActive = false
+				ContextViolationCloseFon(viewerState, violId)
+			} else {
+				ContextPromptOpenPrefillFon(viewerState, "close ", "type violation id (e.g. V-001) and press Enter")
+			}
+		}
+		return
+	}
+	if windowY >= botTop + 32 {
+		if !viewerState.promptActive {
+			ContextPromptOpenFon(viewerState)
+		}
+		return
+	}
+	// Row 3: Split body
+	var splitX i32 = ContextSplitXFof(viewerState, windowDef.windowWidth)
+	if contentX < splitX && windowY >= 106 && windowY < botTop {
+		viewerState.promptActive = false
+		viewerState.relationFocused = true
+		var rowOffset i32 = (windowY - 106) / 22
+		if viewerState.activeTabCode == ContextTabContexts {
+			if rowOffset >= 0 && rowOffset < viewerState.contextCount {
+				viewerState.contextSelectedIndex = rowOffset
+				viewerState.inspectedKindCode = ContextInspectKindContext
+				viewerState.inspectedIndex = rowOffset
+				viewerState.noticeText = sprintf("inspecting %s (click FILTER IMPORTS or OPEN PROJECTION)", viewerState.contextIdTexts[rowOffset])
+			}
+		} else if viewerState.activeTabCode == ContextTabImports {
+			var idx i32 = viewerState.importFirstShownIndex + rowOffset
+			if idx >= 0 && idx < viewerState.importRowCount {
+				viewerState.importSelectedIndex = idx
+				viewerState.inspectedKindCode = ContextInspectKindImport
+				viewerState.inspectedIndex = idx
+				viewerState.noticeText = sprintf("edge %s -> %s", viewerState.importFromTexts[idx], viewerState.importToTexts[idx])
+			}
+		} else if viewerState.activeTabCode == ContextTabViolations {
+			var vidx i32 = viewerState.violFirstShownIndex + rowOffset
+			if vidx >= 0 && vidx < ContextViolTableCountFof(viewerState) {
+				viewerState.violSelectedIndex = vidx
+				ContextViolInspectSelectFon(viewerState, vidx)
+			}
+		} else if viewerState.activeTabCode == ContextTabProjection {
+			if rowOffset >= 0 && rowOffset < viewerState.contextCount {
+				ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[rowOffset])
+			}
+		}
+		return
+	}
+	// Right pane clicks: Inspector action buttons or Projection focus
+	if contentX >= splitX && windowY >= 80 && windowY < botTop {
+		viewerState.promptActive = false
+		if viewerState.activeTabCode == ContextTabProjection {
+			viewerState.relationFocused = false
+			return
+		}
+		var leftX i32 = splitX + 12
+		if contentX >= leftX && contentX < leftX + 224 {
+			if viewerState.inspectedKindCode == ContextInspectKindImport && viewerState.inspectedIndex >= 0 && viewerState.inspectedIndex < viewerState.importRowCount {
+				var idx2 i32 = viewerState.inspectedIndex
+				var tgtIdx i32 = viewerState.importTargetCtxIndexes[idx2]
+				// Buttons drawn at y = 264 and y = 294 (when srcIdx is shown)
+				if windowY >= 260 && windowY <= 290 {
+					ContextImportRowActivateFon(viewerState, idx2)
+				} else if tgtIdx >= 0 && windowY >= 292 && windowY <= 322 {
+					viewerState.importFilterContextIndex = tgtIdx
+					viewerState.activeTabCode = ContextTabImports
+					ContextImportRowsBuildFon(viewerState)
+					viewerState.noticeText = sprintf("filtered imports to %s", viewerState.contextIdTexts[tgtIdx])
+				}
+			} else if viewerState.inspectedKindCode == ContextInspectKindContext {
+				var ci i32 = viewerState.inspectedIndex
+				if ci >= 0 && ci < viewerState.contextCount {
+					// Buttons drawn at y = 216 and y = 246
+					if windowY >= 212 && windowY <= 242 {
+						viewerState.importFilterContextIndex = ci
+						viewerState.activeTabCode = ContextTabImports
+						ContextImportRowsBuildFon(viewerState)
+						viewerState.noticeText = sprintf("filtered imports to %s", viewerState.contextIdTexts[ci])
+					} else if windowY >= 244 && windowY <= 274 {
+						ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[ci])
+						viewerState.activeTabCode = ContextTabProjection
+						viewerState.relationFocused = false
+					}
+				}
+			}
+		}
+	}
+}

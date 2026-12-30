@@ -4,10 +4,16 @@ import "cxostext"
 import "cxosrender"
 
 // WindowSystemUpdateFon runs the commands that the other systems added. It
-// skips a command for a window that is gone.
+// skips a command for a window that is gone, and skips the commands that move
+// a window in the AI fullscreen mode.
 func WindowSystemUpdateFon(renderState *cxosrender.RenderState, windowState *WindowState, screenState *cxosrender.ScreenState) {
 	for commandIndex := 0; commandIndex < windowState.windowCommandCount; commandIndex++ {
 		var windowCommand WindowCommand = windowState.windowCommands[commandIndex]
+		if windowState.windowAiMode && (windowCommand.windowCommandCode == WindowCommandCodeMoveBy || windowCommand.windowCommandCode == WindowCommandCodeDragStart || windowCommand.windowCommandCode == WindowCommandCodeDragMove) {
+			// The windows of the AI mode stand fullscreen, so no command moves
+			// or drags one.
+			continue
+		}
 		if windowCommand.windowCommandCode == WindowCommandCodeFocusCycle {
 			WindowFocusCycleFon(windowState)
 		} else if windowCommand.windowCommandCode == WindowCommandCodeDragMove {
@@ -41,4 +47,5 @@ func WindowSystemUpdateFon(renderState *cxosrender.RenderState, windowState *Win
 		}
 	}
 	windowState.windowCommandCount = 0
+	WindowAiLayoutSyncFon(renderState, windowState, screenState)
 }

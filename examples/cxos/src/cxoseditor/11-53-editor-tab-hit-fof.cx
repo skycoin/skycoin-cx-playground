@@ -1,0 +1,17 @@
+package cxoseditor
+
+// EditorTabHitFof returns (tabIndex, closeButtonHit) for a click in the tab bar.
+func EditorTabHitFof(editorFileDef *EditorFileDef, sidebarWidth i32, contentX i32) (tabIndex i32, closeButtonHit bool) {
+	tabIndex = -1
+	closeButtonHit = false
+	for index := 0; index < len(editorFileDef.editorTabs); index++ {
+		var tabLeft i32 = sidebarWidth + 4 + index * (EditorTabWidth + 4)
+		if contentX >= tabLeft && contentX < tabLeft + EditorTabWidth {
+			tabIndex = index
+			if contentX >= tabLeft + EditorTabWidth - 20 {
+				closeButtonHit = true
+			}
+			return
+		}
+	}
+}

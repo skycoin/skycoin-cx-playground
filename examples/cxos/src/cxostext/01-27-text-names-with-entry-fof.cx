@@ -1,0 +1,15 @@
+package cxostext
+
+// TextNamesWithEntryFof gives the names with one name at the end, or the names
+// as they are when the name is already in them.
+func TextNamesWithEntryFof(names []str, name str) (namesWithEntry []str) {
+	if TextNamesIndexOfFof(names, name) >= 0 {
+		namesWithEntry = names
+		return
+	}
+	namesWithEntry = []str{}
+	for nameIndex := 0; nameIndex < len(names); nameIndex++ {
+		namesWithEntry = append(namesWithEntry, names[nameIndex])
+	}
+	namesWithEntry = append(namesWithEntry, name)
+}

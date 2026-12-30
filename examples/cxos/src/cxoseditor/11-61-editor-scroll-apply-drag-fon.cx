@@ -1,0 +1,77 @@
+package cxoseditor
+
+import "cxoswindow"
+
+// EditorScrollApplyDragFon updates scroll position for an active click/drag on
+// the right scrollbar (mode 1), minimap (mode 2), or sidebar scrollbar (mode 3).
+func EditorScrollApplyDragFon(editorFileDef *EditorFileDef, windowDef *cxoswindow.WindowDef, windowY i32, dragMode i32) {
+	if dragMode == 3 {
+		var sideTop i32 = cxoswindow.WindowTitleBarHeight + EditorSidebarHeaderHeight + 4
+		var sideHeight i32 = windowDef.windowHeight - EditorStatusHeight - sideTop - 4
+		var sideRows i32 = EditorSidebarVisibleRowsFof(windowDef)
+		var entryCount i32 = len(editorFileDef.editorSidebarEntryNames)
+		var maxSideFirst i32 = entryCount - sideRows
+		if maxSideFirst <= 0 || sideHeight < 1 {
+			editorFileDef.editorSidebarFirstIndex = 0
+			return
+		}
+		var offsetSideY i32 = windowY - sideTop
+		if offsetSideY < 0 {
+			offsetSideY = 0
+		}
+		if offsetSideY > sideHeight {
+			offsetSideY = sideHeight
+		}
+		var desiredSide i32 = (offsetSideY * maxSideFirst) / sideHeight
+		if desiredSide > maxSideFirst {
+			desiredSide = maxSideFirst
+		}
+		editorFileDef.editorSidebarFirstIndex = desiredSide
+		return
+	}
+	var mapTop i32 = EditorTextTopFof(windowDef, editorFileDef) - 4
+	var mapHeight i32 = windowDef.windowHeight - EditorStatusHeight - mapTop - 4
+	var lineCount i32 = len(editorFileDef.editorLines)
+	var rowCount i32 = EditorRowCountFof(windowDef, editorFileDef)
+	if mapHeight < 1 || lineCount <= 0 {
+		return
+	}
+	var offsetY i32 = windowY - mapTop
+	if offsetY < 0 {
+		offsetY = 0
+	}
+	if offsetY > mapHeight {
+		offsetY = mapHeight
+	}
+	if dragMode == 1 {
+		var maxFirst i32 = lineCount - rowCount
+		if maxFirst <= 0 {
+			EditorClampFirstLineFon(editorFileDef, windowDef, 0)
+			return
+		}
+		var desiredFirst i32 = (offsetY * maxFirst) / mapHeight
+		EditorClampFirstLineFon(editorFileDef, windowDef, desiredFirst)
+		return
+	}
+	// Mode 2: minimap click/drag matches exact micro-bar line coordinates.
+	var maxSlots i32 = mapHeight / 3
+	if maxSlots < 1 {
+		maxSlots = 1
+	}
+	var targetLine i32
+	if lineCount <= maxSlots {
+		targetLine = (offsetY - 2) / 3
+	} else {
+		targetLine = (offsetY * lineCount) / mapHeight
+	}
+	if targetLine < 0 {
+		targetLine = 0
+	}
+	if targetLine >= lineCount {
+		targetLine = lineCount - 1
+	}
+	editorFileDef.editorCursorLineIndex = targetLine
+	editorFileDef.editorCursorColumn = 0
+	editorFileDef.editorSelectActive = false
+	EditorClampFirstLineFon(editorFileDef, windowDef, targetLine - rowCount / 2)
+}

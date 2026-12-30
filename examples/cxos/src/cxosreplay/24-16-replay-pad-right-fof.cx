@@ -1,0 +1,11 @@
+package cxosreplay
+
+import "sys/string"
+
+// ReplayPadRightFof right-pads text with spaces to width columns.
+func ReplayPadRightFof(text str, width i32) (padded str) {
+	padded = text
+	for string.ByteLength(padded) < width {
+		padded = sprintf("%s ", padded)
+	}
+}

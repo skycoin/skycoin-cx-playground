@@ -1,0 +1,14 @@
+package cxosterm
+
+// The subcommands of pedit. Each has its name at its number in
+// PeditOperationNames.
+const (
+	PeditOperationCodeCheck = iota
+	PeditOperationCodeAddComment
+	PeditOperationCodeReplaceLine
+	PeditOperationCodeInsertAfter
+	PeditOperationCodeListOps
+	PeditOperationCodeUnknown
+)
+
+var PeditOperationNames []str = []str{"check", "add-comment", "replace-line", "insert-after", "list-ops"}

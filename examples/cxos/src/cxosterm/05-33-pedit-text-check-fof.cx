@@ -1,0 +1,104 @@
+package cxosterm
+
+import "cxostext"
+import "sys/string"
+
+// PeditTextCheckFof checks that the braces {}, the parens (), the brackets
+// [] and the double-quoted strings of a text stay balanced. Each opener puts
+// the closer it waits for, and its own line, on a stack, and a closer must
+// match the top of that stack, so a([)] is a mismatch and not a balance. A //
+// comment runs to the end of its line, and \\ in a string guards the next
+// byte.
+func PeditTextCheckFof(fileText str) (checkResult PeditCheckResult) {
+	var textBytes []ui8 = string.BytesOfString(fileText)
+	var fileLines []cxostext.TextLine = cxostext.TextLinesFof(fileText)
+	checkResult.peditLineCount = len(fileLines)
+	var lineIndex i32 = 1
+	// The stack of the open brackets: the closer each one waits for, and the
+	// line it opened on, both at the same index.
+	var expectedCloseCodes []i32
+	var openerLineIndexes []i32
+	var insideQuote bool
+	var quoteLineIndex i32
+	var escapeNextByte bool
+	var insideLineComment bool
+	for byteIndex := 0; byteIndex < len(textBytes); byteIndex++ {
+		var characterCode i32 = ui8.i32(textBytes[byteIndex])
+		if characterCode == 10 {
+			lineIndex++
+			insideLineComment = false
+			if insideQuote {
+				checkResult.peditCheckLineIndex = quoteLineIndex
+				checkResult.peditCheckErrorText = sprintf("unterminated quote opened at line %d", quoteLineIndex)
+				return
+			}
+			continue
+		}
+		if insideLineComment {
+			continue
+		}
+		if insideQuote {
+			if escapeNextByte {
+				escapeNextByte = false
+			} else if characterCode == 92 {
+				escapeNextByte = true
+			} else if characterCode == 34 {
+				insideQuote = false
+			}
+			continue
+		}
+		if characterCode == 47 && byteIndex + 1 < len(textBytes) && ui8.i32(textBytes[byteIndex + 1]) == 47 {
+			insideLineComment = true
+			continue
+		}
+		if characterCode == 34 {
+			insideQuote = true
+			quoteLineIndex = lineIndex
+			continue
+		}
+		// An opener { ( [ pushes the closer it waits for and its line.
+		var expectedCloseCode i32
+		if characterCode == 123 {
+			expectedCloseCode = 125
+		}
+		if characterCode == 40 {
+			expectedCloseCode = 41
+		}
+		if characterCode == 91 {
+			expectedCloseCode = 93
+		}
+		if expectedCloseCode > 0 {
+			expectedCloseCodes = append(expectedCloseCodes, expectedCloseCode)
+			openerLineIndexes = append(openerLineIndexes, lineIndex)
+			continue
+		}
+		// A closer } ) ] must be the closer on top of the stack.
+		if characterCode == 125 || characterCode == 41 || characterCode == 93 {
+			if len(expectedCloseCodes) == 0 {
+				checkResult.peditCheckLineIndex = lineIndex
+				checkResult.peditCheckErrorText = sprintf("unbalanced %s at line %d", cxostext.CharacterStringFof(characterCode), lineIndex)
+				return
+			}
+			var stackTopIndex i32 = len(expectedCloseCodes) - 1
+			if expectedCloseCodes[stackTopIndex] != characterCode {
+				checkResult.peditCheckLineIndex = lineIndex
+				checkResult.peditCheckErrorText = sprintf("expected %s for the bracket opened at line %d, got %s at line %d", cxostext.CharacterStringFof(expectedCloseCodes[stackTopIndex]), openerLineIndexes[stackTopIndex], cxostext.CharacterStringFof(characterCode), lineIndex)
+				return
+			}
+			expectedCloseCodes = resize(expectedCloseCodes, stackTopIndex)
+			openerLineIndexes = resize(openerLineIndexes, stackTopIndex)
+			continue
+		}
+	}
+	if insideQuote {
+		checkResult.peditCheckLineIndex = quoteLineIndex
+		checkResult.peditCheckErrorText = sprintf("unterminated quote opened at line %d", quoteLineIndex)
+		return
+	}
+	if len(expectedCloseCodes) > 0 {
+		var stackTopIndex i32 = len(expectedCloseCodes) - 1
+		checkResult.peditCheckLineIndex = openerLineIndexes[stackTopIndex]
+		checkResult.peditCheckErrorText = sprintf("%s missing for the bracket opened at line %d", cxostext.CharacterStringFof(expectedCloseCodes[stackTopIndex]), openerLineIndexes[stackTopIndex])
+		return
+	}
+}

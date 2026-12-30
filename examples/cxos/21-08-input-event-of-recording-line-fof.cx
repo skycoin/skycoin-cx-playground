@@ -44,7 +44,7 @@ func InputEventOfRecordingLineFof(lineText str) (tickNumber i32, inputEvent Inpu
 			inputEvent.inputEventCode = nameIndex
 		}
 	}
-	if inputEvent.inputEventCode == InputEventCodeMouseMove || inputEvent.inputEventCode == InputEventCodeWindowMove {
+	if inputEvent.inputEventCode == InputEventCodeMouseMove || inputEvent.inputEventCode == InputEventCodeWindowMove || inputEvent.inputEventCode == InputEventCodeMouseScroll {
 		inputEvent.inputEventX = firstNumber
 		inputEvent.inputEventY = secondNumber
 	} else if inputEvent.inputEventCode == InputEventCodeWindowOpen || inputEvent.inputEventCode == InputEventCodeWindowClose {

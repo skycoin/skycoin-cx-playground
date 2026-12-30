@@ -3,6 +3,11 @@ package cxostext
 import "sys/os"
 
 func FileReadFof(filePath FilePath) (fileResult FileResult) {
+	// The file sandbox overlay stands in for the disk during a VERIFY 2x pass.
+	if FileSandboxActiveFof() {
+		fileResult = FileSandboxReadFof(filePath)
+		return
+	}
 	var fileRead bool
 	var fileText str
 	fileText, fileRead = os.ReadAllText(filePath.filePathText)

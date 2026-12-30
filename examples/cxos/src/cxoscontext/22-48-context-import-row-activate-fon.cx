@@ -1,0 +1,20 @@
+package cxoscontext
+
+// ContextImportRowActivateFon opens the linked target snapshot in PROJECTION
+// when indexed, or locates the dependency line inside the source snapshot.
+func ContextImportRowActivateFon(viewerState *ContextViewerState, importRowIndex i32) {
+	if importRowIndex < 0 || importRowIndex >= viewerState.importRowCount {
+		return
+	}
+	var targetCtxIdx i32 = viewerState.importTargetCtxIndexes[importRowIndex]
+	if targetCtxIdx >= 0 && targetCtxIdx < viewerState.contextCount {
+		ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[targetCtxIdx])
+		viewerState.activeTabCode = ContextTabProjection
+		viewerState.relationFocused = false
+		return
+	}
+	var srcCtxIdx i32 = viewerState.importSourceCtxIndexes[importRowIndex]
+	ContextJumpToRefLineFon(viewerState, srcCtxIdx, viewerState.importRawTargets[importRowIndex])
+	viewerState.activeTabCode = ContextTabProjection
+	viewerState.relationFocused = false
+}

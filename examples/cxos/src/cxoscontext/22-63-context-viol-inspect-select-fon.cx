@@ -1,0 +1,12 @@
+package cxoscontext
+
+// ContextViolInspectSelectFon selects a VIOLATIONS table row into the inspector.
+func ContextViolInspectSelectFon(viewerState *ContextViewerState, rowIdx i32) {
+	var kindCode i32
+	var rawIdx i32
+	kindCode, rawIdx = ContextViolRowResolveFof(viewerState, rowIdx)
+	if kindCode >= 0 {
+		viewerState.inspectedKindCode = kindCode
+		viewerState.inspectedIndex = rawIdx
+	}
+}

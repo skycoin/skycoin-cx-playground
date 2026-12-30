@@ -1,0 +1,26 @@
+package cxostext
+
+// FileSandboxWriteFon writes a file into the overlay in place of the disk, or
+// replaces the text of a file the overlay wrote before. As os.Create on the
+// disk, it fails when the folder above the path is not live, and when a live
+// folder stands at the path.
+func FileSandboxWriteFon(filePath FilePath, fileText str) (fileResult FileResult) {
+	global FileSandbox
+	var fileSandbox *FileSandboxState = &FileSandbox
+	var pathText str = filePath.filePathText
+	var parentFolderText str = FileSandboxParentFolderTextFof(pathText)
+	if FileSandboxFolderLiveFof(pathText) || !FileSandboxFolderLiveFof(parentFolderText) {
+		fileResult.fileErrorCode = FileErrorCodeWriteFailed
+		fileResult.fileErrorText = sprintf("cannot write ~/%s", pathText)
+		return
+	}
+	// A file written over a removed path is live again.
+	FileSandboxPathRemovedSetFon(pathText, false)
+	var writtenFileIndex i32 = TextNamesIndexOfFof(fileSandbox.fileSandboxWrittenFilePathTexts, pathText)
+	if writtenFileIndex >= 0 {
+		fileSandbox.fileSandboxWrittenFileTexts[writtenFileIndex] = fileText
+		return
+	}
+	fileSandbox.fileSandboxWrittenFilePathTexts = append(fileSandbox.fileSandboxWrittenFilePathTexts, pathText)
+	fileSandbox.fileSandboxWrittenFileTexts = append(fileSandbox.fileSandboxWrittenFileTexts, fileText)
+}

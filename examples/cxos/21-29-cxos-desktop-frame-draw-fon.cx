@@ -12,19 +12,47 @@ func CxosDesktopFrameDrawFon(cxosState *CxosState) {
 	var screenState *cxosrender.ScreenState = &cxosState.screenState
 	var windowState *cxoswindow.WindowState = &cxosState.windowState
 	var desktopState *cxosdesktop.DesktopState = &cxosState.desktopState
-	CxosDeskWindowSurfacesRedrawFon(cxosState, cxoswindow.DeskCodeBevelDesk)
-	CxosDeskWindowSurfacesRedrawFon(cxosState, cxoswindow.DeskCodeDeepline)
+	if windowState.windowAiMode {
+		// The AI mode shows the focused window alone, so only its surface and,
+		// under a fullscreen BevelDesk, the surfaces of its demo windows redraw.
+		// The hidden background windows redraw nothing.
+		var aiFocusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
+		if cxoswindow.WindowGidLiveFof(windowState, aiFocusedGid) {
+			var aiFocusedDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[aiFocusedGid.windowIndex]
+			if aiFocusedDef.windowOpen && aiFocusedDef.windowRedrawNeeded && aiFocusedDef.windowDeskCode == cxoswindow.DeskCodeDeepline {
+				AppWindowSurfaceRedrawFon(cxosState, aiFocusedGid)
+			}
+			if aiFocusedDef.windowAppIndex == cxoswindow.AppIndexBevelDesk {
+				CxosDeskWindowSurfacesRedrawFon(cxosState, cxoswindow.DeskCodeBevelDesk)
+			}
+		}
+	} else {
+		CxosDeskWindowSurfacesRedrawFon(cxosState, cxoswindow.DeskCodeBevelDesk)
+		CxosDeskWindowSurfacesRedrawFon(cxosState, cxoswindow.DeskCodeDeepline)
+	}
 	cxosdesktop.DesktopSurfacesRedrawFon(renderState, desktopState, windowState, screenState)
 	cxosrender.RenderScreenTargetBeginFon(renderState, screenState.screenWidth, screenState.screenHeight)
-	cxosrender.RenderSurfaceDrawFon(renderState, desktopState.desktopBackgroundSurfaceGid, 0, 0, 1.0)
-	cxosdesktop.DesktopClockDrawFon(renderState, desktopState, screenState)
-	var focusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
-	for stackIndex := 0; stackIndex < windowState.windowStackCount; stackIndex++ {
-		var stackGid cxoswindow.WindowGid = windowState.windowStackGids[stackIndex]
-		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[stackGid.windowIndex]
-		if windowDef.windowOpen && windowDef.windowDeskCode == cxoswindow.DeskCodeDeepline {
-			cxosdesktop.DesktopWindowDrawFon(renderState, windowDef, cxoswindow.WindowGidEqualFof(stackGid, focusedGid))
-			AppAnimationDrawFon(cxosState, stackGid)
+	if windowState.windowAiMode {
+		// The AI mode draws the focused window alone, over the whole screen above
+		// the task bar. The screen target begins with a clear to the DEEPLINE
+		// background color, which stays when no window is open.
+		var focusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
+		if cxoswindow.WindowGidLiveFof(windowState, focusedGid) {
+			var focusedDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[focusedGid.windowIndex]
+			cxosdesktop.DesktopWindowDrawFon(renderState, focusedDef, true)
+			AppAnimationDrawFon(cxosState, focusedGid)
+		}
+	} else {
+		cxosrender.RenderSurfaceDrawFon(renderState, desktopState.desktopBackgroundSurfaceGid, 0, 0, 1.0)
+		cxosdesktop.DesktopClockDrawFon(renderState, desktopState, screenState)
+		var focusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
+		for stackIndex := 0; stackIndex < windowState.windowStackCount; stackIndex++ {
+			var stackGid cxoswindow.WindowGid = windowState.windowStackGids[stackIndex]
+			var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[stackGid.windowIndex]
+			if windowDef.windowOpen && windowDef.windowDeskCode == cxoswindow.DeskCodeDeepline {
+				cxosdesktop.DesktopWindowDrawFon(renderState, windowDef, cxoswindow.WindowGidEqualFof(stackGid, focusedGid))
+				AppAnimationDrawFon(cxosState, stackGid)
+			}
 		}
 	}
 	cxosrender.RenderSurfaceDrawFon(renderState, desktopState.desktopTaskBarSurfaceGid, 0, screenState.screenHeight - cxoswindow.DeskDeeplineTaskBarHeight, 1.0)

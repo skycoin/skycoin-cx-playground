@@ -3,3 +3,15 @@ package main
 // CxosStateGlobal is global because a glfw callback gets no pointer to it. Only
 // main and the three callbacks name it.
 var CxosStateGlobal CxosState
+
+// CxosReplaySimRunning is true while a headless replay pass runs, in the
+// in-app VERIFY 2x or at the end of a ++record session. The ticks of that pass
+// reach CxosReplayVerifyTwoPassRunFon again, which returns at once while the
+// flag is true.
+var CxosReplaySimRunning bool
+
+// CxosRecordingText holds the lines that ++record mode prints so far, as the
+// text of a recording. InputEventRecordPrintFon adds each line, because it gets
+// no pointer to the state. The end of a ++record session replays the text once
+// headless to print the state hash of the trace.
+var CxosRecordingText str

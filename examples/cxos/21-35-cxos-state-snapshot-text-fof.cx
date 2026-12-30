@@ -1,0 +1,56 @@
+package main
+
+import "cxostext"
+import "cxoswindow"
+import "cxosvault"
+import "cxoseditor"
+import "cxossketch"
+import "cxostrace"
+import "cxosskychat"
+
+// CxosStateSnapshotTextFof builds the deterministic observable state text of
+// CX OS with its pinned manifest header, so both CLI ++replay and in-app
+// 2x headless replay verification compare the exact same state projection.
+func CxosStateSnapshotTextFof(cxosState *CxosState) (snapshotText str) {
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
+	snapshotText = ""
+	snapshotText = sprintf("%smanifest cxos_commit %s\n", snapshotText, cxostext.CxosBuildCommitHash)
+	snapshotText = sprintf("%smanifest tick_hz %d\n", snapshotText, ReplayTicksPerSecond)
+	snapshotText = sprintf("%smanifest screen %d %d\n", snapshotText, cxosState.screenState.screenWidth, cxosState.screenState.screenHeight)
+	snapshotText = sprintf("%smanifest tick %d\n", snapshotText, cxosState.tickNumber - 1)
+	snapshotText = sprintf("%sstate after tick %d\n", snapshotText, cxosState.tickNumber - 1)
+	snapshotText = sprintf("%sboot screen %s\n", snapshotText, cxostext.YesNoTextFof(cxosState.bootScreenState.bootScreenActive))
+	snapshotText = sprintf("%sclock %s, BevelDesk %s, %d frames per second\n", snapshotText, cxostext.ClockTimeOfDayTextFof(cxosState.desktopState.desktopClockUnixSeconds), cxosState.bevelDeskState.bevelDeskClockText, cxosState.frameStatisticsState.frameRatePerSecond)
+	snapshotText = sprintf("%sapps menu %s entry %d\n", snapshotText, cxostext.YesNoTextFof(cxosState.desktopState.desktopLaunchMenuOpen), cxosState.desktopState.desktopLaunchMenuHoverEntryIndex)
+	snapshotText = sprintf("%sbevel menu %s bin note %s\n", snapshotText, cxostext.YesNoTextFof(cxosState.bevelDeskState.bevelDeskLaunchMenuOpen), cxostext.YesNoTextFof(cxosState.bevelDeskState.bevelDeskBinEmptyNoteShown))
+	for stackIndex := 0; stackIndex < windowState.windowStackCount; stackIndex++ {
+		var stackGid cxoswindow.WindowGid = windowState.windowStackGids[stackIndex]
+		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[stackGid.windowIndex]
+		snapshotText = sprintf("%swindow %s %s open %s at %d %d\n", snapshotText, windowDef.windowAppName, windowDef.windowTitle.windowTitleText, cxostext.YesNoTextFof(windowDef.windowOpen), windowDef.windowPositionX, windowDef.windowPositionY)
+	}
+	for lineIndex := 0; lineIndex < len(cxosState.termState.termOutputLines); lineIndex++ {
+		snapshotText = sprintf("%sterm %d %s\n", snapshotText, cxosState.termState.termOutputLines[lineIndex].termLineStyleCode, cxosState.termState.termOutputLines[lineIndex].termLineText)
+	}
+	snapshotText = sprintf("%sterm input %s\n", snapshotText, cxosState.termState.termInputRowText)
+	for windowIndex := 0; windowIndex < len(windowState.windowMgn.windowDefs); windowIndex++ {
+		if windowState.windowMgn.windowLive[windowIndex] && windowState.windowMgn.windowDefs[windowIndex].windowAppIndex == cxoswindow.AppIndexVault {
+			var folderDef *cxosvault.VaultFolderDef = &cxosState.vaultState.vaultFolderDefs[windowIndex]
+			snapshotText = sprintf("%s%s ~/%s entry %d of %d, preview %d lines\n", snapshotText, windowState.windowMgn.windowDefs[windowIndex].windowAppName, folderDef.vaultFolderPath.filePathText, folderDef.vaultSelectedEntryIndex, len(folderDef.vaultEntryNames), len(folderDef.vaultPreviewLines))
+		}
+	}
+	snapshotText = sprintf("%strace phase %d %s\n", snapshotText, cxosState.traceState.traceLinkPhaseCode, cxostrace.TraceRouteTextFof(&cxosState.traceState))
+	for windowIndex := 0; windowIndex < len(windowState.windowMgn.windowDefs); windowIndex++ {
+		var printAppIndex i32 = windowState.windowMgn.windowDefs[windowIndex].windowAppIndex
+		var editorPrintWindow bool = printAppIndex == cxoswindow.AppIndexEditor || printAppIndex == cxoswindow.AppIndexTedit
+		if windowState.windowMgn.windowLive[windowIndex] && editorPrintWindow {
+			var fileDef *cxoseditor.EditorFileDef = &cxosState.editorState.editorFileDefs[windowIndex]
+			snapshotText = sprintf("%s%s ~/%s cursor %d:%d unsaved %s\n", snapshotText, windowState.windowMgn.windowDefs[windowIndex].windowAppName, fileDef.editorFilePath.filePathText, fileDef.editorCursorLineIndex + 1, fileDef.editorCursorColumn + 1, cxostext.YesNoTextFof(fileDef.editorUnsaved))
+			if windowState.windowMgn.windowDefs[windowIndex].windowOpen {
+				snapshotText = sprintf("%s%s\n", snapshotText, cxoseditor.EditorContentTextFof(&cxosState.editorState, windowState, windowState.windowMgn.windowDefs[windowIndex].windowGid))
+			}
+		}
+	}
+	snapshotText = sprintf("%sskychat %s peer %s input %s, %d messages\n", snapshotText, cxosskychat.SkychatConnectionTextFof(&cxosState.skychatState), cxosState.skychatState.skychatPeerPublicKeyText, cxosState.skychatState.skychatInputText, cxosState.skychatState.skychatMessageCount)
+	snapshotText = sprintf("%sagent input %s\n", snapshotText, cxosState.agentState.agentInputText)
+	snapshotText = sprintf("%ssketch color %d, %s\n%s", snapshotText, cxosState.sketchState.sketchSelectedPaletteIndex, cxosState.sketchState.sketchStatusText, cxossketch.SketchPictureTextFof(&cxosState.sketchState))
+}

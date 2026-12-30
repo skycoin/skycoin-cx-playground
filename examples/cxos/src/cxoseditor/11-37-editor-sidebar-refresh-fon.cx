@@ -1,0 +1,44 @@
+package cxoseditor
+
+import "cxostext"
+import "sys/string"
+
+// EditorSidebarRefreshFon lists the folder of the sidebar again, with "../"
+// first when the folder is not home, and the rest sorted by name.
+func EditorSidebarRefreshFon(editorFileDef *EditorFileDef) {
+	var folderResult cxostext.FileResult = cxostext.FileFolderListFof(editorFileDef.editorSidebarFolderPath)
+	if folderResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		editorFileDef.editorNoticeText = folderResult.fileErrorText
+		editorFileDef.editorSidebarEntryNames = []str{}
+		editorFileDef.editorSidebarSelectedIndex = 0
+		return
+	}
+	var entryNames []str
+	if string.ByteLength(editorFileDef.editorSidebarFolderPath.filePathText) > 0 {
+		entryNames = append(entryNames, "../")
+	}
+	var listedEntryLines []cxostext.TextLine = cxostext.TextLinesFof(folderResult.fileText)
+	for lineIndex := 0; lineIndex < len(listedEntryLines); lineIndex++ {
+		var entryName str = listedEntryLines[lineIndex].textLineText
+		if string.ByteLength(entryName) == 0 {
+			continue
+		}
+		// An insertion sort keeps the list the same on every machine.
+		var insertIndex i32 = len(entryNames)
+		for insertIndex > 0 && EditorNameLessFof(entryName, entryNames[insertIndex - 1]) {
+			insertIndex--
+		}
+		entryNames = append(entryNames, "")
+		for nameIndex := len(entryNames) - 1; nameIndex > insertIndex; nameIndex-- {
+			entryNames[nameIndex] = entryNames[nameIndex - 1]
+		}
+		entryNames[insertIndex] = entryName
+	}
+	editorFileDef.editorSidebarEntryNames = entryNames
+	if editorFileDef.editorSidebarSelectedIndex >= len(entryNames) {
+		editorFileDef.editorSidebarSelectedIndex = len(entryNames) - 1
+	}
+	if editorFileDef.editorSidebarSelectedIndex < 0 {
+		editorFileDef.editorSidebarSelectedIndex = 0
+	}
+}

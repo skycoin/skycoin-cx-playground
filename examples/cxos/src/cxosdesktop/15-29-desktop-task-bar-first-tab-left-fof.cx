@@ -1,0 +1,12 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+// DesktopTaskBarFirstTabLeftFof is the left end of the first tab: the tabs
+// follow the quick buttons of the core apps in the AI mode only.
+func DesktopTaskBarFirstTabLeftFof(windowState *cxoswindow.WindowState) (firstTabLeft i32) {
+	firstTabLeft = DesktopTaskBarFirstTabLeft
+	if windowState.windowAiMode {
+		firstTabLeft = DesktopTaskBarFirstTabLeft + DesktopTaskBarCoreAppCount * DesktopTaskBarCoreAppButtonSpacing
+	}
+}

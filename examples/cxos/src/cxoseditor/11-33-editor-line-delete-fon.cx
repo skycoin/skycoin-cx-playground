@@ -1,0 +1,19 @@
+package cxoseditor
+
+import "cxostext"
+
+// EditorLineDeleteFon takes the current line out of the buffer and puts it
+// with a new line into the clipboard, so Ctrl+V puts it back.
+func EditorLineDeleteFon(editorState *EditorState, editorFileDef *EditorFileDef) {
+	EditorSnapshotPushFon(editorFileDef)
+	var lineIndex i32 = editorFileDef.editorCursorLineIndex
+	editorState.editorClipboardText = sprintf("%s\n", editorFileDef.editorLines[lineIndex].textLineText)
+	EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{})
+	if len(editorFileDef.editorLines) == 0 {
+		EditorLineReplaceFon(editorFileDef, 0, 0, []cxostext.TextLine{cxostext.TextLine{textLineText: ""}})
+		editorFileDef.editorCursorLineIndex = 0
+		editorFileDef.editorCursorColumn = 0
+		return
+	}
+	editorFileDef.editorCursorColumn = 0
+}

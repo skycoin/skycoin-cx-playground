@@ -1,0 +1,12 @@
+package cxoscontext
+
+// ContextShortLabelFof returns the first whitespace-delimited token of text so
+// sidebar labels stay concise and readable without mid-word truncation.
+func ContextShortLabelFof(text str) (shortText str) {
+	var tokens ContextTokenTexts = ContextTokenTextsFof(text)
+	if tokens.tokenCount > 0 {
+		shortText = tokens.tokenTexts[0]
+		return
+	}
+	shortText = text
+}

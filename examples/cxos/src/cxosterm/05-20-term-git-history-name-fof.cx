@@ -1,0 +1,14 @@
+package cxosterm
+
+import "sys/string"
+
+// TermGitHistoryNameFof reports whether the argument of git names a
+// history inspection subcommand, the commands the sandbox keeps off.
+func TermGitHistoryNameFof(argumentText str) (historyNameFound bool) {
+	var argumentName str = argumentText
+	var spaceIndex i32 = string.ByteIndexOfFirstSubstring(argumentText, " ")
+	if spaceIndex > 0 {
+		argumentName = string.SubstringByByteRange(argumentText, 0, spaceIndex)
+	}
+	historyNameFound = string.EqualityByByteValue(argumentName, "log") || string.EqualityByByteValue(argumentName, "show") || string.EqualityByByteValue(argumentName, "blame") || string.EqualityByByteValue(argumentName, "diff") || string.EqualityByByteValue(argumentName, "reflog")
+}

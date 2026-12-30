@@ -1,0 +1,29 @@
+package cxoseditor
+
+// EditorSnapshotPushFon takes a copy of the whole buffer and the cursor before
+// an edit that changed several lines, drops the oldest snapshot at the limit,
+// and forgets the redo states, because a new edit branches away from them.
+// Each edit counts up editorEditRevision. A new edit after undoing past the
+// saved state leaves the file on disk unreachable, so the saved revision
+// becomes -1 until the next save.
+func EditorSnapshotPushFon(editorFileDef *EditorFileDef) {
+	if editorFileDef.editorUndoCount == EditorUndoDepthMax {
+		for snapshotIndex := 1; snapshotIndex < EditorUndoDepthMax; snapshotIndex++ {
+			editorFileDef.editorUndoDefs[snapshotIndex - 1] = editorFileDef.editorUndoDefs[snapshotIndex]
+		}
+		editorFileDef.editorUndoCount--
+	}
+	editorFileDef.editorUndoDefs[editorFileDef.editorUndoCount] = EditorUndoDef{
+		editorUndoLineIndex: editorFileDef.editorCursorLineIndex,
+		editorUndoColumn: editorFileDef.editorCursorColumn,
+		editorUndoRevision: editorFileDef.editorEditRevision,
+		editorUndoAfterRevision: editorFileDef.editorEditRevision + 1,
+		editorUndoLines: EditorLinesCopyFof(editorFileDef.editorLines),
+	}
+	editorFileDef.editorUndoCount++
+	editorFileDef.editorRedoCount = 0
+	if editorFileDef.editorEditRevision < editorFileDef.editorSavedRevision {
+		editorFileDef.editorSavedRevision = -1
+	}
+	editorFileDef.editorEditRevision++
+}

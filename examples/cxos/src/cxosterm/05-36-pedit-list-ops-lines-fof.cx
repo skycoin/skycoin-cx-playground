@@ -1,0 +1,16 @@
+package cxosterm
+
+import "cxostext"
+
+// PeditListOpsLinesFof lists every pedit subcommand with its argument
+// schema, so an agent finds the operations without other documentation.
+func PeditListOpsLinesFof() (resultLines []cxostext.TextLine) {
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: "PEDIT OPS pedit check <path>"})
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: "PEDIT OPS pedit add-comment <path> <line> <text>"})
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: "PEDIT OPS pedit replace-line <path> <line> <text>"})
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: "PEDIT OPS pedit insert-after <path> <line> <text>"})
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: "PEDIT OPS pedit list-ops"})
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: "PEDIT OPS guard: balanced { } ( ) [ ] quotes"})
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: "PEDIT OPS lines are 1-based; a reject keeps the disk"})
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: "PEDIT OPS TEXT keeps leading spaces and tabs"})
+}

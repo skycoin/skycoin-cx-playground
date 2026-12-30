@@ -1,0 +1,18 @@
+package cxoscontext
+
+import "cxosrender"
+
+// ContextTabButtonDrawFon draws one flat top tab with active underline.
+func ContextTabButtonDrawFon(renderState *cxosrender.RenderState, x i32, y i32, w i32, label str, active bool) {
+	if active {
+		cxosrender.RenderColorSetFon(0.06, 0.22, 0.36, 0.95)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, 22)
+		cxosrender.RenderColorSetFon(0.35, 0.92, 1.0, 1.0)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y + 20, w, 2)
+		cxosrender.RenderColorSetFon(0.45, 0.95, 1.0, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.50, 0.72, 0.86, 1.0)
+	}
+	var lx i32 = x + (w - cxosrender.RenderTextWidthFof(label, 2)) / 2
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, label, lx, y + 3, 2)
+}

@@ -1,0 +1,12 @@
+package cxosreplay
+
+import "cxoswindow"
+
+// ReplayVisibleRowsFof returns the number of timeline rows that fit in windowDef
+// below the recorded screen and state hash line of the right pane.
+func ReplayVisibleRowsFof(windowDef *cxoswindow.WindowDef) (rows i32) {
+	rows = (windowDef.windowHeight - ReplayEventRowsTop - ReplayBottomBarHeight - 28) / ReplayRowHeight
+	if rows < 1 {
+		rows = 1
+	}
+}

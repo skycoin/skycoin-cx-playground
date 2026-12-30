@@ -1,0 +1,14 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextTicketIndexByIdFof finds the ticket with the id, or -1.
+func ContextTicketIndexByIdFof(viewerState *ContextViewerState, idText str) (ticketIndex i32) {
+	ticketIndex = -1
+	for ticketIndexCandidate := 0; ticketIndexCandidate < viewerState.ticketCount; ticketIndexCandidate++ {
+		if string.EqualityByByteValue(viewerState.ticketIdTexts[ticketIndexCandidate], idText) {
+			ticketIndex = ticketIndexCandidate
+			return
+		}
+	}
+}

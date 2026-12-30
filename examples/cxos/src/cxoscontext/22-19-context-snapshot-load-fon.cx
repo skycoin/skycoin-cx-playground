@@ -1,0 +1,71 @@
+package cxoscontext
+
+import "cxostext"
+import "sys/string"
+
+// ContextSnapshotLoadFon reads contexts/<context-id>.txt and fills the opened
+// snapshot of the state. It states whether the snapshot loaded; on a read
+// failure it sets the notice and leaves the previous snapshot in place.
+func ContextSnapshotLoadFon(viewerState *ContextViewerState, contextIdText str) (snapshotLoaded bool) {
+	var readResult cxostext.FileResult = cxostext.FileReadFof(cxostext.FilePath{filePathText: sprintf("%s/%s.txt", ContextsFolderPathText, contextIdText)})
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		viewerState.noticeText = readResult.fileErrorText
+		return
+	}
+	snapshotLoaded = true
+	viewerState.contextOpenedIdText = contextIdText
+	viewerState.contextNameText = ""
+	viewerState.contextCommitText = ""
+	viewerState.contextBodyLineCount = 0
+	viewerState.contextFirstShownLineIndex = 0
+	viewerState.contextInboundCount = 0
+	viewerState.contextOutboundCount = 0
+	var sectionCode i32 = ContextSnapshotSectionNone
+	var snapshotLines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
+	for lineIndex := 0; lineIndex < len(snapshotLines); lineIndex++ {
+		var lineText str = snapshotLines[lineIndex].textLineText
+		if viewerState.contextBodyLineCount < ContextBodyLineCap {
+			viewerState.contextBodyLines[viewerState.contextBodyLineCount] = lineText
+			viewerState.contextBodyLineCount++
+		}
+		if string.ByteLength(lineText) == 0 || ContextTextStartsWithFof(lineText, "#") {
+			continue
+		}
+		var keyText str
+		var keyFound bool
+		keyText, keyFound = ContextValueAfterPrefixFof(lineText, "context-name: ")
+		if keyFound {
+			viewerState.contextNameText = keyText
+			continue
+		}
+		keyText, keyFound = ContextValueAfterPrefixFof(lineText, "snapshot-commit: ")
+		if keyFound {
+			viewerState.contextCommitText = keyText
+			continue
+		}
+		if string.EqualityByByteValue(lineText, "files:") {
+			sectionCode = ContextSnapshotSectionFiles
+			continue
+		}
+		if string.EqualityByByteValue(lineText, "inbound:") {
+			sectionCode = ContextSnapshotSectionInbound
+			continue
+		}
+		if string.EqualityByByteValue(lineText, "outbound:") {
+			sectionCode = ContextSnapshotSectionOutbound
+			continue
+		}
+		if string.EqualityByByteValue(lineText, "types:") || string.EqualityByByteValue(lineText, "functions:") || string.EqualityByByteValue(lineText, "ui-elements:") {
+			sectionCode = ContextSnapshotSectionNone
+			continue
+		}
+		if sectionCode == ContextSnapshotSectionInbound && viewerState.contextInboundCount < ContextEdgeCap {
+			viewerState.contextInboundTexts[viewerState.contextInboundCount] = lineText
+			viewerState.contextInboundCount++
+		}
+		if sectionCode == ContextSnapshotSectionOutbound && viewerState.contextOutboundCount < ContextEdgeCap {
+			viewerState.contextOutboundTexts[viewerState.contextOutboundCount] = lineText
+			viewerState.contextOutboundCount++
+		}
+	}
+}

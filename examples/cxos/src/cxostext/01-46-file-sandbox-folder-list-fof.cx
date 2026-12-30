@@ -1,0 +1,28 @@
+package cxostext
+
+import "sys/os"
+
+// FileSandboxFolderListFof lists a folder as the overlay and the disk hold it,
+// with one name on each line, sorted by its bytes. A folder the overlay
+// removed, or one that lives neither on the disk nor in the overlay, fails.
+func FileSandboxFolderListFof(folderPath FilePath) (fileResult FileResult) {
+	global FileSandbox
+	var fileSandbox *FileSandboxState = &FileSandbox
+	var folderPathText str = folderPath.filePathText
+	var diskEntryNamesText str
+	var diskFolderListed bool
+	diskEntryNamesText, diskFolderListed = os.DirectoryList(FilePathForOperatingSystemFof(folderPath))
+	if !diskFolderListed {
+		diskEntryNamesText = ""
+	}
+	if TextNamesIndexOfFof(fileSandbox.fileSandboxRemovedPathTexts, folderPathText) >= 0 {
+		diskFolderListed = false
+	}
+	// A folder the overlay made has no folder on the disk to list.
+	if !diskFolderListed && TextNamesIndexOfFof(fileSandbox.fileSandboxCreatedFolderPathTexts, folderPathText) < 0 {
+		fileResult.fileErrorCode = FileErrorCodeFolderListFailed
+		fileResult.fileErrorText = sprintf("cannot open folder ~/%s", folderPathText)
+		return
+	}
+	fileResult.fileText = TextOfNamesFof(TextNamesSortedFof(FileSandboxFolderEntryNamesFof(folderPath, diskEntryNamesText)))
+}

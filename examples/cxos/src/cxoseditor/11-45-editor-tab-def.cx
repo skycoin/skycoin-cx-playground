@@ -1,0 +1,14 @@
+package cxoseditor
+
+import "cxostext"
+
+// EditorTabDef stores one open file tab of the EDITOR window.
+type EditorTabDef struct {
+	tabFilePath cxostext.FilePath
+	tabLines []cxostext.TextLine
+	tabCursorLineIndex i32
+	tabCursorColumn i32
+	tabFirstLineIndex i32
+	tabFirstColumn i32
+	tabUnsaved bool
+}

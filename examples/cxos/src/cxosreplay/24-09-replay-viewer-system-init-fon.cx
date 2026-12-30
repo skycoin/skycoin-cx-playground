@@ -1,0 +1,9 @@
+package cxosreplay
+
+// ReplayViewerSystemInitFon sets the defaults of the REPLAY viewer. It reads
+// no file, so the boot of CX OS performs no replay disk read. The first tick
+// with the REPLAY window open loads ~/replays (ReplayFirstOpenLoadFon).
+func ReplayViewerSystemInitFon(replayState *ReplayViewerState) {
+	replayState.replayListFocused = true
+	replayState.replayLoaded = false
+}

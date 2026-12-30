@@ -1,0 +1,22 @@
+package cxosreplay
+
+import "cxoswindow"
+
+// ReplayFirstOpenLoadFon loads the list of ~/replays and opens the first trace
+// the first time the REPLAY window is open. It reads no file while the window
+// is closed, so the boot of CX OS performs no replay disk read.
+func ReplayFirstOpenLoadFon(replayState *ReplayViewerState, windowState *cxoswindow.WindowState) {
+	var replayGid cxoswindow.WindowGid = windowState.windowAppGids[cxoswindow.AppIndexReplay]
+	if !cxoswindow.WindowGidLiveFof(windowState, replayGid) {
+		return
+	}
+	if !windowState.windowMgn.windowDefs[replayGid.windowIndex].windowOpen {
+		return
+	}
+	ReplayFolderRefreshFon(replayState)
+	replayState.replayLoaded = true
+	if len(replayState.replayEntryNames) > 0 {
+		ReplayTraceLoadFon(replayState, replayState.replayEntryNames[0])
+	}
+	cxoswindow.WindowRedrawRequestFon(windowState, replayGid)
+}

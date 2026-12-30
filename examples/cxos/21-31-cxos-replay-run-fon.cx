@@ -9,8 +9,9 @@ const ReplayTicksPerSecond = 60
 const ReplayStartUnixSeconds = 1000000000
 
 // CxosReplayRunFon runs the events of a recording, each in its tick, draws
-// nothing and prints the state at the end. A line is TICK NAME NUMBER NUMBER as
-// record prints it, or TICK end, and # starts a comment.
+// nothing and prints the state at the end. It supports a # manifest metadata
+// line in the recording and echoes it to the log. A line is TICK NAME NUMBER
+// NUMBER as record prints it, or TICK end, and # starts a comment.
 func CxosReplayRunFon(cxosState *CxosState, recordingPath cxostext.FilePath) {
 	var readResult cxostext.FileResult = cxostext.FileReadFof(recordingPath)
 	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
@@ -20,7 +21,14 @@ func CxosReplayRunFon(cxosState *CxosState, recordingPath cxostext.FilePath) {
 	var recordingLines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
 	for lineIndex := 0; lineIndex < len(recordingLines); lineIndex++ {
 		var lineText str = recordingLines[lineIndex].textLineText
-		if string.ByteLength(lineText) == 0 || string.ByteIndexOfFirstSubstring(lineText, "#") == 0 {
+		if string.ByteLength(lineText) == 0 {
+			continue
+		}
+		if string.ByteIndexOfFirstSubstring(lineText, "# manifest ") == 0 {
+			printf("recording manifest %s\n", string.SubstringByByteRange(lineText, 11, string.ByteLength(lineText)))
+			continue
+		}
+		if string.ByteIndexOfFirstSubstring(lineText, "#") == 0 {
 			continue
 		}
 		var eventTickNumber i32

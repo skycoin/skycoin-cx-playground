@@ -6,3 +6,13 @@ const DesktopTaskBarAppsButtonWidth = 84
 const DesktopTaskBarFirstTabLeft = 100
 const DesktopTaskBarTabWidth = 136
 const DesktopTaskBarTabSpacing = 142
+
+// The quick buttons of the core apps, in the place of the tabs in the AI mode.
+const DesktopTaskBarCoreAppButtonWidth = 94
+const DesktopTaskBarCoreAppButtonSpacing = 98
+
+// The [AI]/[WIN] mode toggle at the right end of the task bar. Its right end
+// stands 124 pixels from the screen edge, so the frame rate text that
+// PulseTaskBarFrameRateDrawFon draws at the right of the task bar stays clear.
+const DesktopTaskBarModeButtonWidth = 84
+const DesktopTaskBarModeButtonRight = 124

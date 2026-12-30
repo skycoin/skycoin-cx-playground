@@ -1,0 +1,37 @@
+package main
+
+import "cxostext"
+import "sys/string"
+
+// CxosReplayHeadlessOnceFon executes recordingText from a fresh zero-initialized
+// headless CX OS state and returns the full observable state snapshot text.
+// The state is a local of the call, so it exists only while the pass runs and
+// the boot of the program holds no second CxosState.
+func CxosReplayHeadlessOnceFon(recordingText str, screenWidth i32, screenHeight i32) (ok bool, stateText str, errText str) {
+	var simState CxosState = CxosState{}
+	CxosSystemsInitFon(&simState, screenWidth, screenHeight)
+	simState.frameWorkMilliseconds = 1.0
+	var recordingLines []cxostext.TextLine = cxostext.TextLinesFof(recordingText)
+	for lineIndex := 0; lineIndex < len(recordingLines); lineIndex++ {
+		var lineText str = recordingLines[lineIndex].textLineText
+		if string.ByteLength(lineText) == 0 || string.ByteIndexOfFirstSubstring(lineText, "#") == 0 {
+			continue
+		}
+		var eventTickNumber i32
+		var inputEvent InputEvent
+		eventTickNumber, inputEvent = InputEventOfRecordingLineFof(lineText)
+		if inputEvent.inputEventCode == InputEventCodeCount || eventTickNumber < simState.tickNumber {
+			errText = sprintf("parse/tick error line %d", lineIndex + 1)
+			return
+		}
+		for simState.tickNumber < eventTickNumber {
+			CxosReplayTickRunFon(&simState)
+		}
+		if inputEvent.inputEventCode >= 0 {
+			InputEventAddFon(&simState.inputState, inputEvent)
+		}
+	}
+	CxosReplayTickRunFon(&simState)
+	stateText = CxosStateSnapshotTextFof(&simState)
+	ok = true
+}

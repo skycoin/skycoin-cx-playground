@@ -1,0 +1,39 @@
+package cxoscontext
+
+import "cxostext"
+import "sys/string"
+
+// ContextPromptKeyPressFon edits the command prompt while it holds the
+// keyboard. Enter runs the text as a command and closes the prompt.
+func ContextPromptKeyPressFon(viewerState *ContextViewerState, keyCode i32, modifierKeyBits i32) {
+	if modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl {
+		if keyCode == cxostext.KeyCodeLetterU {
+			viewerState.promptText = ""
+		}
+		return
+	}
+	if keyCode == cxostext.KeyCodeEscape {
+		viewerState.promptActive = false
+		viewerState.promptText = ""
+		viewerState.noticeText = "prompt closed"
+		return
+	}
+	if keyCode == cxostext.KeyCodeEnter {
+		var commandText str = viewerState.promptText
+		viewerState.promptActive = false
+		viewerState.promptText = ""
+		ContextCommandRunFon(viewerState, commandText)
+		return
+	}
+	if keyCode == cxostext.KeyCodeBackspace {
+		var textLength i32 = string.ByteLength(viewerState.promptText)
+		if textLength > 0 {
+			viewerState.promptText = string.SubstringByByteRange(viewerState.promptText, 0, textLength - 1)
+		}
+		return
+	}
+	var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
+	if characterCode >= 32 && string.ByteLength(viewerState.promptText) < ContextPromptTextCap {
+		viewerState.promptText = sprintf("%s%s", viewerState.promptText, cxostext.CharacterStringFof(characterCode))
+	}
+}

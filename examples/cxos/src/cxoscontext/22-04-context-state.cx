@@ -1,0 +1,88 @@
+package cxoscontext
+
+// ContextViewerState is the whole state of the CONTEXT viewer. It holds zero
+// package globals; the desktop integration passes one state per app, as
+// cxosvault does with VaultState.
+type ContextViewerState struct {
+	// contextLoaded is true after ContextFixturesLoadFon ran once. From the boot
+	// of the desktop until the CONTEXT window first opens it is false and every
+	// field below holds its zero value.
+	contextLoaded bool
+	// The index of the snapshots, from contexts/index.txt. The array sizes are
+	// literals, the matching caps are ContextIndexCap, ContextBodyLineCap,
+	// ContextEdgeCap, ContextRelationRowCap, ContextLogEntryCap and
+	// ContextPromptTextCap in 22-01-context-layout-sizes.cx.
+	contextIdTexts [8]str
+	contextNameTexts [8]str
+	contextCount i32
+	contextSelectedIndex i32
+	// The inbound and outbound edges of every indexed context (flat 8 x 12),
+	// read once with the index, so the master table and the relation rows show
+	// the edges without reading a snapshot again.
+	contextAllInboundTexts [96]str
+	contextAllInboundCounts [8]i32
+	contextAllOutboundTexts [96]str
+	contextAllOutboundCounts [8]i32
+
+	// The opened snapshot context and back-navigation history.
+	contextOpenedIdText str
+	contextNameText str
+	contextCommitText str
+	contextBackIds [16]str
+	contextBackCount i32
+	contextBodyLines [160]str
+	contextBodyLineCount i32
+	contextFirstShownLineIndex i32
+	contextHighlightedLineIndex i32
+	contextInboundTexts [12]str
+	contextInboundCount i32
+	contextOutboundTexts [12]str
+	contextOutboundCount i32
+
+	// The relation explorer / kcg-code-explorer tabs, filters, and flat edge rows.
+	activeTabCode i32
+	importDirectionCode i32
+	importFilterContextIndex i32
+	violFilterCode i32
+	importFromTexts [64]str
+	importToTexts [64]str
+	importRawTargets [64]str
+	importSourceCtxIndexes [64]i32
+	importTargetCtxIndexes [64]i32
+	// importInboundFlags marks the rows whose edge points into the source context.
+	importInboundFlags [64]bool
+	importRowCount i32
+	importSelectedIndex i32
+	importFirstShownIndex i32
+	violSelectedIndex i32
+	violFirstShownIndex i32
+	inspectedKindCode i32
+	inspectedIndex i32
+	relationRowDefs [64]ContextRelationRowDef
+	relationRowCount i32
+	relationSelectedIndex i32
+	relationFirstShownIndex i32
+	relationFocused bool
+
+	// The sandbox workflow log, mirrored to contexts/violations.txt on every
+	// mutation.
+	commentContextIds [32]str
+	commentTexts [32]str
+	commentCount i32
+	violationIdTexts [32]str
+	violationContextIds [32]str
+	violationSymbolTexts [32]str
+	violationRuleTexts [32]str
+	violationOpenFlags [32]bool
+	violationCount i32
+	ticketIdTexts [32]str
+	ticketViolationIds [32]str
+	ticketSummaryTexts [32]str
+	ticketCount i32
+
+	// The bottom command prompt.
+	promptActive bool
+	promptText str
+
+	noticeText str
+}

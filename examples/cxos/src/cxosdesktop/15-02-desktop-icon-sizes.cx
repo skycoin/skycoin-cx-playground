@@ -2,8 +2,10 @@ package cxosdesktop
 
 import "cxoswindow"
 
-// The column of icons down the left side of the screen.
+// The columns of icons down the left side of the screen.
 const DesktopIconLeft = 18
+const DesktopIconSecondColumnLeft = 124
+const DesktopIconFirstColumnCount = 9
 const DesktopIconFirstTop = cxoswindow.DeskDeeplineTopBarHeight + 16
 const DesktopIconWidth = 92
 const DesktopIconHeight = 66

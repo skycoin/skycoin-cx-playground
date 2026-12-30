@@ -1,0 +1,54 @@
+package cxosreplay
+
+import "cxoswindow"
+
+// ReplayMousePressFon handles clicking traces, timeline rows, and bottom buttons.
+func ReplayMousePressFon(replayState *ReplayViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, contentX i32, contentY i32) {
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var windowY i32 = contentY + cxoswindow.WindowTitleBarHeight
+	var botTop i32 = windowDef.windowHeight - ReplayBottomBarHeight
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+	// Bottom transport buttons
+	if windowY >= botTop + 4 && windowY <= botTop + 28 {
+		if contentX >= 10 && contentX < 86 {
+			replayState.replayPlaying = false
+			replayState.replayStepIndex--
+			ReplayStepClampFon(replayState, windowDef)
+		} else if contentX >= 94 && contentX < 170 {
+			replayState.replayPlaying = false
+			replayState.replayStepIndex++
+			ReplayStepClampFon(replayState, windowDef)
+		} else if contentX >= 178 && contentX < 256 {
+			replayState.replayPlaying = !replayState.replayPlaying
+		} else if contentX >= 264 && contentX < 338 {
+			replayState.replayPlaying = false
+			replayState.replayStepIndex = 0
+			ReplayStepClampFon(replayState, windowDef)
+			replayState.replayNoticeText = "reset to step 1"
+		} else if contentX >= 346 && contentX < 442 {
+			ReplayTraceVerifyTwoPassFon(replayState)
+		} else if contentX >= 450 && contentX < 534 {
+			ReplayFolderRefreshFon(replayState)
+			replayState.replayNoticeText = sprintf("refreshed (%d traces)", len(replayState.replayEntryNames))
+		}
+		return
+	}
+	// Left trace list click
+	if contentX < ReplayLeftPaneWidth && windowY >= 76 && windowY < botTop {
+		var picked i32 = replayState.replayFirstEntryIndex + (windowY - 76) / ReplayRowHeight
+		if picked >= 0 && picked < len(replayState.replayEntryNames) {
+			replayState.replaySelectedIndex = picked
+			ReplayTraceLoadFon(replayState, replayState.replayEntryNames[picked])
+		}
+		return
+	}
+	// Right event timeline click, below the recorded screen and state hash line
+	if contentX > ReplayLeftPaneWidth && windowY >= ReplayEventRowsTop && windowY < botTop {
+		var evPicked i32 = replayState.replayFirstShownEvent + (windowY - ReplayEventRowsTop) / ReplayRowHeight
+		if evPicked >= 0 && evPicked < replayState.replayEventCount {
+			replayState.replayPlaying = false
+			replayState.replayStepIndex = evPicked
+			ReplayStepClampFon(replayState, windowDef)
+		}
+	}
+}

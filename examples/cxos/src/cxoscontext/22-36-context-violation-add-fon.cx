@@ -1,0 +1,19 @@
+package cxoscontext
+
+// ContextViolationAddFon files a violation with the next deterministic id
+// V-001, V-002, ... and saves the log.
+func ContextViolationAddFon(viewerState *ContextViewerState, contextIdText str, symbolText str, ruleText str) {
+	if viewerState.violationCount >= ContextLogEntryCap {
+		viewerState.noticeText = sprintf("violation log is full, %d entries", ContextLogEntryCap)
+		return
+	}
+	var violationIndex i32 = viewerState.violationCount
+	viewerState.violationIdTexts[violationIndex] = ContextWorkflowIdTextFof("V", violationIndex + 1)
+	viewerState.violationContextIds[violationIndex] = contextIdText
+	viewerState.violationSymbolTexts[violationIndex] = symbolText
+	viewerState.violationRuleTexts[violationIndex] = ruleText
+	viewerState.violationOpenFlags[violationIndex] = true
+	viewerState.violationCount++
+	ContextLogSaveFon(viewerState)
+	viewerState.noticeText = sprintf("violation %s filed on %s", viewerState.violationIdTexts[violationIndex], contextIdText)
+}

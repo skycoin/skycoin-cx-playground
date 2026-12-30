@@ -25,3 +25,17 @@ jobs:
         with:
           name: browsertest-results
           path: browsertest/results
+
+  cxos-behavioral-cut:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # The behavioral-cut replays compile examples/cxos, which import sys/gl
+      # and sys/glfw, so cx needs the cxfx tag. GLFW's X11 backend needs these
+      # headers to build. A replay returns before glfw.Init, so the runner
+      # needs no display.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1-mesa-dev xorg-dev
+      - run: make cxos-behavioral-cut

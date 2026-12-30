@@ -5,6 +5,11 @@ import "sys/string"
 
 // FileRemoveFon removes a file. It never removes the home folder.
 func FileRemoveFon(filePath FilePath) (fileResult FileResult) {
+	// The file sandbox overlay records the removal in memory during a VERIFY 2x pass.
+	if FileSandboxActiveFof() {
+		fileResult = FileSandboxRemoveFon(filePath)
+		return
+	}
 	if string.ByteLength(filePath.filePathText) == 0 || !os.Remove(filePath.filePathText) {
 		fileResult.fileErrorCode = FileErrorCodeRemoveFailed
 		fileResult.fileErrorText = sprintf("cannot remove ~/%s", filePath.filePathText)

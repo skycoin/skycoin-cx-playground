@@ -1,0 +1,115 @@
+package cxoscontext
+
+import "cxosrender"
+
+// ContextMasterTableDrawFon draws the left table for CONTEXTS, IMPORTS, or
+// VIOLATIONS in kcg-code-explorer column style.
+func ContextMasterTableDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, splitX i32, botTop i32) {
+	var cols i32 = (splitX - 18) / 12
+	if cols < 16 {
+		cols = 16
+	}
+	var visRows i32 = (botTop - 110) / 22
+	if visRows < 1 {
+		visRows = 1
+	}
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 8, 103, splitX - 16, 1)
+	if viewerState.activeTabCode == ContextTabContexts {
+		cxosrender.RenderColorSetFon(0.45, 0.75, 0.90, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof("ID       PACKAGE       IN  OUT", cols), 10, 84, 2)
+		for i := 0; i < viewerState.contextCount; i++ {
+			var rowY i32 = 108 + i * 22
+			if rowY + 20 > botTop {
+				break
+			}
+			var sel bool = i == viewerState.contextSelectedIndex
+			if sel {
+				cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.95)
+				cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, rowY - 1, splitX - 12, 22)
+				cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+			} else {
+				cxosrender.RenderColorSetFon(0.68, 0.90, 1.0, 1.0)
+			}
+			var line str = sprintf("%s %s %d   %d", ContextPadRightFof(viewerState.contextIdTexts[i], 8), ContextPadRightFof(ContextShortLabelFof(viewerState.contextNameTexts[i]), 13), viewerState.contextAllInboundCounts[i], viewerState.contextAllOutboundCounts[i])
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(line, cols), 10, rowY + 2, 2)
+		}
+		return
+	}
+	if viewerState.activeTabCode == ContextTabImports {
+		cxosrender.RenderColorSetFon(0.45, 0.75, 0.90, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof("FROM          -> TO            DIR", cols), 10, 84, 2)
+		if viewerState.importRowCount == 0 {
+			cxosrender.RenderColorSetFon(0.50, 0.68, 0.80, 1.0)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, "no import edges match filter", 10, 112, 2)
+			return
+		}
+		for r := 0; r < visRows; r++ {
+			var idx i32 = viewerState.importFirstShownIndex + r
+			if idx >= viewerState.importRowCount {
+				break
+			}
+			var rowY i32 = 108 + r * 22
+			var sel bool = idx == viewerState.importSelectedIndex
+			if sel {
+				cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.95)
+				cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, rowY - 1, splitX - 12, 22)
+				cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+			} else if viewerState.importInboundFlags[idx] {
+				cxosrender.RenderColorSetFon(0.40, 0.95, 0.78, 1.0)
+			} else {
+				cxosrender.RenderColorSetFon(1.0, 0.82, 0.45, 1.0)
+			}
+			var dirWord str = "OUT"
+			if viewerState.importInboundFlags[idx] {
+				dirWord = "IN"
+			}
+			var line str = sprintf("%s -> %s %s", ContextPadRightFof(viewerState.importFromTexts[idx], 13), ContextPadRightFof(viewerState.importToTexts[idx], 13), dirWord)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(line, cols), 10, rowY + 2, 2)
+		}
+		return
+	}
+	// VIOLATIONS tab
+	cxosrender.RenderColorSetFon(0.45, 0.75, 0.90, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof("ID     KIND  CTX     SUMMARY", cols), 10, 84, 2)
+	var total i32 = ContextViolTableCountFof(viewerState)
+	if total == 0 {
+		cxosrender.RenderColorSetFon(0.50, 0.68, 0.80, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, "no items yet (use +CMT/+VIOL/+TKT)", 10, 112, 2)
+		return
+	}
+	for r := 0; r < visRows; r++ {
+		var rowIdx i32 = viewerState.violFirstShownIndex + r
+		if rowIdx >= total {
+			break
+		}
+		var kindCode i32
+		var rawIdx i32
+		kindCode, rawIdx = ContextViolRowResolveFof(viewerState, rowIdx)
+		var rowY i32 = 108 + r * 22
+		if rowIdx == viewerState.violSelectedIndex {
+			cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.95)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, rowY - 1, splitX - 12, 22)
+			cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+		} else if kindCode == ContextInspectKindViolation && viewerState.violationOpenFlags[rawIdx] {
+			cxosrender.RenderColorSetFon(1.0, 0.48, 0.52, 1.0)
+		} else if kindCode == ContextInspectKindViolation {
+			cxosrender.RenderColorSetFon(0.45, 0.92, 0.65, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.68, 0.88, 0.98, 1.0)
+		}
+		var rowText str = ""
+		if kindCode == ContextInspectKindViolation {
+			var st str = "DONE"
+			if viewerState.violationOpenFlags[rawIdx] {
+				st = "OPEN"
+			}
+			rowText = sprintf("%s %s %s %s", ContextPadRightFof(viewerState.violationIdTexts[rawIdx], 6), ContextPadRightFof(st, 5), ContextPadRightFof(viewerState.violationContextIds[rawIdx], 7), viewerState.violationSymbolTexts[rawIdx])
+		} else if kindCode == ContextInspectKindComment {
+			rowText = sprintf("C-%s  CMT   %s %s", ContextNumberThreeDigitTextFof(rawIdx + 1), ContextPadRightFof(viewerState.commentContextIds[rawIdx], 7), viewerState.commentTexts[rawIdx])
+		} else if kindCode == ContextInspectKindTicket {
+			rowText = sprintf("%s TKT   %s %s", ContextPadRightFof(viewerState.ticketIdTexts[rawIdx], 6), ContextPadRightFof(viewerState.ticketViolationIds[rawIdx], 7), viewerState.ticketSummaryTexts[rawIdx])
+		}
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(rowText, cols), 10, rowY + 2, 2)
+	}
+}

@@ -3,21 +3,30 @@ package cxoseditor
 import "cxoswindow"
 import "sys/string"
 
-// EditorTitleUpdateFon puts the file name in the title, with a * while there are
-// unsaved changes. The window then asks before it closes.
+// EditorTitleUpdateFon puts the file name in the title, with a * while the text
+// on screen or any tab of the window has unsaved changes. The window then asks
+// before it closes.
 func EditorTitleUpdateFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	// The tab on screen keeps its changes in editorUnsaved alone, for example
+	// after ctrl+S, so its copy gets them before the copies of all tabs are read.
+	EditorSyncActiveTabFon(editorFileDef)
+	var anyUnsaved bool = EditorAnyUnsavedFof(editorFileDef)
 	var fileName str = "new file"
 	if string.ByteLength(editorFileDef.editorFilePath.filePathText) > 0 {
 		fileName = sprintf("~/%s", editorFileDef.editorFilePath.filePathText)
 	}
-	var titleText str = sprintf("EDITOR // %s", fileName)
-	if editorFileDef.editorUnsaved {
-		titleText = sprintf("EDITOR // * %s", fileName)
+	var appLabel str = "EDITOR"
+	if windowDef.windowAppIndex == cxoswindow.AppIndexTedit {
+		appLabel = "TEDIT"
+	}
+	var titleText str = sprintf("%s // %s", appLabel, fileName)
+	if anyUnsaved {
+		titleText = sprintf("%s // * %s", appLabel, fileName)
 	}
 	if !string.EqualityByByteValue(windowDef.windowTitle.windowTitleText, titleText) {
 		windowDef.windowTitle.windowTitleText = titleText
 		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
 	}
-	windowDef.windowCloseHeld = editorFileDef.editorUnsaved
+	windowDef.windowCloseHeld = anyUnsaved
 }

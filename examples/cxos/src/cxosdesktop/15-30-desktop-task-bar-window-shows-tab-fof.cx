@@ -1,0 +1,19 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+// DesktopTaskBarWindowShowsTabFof is true when the window needs a tab on the
+// task bar. In the AI mode the first windows of the core apps have no tab,
+// because the fixed quick button of their app is already on the task bar.
+func DesktopTaskBarWindowShowsTabFof(windowState *cxoswindow.WindowState, windowAppIndex i32) (showsTab bool) {
+	showsTab = true
+	if !windowState.windowAiMode {
+		return
+	}
+	for coreIndex := 0; coreIndex < DesktopTaskBarCoreAppCount; coreIndex++ {
+		if DesktopTaskBarCoreAppIndexFof(coreIndex) == windowAppIndex {
+			showsTab = false
+			return
+		}
+	}
+}

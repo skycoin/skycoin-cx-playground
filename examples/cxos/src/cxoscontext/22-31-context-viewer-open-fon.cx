@@ -1,0 +1,46 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextViewerOpenFon opens a snapshot context by id, selects it in the
+// index, expands its node and rebuilds the relation explorer rows. A target
+// can be a context id (ctx-001) or a package name that an edge names
+// (cxosvault); the index maps the package name to its snapshot.
+func ContextViewerOpenFon(viewerState *ContextViewerState, targetText str) {
+	var openIdText str = targetText
+	var indexEntryIndex i32 = ContextIndexIndexOfIdFof(viewerState, targetText)
+	if indexEntryIndex < 0 {
+		indexEntryIndex = ContextIndexIndexOfPackageNameFof(viewerState, targetText)
+		if indexEntryIndex >= 0 {
+			openIdText = viewerState.contextIdTexts[indexEntryIndex]
+		}
+	}
+	if indexEntryIndex < 0 {
+		viewerState.noticeText = sprintf("no context or package %s in the index", targetText)
+		return
+	}
+	var prevOpenedId str = viewerState.contextOpenedIdText
+	var bodyLineCountBefore i32 = viewerState.contextBodyLineCount
+	var snapshotLoaded bool
+	snapshotLoaded = ContextSnapshotLoadFon(viewerState, openIdText)
+	if !snapshotLoaded {
+		return
+	}
+	if viewerState.contextBodyLineCount == 0 && bodyLineCountBefore == 0 {
+		return
+	}
+	if string.ByteLength(prevOpenedId) > 0 && !string.EqualityByByteValue(prevOpenedId, openIdText) {
+		if viewerState.contextBackCount < 16 {
+			viewerState.contextBackIds[viewerState.contextBackCount] = prevOpenedId
+			viewerState.contextBackCount++
+		}
+	}
+	viewerState.contextSelectedIndex = indexEntryIndex
+	viewerState.importFilterContextIndex = indexEntryIndex
+	viewerState.inspectedKindCode = ContextInspectKindContext
+	viewerState.inspectedIndex = indexEntryIndex
+	viewerState.contextHighlightedLineIndex = -1
+	viewerState.noticeText = sprintf("opened %s %s", openIdText, viewerState.contextNameText)
+	ContextRelationRowsBuildFon(viewerState)
+	ContextRelationSelectionToContextFon(viewerState, indexEntryIndex)
+}

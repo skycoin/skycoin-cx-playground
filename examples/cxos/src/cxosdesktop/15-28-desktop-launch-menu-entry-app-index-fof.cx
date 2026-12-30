@@ -1,0 +1,35 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+// DesktopLaunchMenuEntryAppIndexFof returns the app that the menu entry
+// entryIndex opens, or -1 for RESTART DEEPLINE. The table is written as a
+// function, because this build reads a package []i32 table back as zeros.
+func DesktopLaunchMenuEntryAppIndexFof(entryIndex i32) (appIndex i32) {
+	appIndex = -1
+	if entryIndex == 0 {
+		appIndex = cxoswindow.AppIndexTerm
+	} else if entryIndex == 1 {
+		appIndex = cxoswindow.AppIndexVault
+	} else if entryIndex == 2 {
+		appIndex = cxoswindow.AppIndexPulse
+	} else if entryIndex == 3 {
+		appIndex = cxoswindow.AppIndexTrace
+	} else if entryIndex == 4 {
+		appIndex = cxoswindow.AppIndexBevelDesk
+	} else if entryIndex == 5 {
+		appIndex = cxoswindow.AppIndexAbout
+	} else if entryIndex == 6 {
+		appIndex = cxoswindow.AppIndexSkychat
+	} else if entryIndex == 7 {
+		appIndex = cxoswindow.AppIndexAgent
+	} else if entryIndex == 8 {
+		appIndex = cxoswindow.AppIndexEditor
+	} else if entryIndex == 9 {
+		appIndex = cxoswindow.AppIndexContext
+	} else if entryIndex == 10 {
+		appIndex = cxoswindow.AppIndexTedit
+	} else if entryIndex == 11 {
+		appIndex = cxoswindow.AppIndexReplay
+	}
+}

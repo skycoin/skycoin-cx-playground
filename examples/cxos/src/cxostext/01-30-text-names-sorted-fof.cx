@@ -1,0 +1,18 @@
+package cxostext
+
+// TextNamesSortedFof gives the names sorted by their bytes. An insertion sort
+// keeps the order the same on every machine.
+func TextNamesSortedFof(names []str) (sortedNames []str) {
+	sortedNames = []str{}
+	for nameIndex := 0; nameIndex < len(names); nameIndex++ {
+		var insertIndex i32 = len(sortedNames)
+		for insertIndex > 0 && TextLessByByteValueFof(names[nameIndex], sortedNames[insertIndex - 1]) {
+			insertIndex--
+		}
+		sortedNames = append(sortedNames, "")
+		for shiftIndex := len(sortedNames) - 1; shiftIndex > insertIndex; shiftIndex-- {
+			sortedNames[shiftIndex] = sortedNames[shiftIndex - 1]
+		}
+		sortedNames[insertIndex] = names[nameIndex]
+	}
+}

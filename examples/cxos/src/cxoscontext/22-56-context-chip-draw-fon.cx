@@ -1,0 +1,28 @@
+package cxoscontext
+
+import "cxosrender"
+
+// ContextChipDrawFon draws one filter or direction pill in Row 2.
+func ContextChipDrawFon(renderState *cxosrender.RenderState, x i32, y i32, w i32, label str, active bool, filterChip bool) {
+	if filterChip {
+		cxosrender.RenderColorSetFon(0.20, 0.12, 0.30, 0.95)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, 20)
+		cxosrender.RenderColorSetFon(0.75, 0.55, 0.92, 1.0)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(x), i32.f32(y), i32.f32(w), 20.0, 1.0)
+		cxosrender.RenderColorSetFon(0.88, 0.72, 1.0, 1.0)
+	} else if active {
+		cxosrender.RenderColorSetFon(0.10, 0.34, 0.52, 0.95)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, 20)
+		cxosrender.RenderColorSetFon(0.40, 0.92, 1.0, 1.0)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(x), i32.f32(y), i32.f32(w), 20.0, 1.0)
+		cxosrender.RenderColorSetFon(1.0, 0.94, 0.65, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.03, 0.10, 0.18, 0.90)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, x, y, w, 20)
+		cxosrender.RenderColorSetFon(0.16, 0.42, 0.62, 0.85)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(x), i32.f32(y), i32.f32(w), 20.0, 1.0)
+		cxosrender.RenderColorSetFon(0.58, 0.80, 0.92, 1.0)
+	}
+	var lx i32 = x + (w - cxosrender.RenderTextWidthFof(label, 2)) / 2
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, label, lx, y + 2, 2)
+}

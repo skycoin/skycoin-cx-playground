@@ -1,0 +1,12 @@
+package cxostext
+
+// FileSandboxBeginFon starts the copy-on-write overlay with no entry in it.
+// Until FileSandboxEndFon, FileWriteFon, FileRemoveFon and FileFolderCreateFon
+// change the overlay in memory only, so a replayed trace leaves the files of
+// the user as they are.
+func FileSandboxBeginFon() {
+	global FileSandbox
+	FileSandbox = FileSandboxState{}
+	var fileSandbox *FileSandboxState = &FileSandbox
+	fileSandbox.fileSandboxActive = true
+}

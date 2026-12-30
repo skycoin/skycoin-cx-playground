@@ -1,0 +1,17 @@
+package cxoscontext
+
+// ContextViolationCloseFon closes a violation by id and saves the log.
+func ContextViolationCloseFon(viewerState *ContextViewerState, violationIdText str) {
+	var violationIndex i32 = ContextViolationIndexByIdFof(viewerState, violationIdText)
+	if violationIndex < 0 {
+		viewerState.noticeText = sprintf("no violation %s", violationIdText)
+		return
+	}
+	if !viewerState.violationOpenFlags[violationIndex] {
+		viewerState.noticeText = sprintf("%s is closed already", violationIdText)
+		return
+	}
+	viewerState.violationOpenFlags[violationIndex] = false
+	ContextLogSaveFon(viewerState)
+	viewerState.noticeText = sprintf("%s closed", violationIdText)
+}

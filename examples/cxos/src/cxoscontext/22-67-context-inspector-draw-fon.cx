@@ -1,0 +1,107 @@
+package cxoscontext
+
+import "cxosrender"
+
+// ContextInspectorDrawFon draws the kcg-code-explorer right key-value object
+// inspector with explicit action buttons (never auto-jumping left selection).
+func ContextInspectorDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, leftX i32, w i32, botTop i32) {
+	var cols i32 = (w - leftX - 10) / 12
+	if cols < 14 {
+		cols = 14
+	}
+	cxosrender.RenderColorSetFon(0.45, 0.90, 1.0, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "INSPECTOR", leftX, 84, 2)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, leftX, 103, w - leftX - 10, 1)
+	var y i32 = 112
+	if viewerState.inspectedKindCode == ContextInspectKindImport && viewerState.inspectedIndex >= 0 && viewerState.inspectedIndex < viewerState.importRowCount {
+		var idx i32 = viewerState.inspectedIndex
+		var srcIdx i32 = viewerState.importSourceCtxIndexes[idx]
+		var tgtIdx i32 = viewerState.importTargetCtxIndexes[idx]
+		var dirText str = "outbound"
+		if viewerState.importInboundFlags[idx] {
+			dirText = "inbound"
+		}
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "kind", "import edge", false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "from", viewerState.importFromTexts[idx], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "to", viewerState.importToTexts[idx], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "dir", dirText, false)
+		y = y + 24
+		if srcIdx >= 0 && srcIdx < viewerState.contextCount {
+			ContextInspectorRowDrawFon(renderState, leftX, y, cols, "in ctx", viewerState.contextIdTexts[srcIdx], false)
+			y = y + 24
+		}
+		if tgtIdx >= 0 && tgtIdx < viewerState.contextCount {
+			ContextInspectorRowDrawFon(renderState, leftX, y, cols, "target", viewerState.contextIdTexts[tgtIdx], true)
+			y = y + 32
+			if y + 54 < botTop {
+				ContextButtonDrawFon(renderState, leftX, y, 224, 24, sprintf("OPEN %s", viewerState.contextIdTexts[tgtIdx]), false)
+				ContextButtonDrawFon(renderState, leftX, y + 30, 224, 24, sprintf("FILTER %s", viewerState.contextIdTexts[tgtIdx]), false)
+			}
+		} else {
+			ContextInspectorRowDrawFon(renderState, leftX, y, cols, "target", "(external)", false)
+			y = y + 32
+			if y + 26 < botTop {
+				ContextButtonDrawFon(renderState, leftX, y, 224, 24, "LOCATE IN SNAPSHOT", false)
+			}
+		}
+		return
+	}
+	if viewerState.inspectedKindCode == ContextInspectKindViolation && viewerState.inspectedIndex >= 0 && viewerState.inspectedIndex < viewerState.violationCount {
+		var vi i32 = viewerState.inspectedIndex
+		var st str = "closed"
+		if viewerState.violationOpenFlags[vi] {
+			st = "open"
+		}
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "id", viewerState.violationIdTexts[vi], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "status", st, viewerState.violationOpenFlags[vi])
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "ctx", viewerState.violationContextIds[vi], false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "symbol", viewerState.violationSymbolTexts[vi], false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "rule", viewerState.violationRuleTexts[vi], false)
+		return
+	}
+	if viewerState.inspectedKindCode == ContextInspectKindComment && viewerState.inspectedIndex >= 0 && viewerState.inspectedIndex < viewerState.commentCount {
+		var ci i32 = viewerState.inspectedIndex
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "kind", "comment", false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "ctx", viewerState.commentContextIds[ci], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "text", viewerState.commentTexts[ci], false)
+		return
+	}
+	if viewerState.inspectedKindCode == ContextInspectKindTicket && viewerState.inspectedIndex >= 0 && viewerState.inspectedIndex < viewerState.ticketCount {
+		var ti i32 = viewerState.inspectedIndex
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "id", viewerState.ticketIdTexts[ti], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "viol", viewerState.ticketViolationIds[ti], false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "summary", viewerState.ticketSummaryTexts[ti], false)
+		return
+	}
+	// Default: inspect selected context object
+	var ci2 i32 = viewerState.inspectedIndex
+	if ci2 < 0 || ci2 >= viewerState.contextCount {
+		ci2 = viewerState.contextSelectedIndex
+	}
+	if ci2 >= 0 && ci2 < viewerState.contextCount {
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "id", viewerState.contextIdTexts[ci2], true)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "package", ContextShortLabelFof(viewerState.contextNameTexts[ci2]), false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "inbound", sprintf("%d packages", viewerState.contextAllInboundCounts[ci2]), false)
+		y = y + 24
+		ContextInspectorRowDrawFon(renderState, leftX, y, cols, "outbound", sprintf("%d packages", viewerState.contextAllOutboundCounts[ci2]), false)
+		y = y + 32
+		if y + 54 < botTop {
+			ContextButtonDrawFon(renderState, leftX, y, 224, 24, "FILTER IMPORTS", false)
+			ContextButtonDrawFon(renderState, leftX, y + 30, 224, 24, "OPEN PROJECTION", false)
+		}
+	}
+}

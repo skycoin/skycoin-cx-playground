@@ -1,0 +1,17 @@
+package cxoseditor
+
+// EditorAnyUnsavedFof returns true when the text on screen has unsaved changes,
+// or when one tab of editorTabs holds unsaved changes in its copy. A
+// close of the window loses the text of every tab, so the title and the close
+// hold of the window ask this function and not only editorUnsaved.
+func EditorAnyUnsavedFof(editorFileDef *EditorFileDef) (anyUnsaved bool) {
+	if editorFileDef.editorUnsaved {
+		return true
+	}
+	for tabIndex := 0; tabIndex < len(editorFileDef.editorTabs); tabIndex++ {
+		if editorFileDef.editorTabs[tabIndex].tabUnsaved {
+			return true
+		}
+	}
+	return false
+}

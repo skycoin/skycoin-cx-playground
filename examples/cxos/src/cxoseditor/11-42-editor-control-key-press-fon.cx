@@ -1,0 +1,82 @@
+package cxoseditor
+
+import "cxostext"
+import "cxoswindow"
+
+// EditorControlKeyPressFon runs the shortcuts that hold Ctrl.
+func EditorControlKeyPressFon(editorState *EditorState, editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, keyCode i32, modifierKeyBits i32) {
+	editorFileDef.editorPathInputText = ""
+	var shiftPressed bool = modifierKeyBits & cxostext.ModifierKeyBitShift == cxostext.ModifierKeyBitShift
+	if keyCode == cxostext.KeyCodeLetterS {
+		EditorFileSaveFon(editorFileDef)
+	} else if keyCode == cxostext.KeyCodeLetterO && editorFileDef.editorUnsaved {
+		editorFileDef.editorNoticeText = "not saved, ctrl+S saves"
+	} else if keyCode == cxostext.KeyCodeLetterO {
+		editorFileDef.editorPathPurposeCode = EditorPathPurposeCodeOpen
+	} else if keyCode == cxostext.KeyCodeLetterN {
+		EditorBufferNewFon(editorFileDef, windowState, windowGid)
+	} else if keyCode == cxostext.KeyCodeLetterZ && shiftPressed {
+		EditorRedoFon(editorFileDef)
+	} else if keyCode == cxostext.KeyCodeLetterZ {
+		EditorUndoFon(editorFileDef)
+	} else if keyCode == cxostext.KeyCodeLetterY {
+		EditorRedoFon(editorFileDef)
+	} else if keyCode == cxostext.KeyCodeLetterA {
+		editorFileDef.editorSelectActive = true
+		editorFileDef.editorSelectAnchorLineIndex = 0
+		editorFileDef.editorSelectAnchorColumn = 0
+		editorFileDef.editorCursorLineIndex = len(editorFileDef.editorLines) - 1
+		editorFileDef.editorCursorColumn = string.ByteLength(editorFileDef.editorLines[editorFileDef.editorCursorLineIndex].textLineText)
+		editorFileDef.editorNoticeText = "all selected"
+	} else if keyCode == cxostext.KeyCodeLetterC {
+		if editorFileDef.editorSelectActive {
+			editorState.editorClipboardText = EditorSelectionTextFof(editorFileDef)
+			editorFileDef.editorNoticeText = "copied"
+		} else {
+			editorState.editorClipboardText = sprintf("%s\n", editorFileDef.editorLines[editorFileDef.editorCursorLineIndex].textLineText)
+			editorFileDef.editorNoticeText = "line copied"
+		}
+	} else if keyCode == cxostext.KeyCodeLetterX {
+		EditorSnapshotPushFon(editorFileDef)
+		if editorFileDef.editorSelectActive {
+			editorState.editorClipboardText = EditorSelectionTextFof(editorFileDef)
+			EditorSelectionRemoveFon(editorFileDef)
+			editorFileDef.editorNoticeText = "cut"
+		} else {
+			EditorLineDeleteFon(editorState, editorFileDef)
+			editorFileDef.editorNoticeText = "line cut"
+		}
+	} else if keyCode == cxostext.KeyCodeLetterV {
+		EditorPasteFon(editorState, editorFileDef)
+	} else if keyCode == cxostext.KeyCodeLetterF {
+		editorFileDef.editorPathPurposeCode = EditorPathPurposeCodeFind
+		editorFileDef.editorPathInputText = ""
+	} else if keyCode == cxostext.KeyCodeLetterG {
+		editorFileDef.editorPathPurposeCode = EditorPathPurposeCodeGoto
+		editorFileDef.editorPathInputText = ""
+	} else if keyCode == cxostext.KeyCodeLetterK {
+		EditorLineDeleteFon(editorState, editorFileDef)
+		editorFileDef.editorNoticeText = "line cut"
+	} else if keyCode == cxostext.KeyCodeSlash {
+		EditorLineCommentToggleFon(editorFileDef)
+	} else if keyCode == cxostext.KeyCodeLetterB {
+		if windowState.windowMgn.windowDefs[windowGid.windowIndex].windowAppIndex == cxoswindow.AppIndexEditor {
+			EditorSidebarToggleFon(editorFileDef, windowState, windowGid)
+		}
+	} else if keyCode == cxostext.KeyCodeLetterW && windowState.windowMgn.windowDefs[windowGid.windowIndex].windowAppIndex == cxoswindow.AppIndexEditor {
+		EditorTabCloseFon(editorFileDef, windowState, windowGid, editorFileDef.editorActiveTabIndex)
+	} else if keyCode == cxostext.KeyCodeTab && windowState.windowMgn.windowDefs[windowGid.windowIndex].windowAppIndex == cxoswindow.AppIndexEditor && len(editorFileDef.editorTabs) > 1 {
+		EditorTabSwitchFon(editorFileDef, windowState, windowGid, (editorFileDef.editorActiveTabIndex + 1) % len(editorFileDef.editorTabs))
+	} else if keyCode == cxostext.KeyCodeArrowLeft || keyCode == cxostext.KeyCodeArrowRight {
+		editorFileDef.editorSelectActive = false
+		EditorWordJumpFon(editorFileDef, keyCode == cxostext.KeyCodeArrowRight)
+	} else if keyCode == cxostext.KeyCodeHome {
+		editorFileDef.editorSelectActive = false
+		editorFileDef.editorCursorLineIndex = 0
+		editorFileDef.editorCursorColumn = 0
+	} else if keyCode == cxostext.KeyCodeEnd {
+		editorFileDef.editorSelectActive = false
+		editorFileDef.editorCursorLineIndex = len(editorFileDef.editorLines) - 1
+		editorFileDef.editorCursorColumn = string.ByteLength(editorFileDef.editorLines[editorFileDef.editorCursorLineIndex].textLineText)
+	}
+}

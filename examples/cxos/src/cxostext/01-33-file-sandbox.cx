@@ -1,0 +1,5 @@
+package cxostext
+
+// FileSandbox is the one overlay of the process. The VERIFY 2x replay begins it
+// before a headless pass and ends it after the pass, see FileSandboxBeginFon.
+var FileSandbox FileSandboxState

@@ -1,0 +1,37 @@
+package cxoscontext
+
+// ContextRelationSelectionClampFon keeps the selection on a visible row and
+// clamps relationFirstShownIndex to the lower RELATIONS scroll range.
+func ContextRelationSelectionClampFon(viewerState *ContextViewerState) {
+	if viewerState.relationRowCount == 0 {
+		viewerState.relationSelectedIndex = 0
+		viewerState.relationFirstShownIndex = 0
+		return
+	}
+	if viewerState.relationSelectedIndex < 0 {
+		viewerState.relationSelectedIndex = 0
+	}
+	if viewerState.relationSelectedIndex >= viewerState.relationRowCount {
+		viewerState.relationSelectedIndex = viewerState.relationRowCount - 1
+	}
+	var edgeTotal i32 = viewerState.relationRowCount - viewerState.contextCount
+	if edgeTotal <= 0 {
+		viewerState.relationFirstShownIndex = 0
+		return
+	}
+	if viewerState.relationSelectedIndex >= viewerState.contextCount {
+		var edgeIdx i32 = viewerState.relationSelectedIndex - viewerState.contextCount
+		if viewerState.relationFirstShownIndex > edgeIdx {
+			viewerState.relationFirstShownIndex = edgeIdx
+		}
+		if edgeIdx >= viewerState.relationFirstShownIndex + 12 {
+			viewerState.relationFirstShownIndex = edgeIdx - 11
+		}
+	}
+	if viewerState.relationFirstShownIndex < 0 {
+		viewerState.relationFirstShownIndex = 0
+	}
+	if viewerState.relationFirstShownIndex >= edgeTotal {
+		viewerState.relationFirstShownIndex = edgeTotal - 1
+	}
+}

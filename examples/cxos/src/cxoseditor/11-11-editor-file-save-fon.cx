@@ -15,6 +15,8 @@ func EditorFileSaveFon(editorFileDef *EditorFileDef) {
 		editorFileDef.editorNoticeText = writeResult.fileErrorText
 		return
 	}
+	// The file on disk now holds the text of the current edit revision.
+	editorFileDef.editorSavedRevision = editorFileDef.editorEditRevision
 	editorFileDef.editorUnsaved = false
 	editorFileDef.editorNoticeText = "saved"
 	cxostext.PageLogLinePrintFon(sprintf("editor save ~/%s", editorFileDef.editorFilePath.filePathText))

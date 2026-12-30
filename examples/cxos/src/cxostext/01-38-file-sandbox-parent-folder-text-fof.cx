@@ -1,0 +1,12 @@
+package cxostext
+
+import "sys/string"
+
+// FileSandboxParentFolderTextFof gives the folder of a path, or "" for the
+// home folder and for a path with no slash.
+func FileSandboxParentFolderTextFof(pathText str) (parentFolderText str) {
+	var lastSlashIndex i32 = string.ByteIndexOfLastSubstring(pathText, "/")
+	if lastSlashIndex > 0 {
+		parentFolderText = string.SubstringByByteRange(pathText, 0, lastSlashIndex)
+	}
+}

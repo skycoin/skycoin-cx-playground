@@ -1,0 +1,9 @@
+package cxostext
+
+// FileSandboxActiveFof says whether the file sandbox overlay stands in for the
+// disk, so the file functions change the overlay only.
+func FileSandboxActiveFof() (fileSandboxActive bool) {
+	global FileSandbox
+	var fileSandbox *FileSandboxState = &FileSandbox
+	fileSandboxActive = fileSandbox.fileSandboxActive
+}

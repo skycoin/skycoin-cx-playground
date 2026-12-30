@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -92,6 +93,9 @@ func build(out, skywireCX string) error {
 		if err := exampleFolderCopy(filepath.Join("examples", folder), folder, out); err != nil {
 			return err
 		}
+	}
+	if err := stampCxosBuildCommit(out); err != nil {
+		return err
 	}
 	if err := skychatServiceCopy(skywireCX, out); err != nil {
 		return err
@@ -363,4 +367,20 @@ func gameFilesWrite(folder, target string) error {
 		return err
 	}
 	return os.WriteFile(filepath.Join(target, "files.json"), b, 0o644)
+}
+
+// stampCxosBuildCommit injects the live git short HEAD into the copied CX OS
+// build-commit constant inside _site so replay manifests never lag behind HEAD.
+func stampCxosBuildCommit(out string) error {
+	raw, err := exec.Command("git", "rev-parse", "--short", "HEAD").Output()
+	if err != nil {
+		return nil
+	}
+	hash := strings.TrimSpace(string(raw))
+	if hash == "" {
+		return nil
+	}
+	target := filepath.Join(out, "examples", "cxos", "src", "cxostext", "01-25-cxos-build-commit.cx")
+	body := fmt.Sprintf("package cxostext\n\n// CxosBuildCommitHash is stamped at site build time from git rev-parse --short HEAD.\nconst CxosBuildCommitHash = %q\n", hash)
+	return os.WriteFile(target, []byte(body), 0o644)
 }

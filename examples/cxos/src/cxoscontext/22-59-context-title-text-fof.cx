@@ -1,0 +1,16 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextTitleTextFof is kept for ContextViewerContentTextFof AI text mode.
+func ContextTitleTextFof(viewerState *ContextViewerState) (titleText str) {
+	if string.ByteLength(viewerState.contextOpenedIdText) == 0 {
+		titleText = "CONTEXT VIEWER // no snapshot open"
+		return
+	}
+	var shortCommit str = viewerState.contextCommitText
+	if string.ByteLength(shortCommit) > 8 {
+		shortCommit = string.SubstringByByteRange(shortCommit, 0, 8)
+	}
+	titleText = sprintf("CONTEXT // %s %s @%s", viewerState.contextOpenedIdText, viewerState.contextNameText, shortCommit)
+}

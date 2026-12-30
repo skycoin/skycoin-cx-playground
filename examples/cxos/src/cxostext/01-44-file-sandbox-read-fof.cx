@@ -1,0 +1,30 @@
+package cxostext
+
+import "sys/os"
+
+// FileSandboxReadFof reads a file as the overlay and the disk hold it. A path
+// the overlay removed fails, a file written into the overlay gives its text,
+// and any other path comes from the disk.
+func FileSandboxReadFof(filePath FilePath) (fileResult FileResult) {
+	global FileSandbox
+	var fileSandbox *FileSandboxState = &FileSandbox
+	var pathText str = filePath.filePathText
+	if TextNamesIndexOfFof(fileSandbox.fileSandboxRemovedPathTexts, pathText) >= 0 {
+		fileResult.fileErrorCode = FileErrorCodeReadFailed
+		fileResult.fileErrorText = sprintf("cannot read ~/%s", pathText)
+		return
+	}
+	var writtenFileIndex i32 = TextNamesIndexOfFof(fileSandbox.fileSandboxWrittenFilePathTexts, pathText)
+	if writtenFileIndex >= 0 {
+		fileResult.fileText = fileSandbox.fileSandboxWrittenFileTexts[writtenFileIndex]
+		return
+	}
+	var fileText str
+	var fileRead bool
+	fileText, fileRead = os.ReadAllText(pathText)
+	fileResult.fileText = fileText
+	if !fileRead {
+		fileResult.fileErrorCode = FileErrorCodeReadFailed
+		fileResult.fileErrorText = sprintf("cannot read ~/%s", pathText)
+	}
+}

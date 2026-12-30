@@ -1,10 +1,15 @@
 package main
 
 import "sys/glfw"
+import "cxostext"
 
 func InputKeyEventReceiveFon(glfwWindowIdentifier i32, keyCode i32, keyScanCode i32, keyActionCode i32, modifierKeyBits i32) {
 	global CxosStateGlobal
 	if keyActionCode != glfw.Release {
+		// Treat macOS Command (Super, bit 8) identically to Control (bit 2) for CX OS shortcuts.
+		if modifierKeyBits & cxostext.ModifierKeyBitSuper == cxostext.ModifierKeyBitSuper {
+			modifierKeyBits = modifierKeyBits | cxostext.ModifierKeyBitControl
+		}
 		InputEventAddFon(&CxosStateGlobal.inputState, InputEvent{inputEventCode: InputEventCodeKeyPress, inputEventKeyCode: keyCode, inputEventModifierKeyBits: modifierKeyBits})
 	}
 }

@@ -1,0 +1,62 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextViewerContentTextFof projects the whole viewer state as text, so an
+// LLM or control client observes the relation explorer, the snapshot lines,
+// the workflow log and the UI elements without a screenshot. Two runs with
+// the same commands produce byte-identical text. A client can ask for the text
+// before the window drew, so the function loads the disk fixtures first.
+func ContextViewerContentTextFof(viewerState *ContextViewerState) (contentText str) {
+	ContextFixturesLoadFon(viewerState)
+	contentText = ContextTitleTextFof(viewerState)
+	contentText = sprintf("%s\nrelations (focus %s):", contentText, ContextFocusTextFof(viewerState))
+	if viewerState.relationRowCount == 0 {
+		contentText = sprintf("%s\n  (no rows, the index holds no context)", contentText)
+	}
+	for rowIndex := 0; rowIndex < viewerState.relationRowCount; rowIndex++ {
+		var rowDef *ContextRelationRowDef = &viewerState.relationRowDefs[rowIndex]
+		var markerText str = "  "
+		if rowIndex == viewerState.relationSelectedIndex {
+			markerText = "> "
+		}
+		contentText = sprintf("%s\n%s%d %s", contentText, markerText, rowIndex + 1, ContextRowDisplayTextFof(viewerState, rowDef))
+	}
+	contentText = sprintf("%s\ncontext %s, %d lines:", contentText, ContextOpenedTextFof(viewerState), viewerState.contextBodyLineCount)
+	for bodyLineIndex := 0; bodyLineIndex < viewerState.contextBodyLineCount; bodyLineIndex++ {
+		contentText = sprintf("%s\n  %s | %s", contentText, ContextNumberThreeDigitTextFof(bodyLineIndex + 1), viewerState.contextBodyLines[bodyLineIndex])
+	}
+	contentText = sprintf("%s\ncomments %d:", contentText, viewerState.commentCount)
+	for commentIndex := 0; commentIndex < viewerState.commentCount; commentIndex++ {
+		contentText = sprintf("%s\n  %s %s %s", contentText, ContextNumberThreeDigitTextFof(commentIndex + 1), viewerState.commentContextIds[commentIndex], viewerState.commentTexts[commentIndex])
+	}
+	contentText = sprintf("%s\nviolations %d:", contentText, viewerState.violationCount)
+	for violationIndex := 0; violationIndex < viewerState.violationCount; violationIndex++ {
+		var statusText str = "open"
+		if !viewerState.violationOpenFlags[violationIndex] {
+			statusText = "closed"
+		}
+		contentText = sprintf("%s\n  %s %s %s %s | %s", contentText, viewerState.violationIdTexts[violationIndex], viewerState.violationContextIds[violationIndex], statusText, viewerState.violationSymbolTexts[violationIndex], viewerState.violationRuleTexts[violationIndex])
+	}
+	contentText = sprintf("%s\ntickets %d:", contentText, viewerState.ticketCount)
+	for ticketIndex := 0; ticketIndex < viewerState.ticketCount; ticketIndex++ {
+		contentText = sprintf("%s\n  %s %s %s", contentText, viewerState.ticketIdTexts[ticketIndex], viewerState.ticketViolationIds[ticketIndex], viewerState.ticketSummaryTexts[ticketIndex])
+	}
+	var uiElementsText str = ContextUiElementsTextFof()
+	var uiBytes []ui8 = string.BytesOfString(uiElementsText)
+	var uiTextLength i32 = len(uiBytes)
+	if uiTextLength > 0 && uiBytes[uiTextLength - 1] == 10UB {
+		uiElementsText = string.SubstringByByteRange(uiElementsText, 0, uiTextLength - 1)
+	}
+	contentText = sprintf("%s\n%s", contentText, uiElementsText)
+	if viewerState.promptActive {
+		contentText = sprintf("%s\nprompt: %s", contentText, viewerState.promptText)
+	} else {
+		contentText = sprintf("%s\nprompt: (closed)", contentText)
+	}
+	if string.ByteLength(viewerState.noticeText) == 0 {
+		contentText = sprintf("%s\nnotice: (none)", contentText)
+	} else {
+		contentText = sprintf("%s\nnotice: %s", contentText, viewerState.noticeText)
+	}
+}

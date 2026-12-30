@@ -1,0 +1,52 @@
+context-id: ctx-001
+context-name: cxostext text and file layer
+snapshot-repo: skycoin-cx-playground
+snapshot-commit: 3027cddbad845b58ac9ec9de1c0d7f7a4e556878
+snapshot-path-prefix: examples/cxos/src/cxostext/
+files:
+01-01-key-codes.cx
+01-02-key-character-fof.cx
+01-03-character-string-fof.cx
+01-04-text-line.cx
+01-05-text-lines-fof.cx
+01-06-yes-no-text-fof.cx
+01-07-text-ends-with-fof.cx
+01-08-file-path.cx
+01-09-file-path-joined-fof.cx
+01-10-file-path-for-operating-system-fof.cx
+01-11-file-error-codes.cx
+01-12-file-result.cx
+01-13-file-read-fof.cx
+01-14-file-write-fon.cx
+01-15-file-folder-list-fof.cx
+01-16-file-folder-create-fon.cx
+01-17-file-remove-fon.cx
+01-18-page-log-line-print-fon.cx
+01-22-decimal-number-fof.cx
+01-23-text-rows-fof.cx
+inbound:
+cxosvault
+cxoseditor
+cxoscontrol
+cxosterm
+outbound:
+sys/os
+sys/string
+types:
+TextLine
+FilePath
+FileResult
+FileErrorCode
+functions:
+TextLinesFof
+FilePathJoinedFof
+FileReadFof
+FileWriteFon
+FileFolderListFof
+KeyCharacterFof
+DecimalNumberFof
+PageLogLinePrintFon
+ui-elements:
+relation-list | inbound and outbound import edges of cxostext
+file-list | 20 source files of the text layer
+type-list | 4 structs every cxos app shares

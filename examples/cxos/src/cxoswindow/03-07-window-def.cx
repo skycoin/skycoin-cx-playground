@@ -24,4 +24,15 @@ type WindowDef struct {
 	windowCloseRefused bool
 	windowRedrawNeeded bool
 	windowSurfaceGid cxosrender.RenderSurfaceGid
+	// The floating rect that the window had before the AI fullscreen mode took
+	// it. WindowAiLayoutSyncFon saves it once and restores it.
+	windowSavedPositionX i32
+	windowSavedPositionY i32
+	windowSavedWidth i32
+	windowSavedHeight i32
+	windowFullscreenActive bool
+	// The size that windowSurfaceGid holds now. The fields of RenderSurfaceDef
+	// are private to cxosrender, so the window keeps its own copy.
+	windowSurfaceWidth i32
+	windowSurfaceHeight i32
 }

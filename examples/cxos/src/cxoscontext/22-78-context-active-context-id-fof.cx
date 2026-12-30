@@ -1,0 +1,17 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextActiveContextIdFof returns the opened context id, or the first indexed
+// context id, or "ctx-001".
+func ContextActiveContextIdFof(viewerState *ContextViewerState) (contextIdText str) {
+	if string.ByteLength(viewerState.contextOpenedIdText) > 0 {
+		contextIdText = viewerState.contextOpenedIdText
+		return
+	}
+	if viewerState.contextCount > 0 {
+		contextIdText = viewerState.contextIdTexts[0]
+		return
+	}
+	contextIdText = "ctx-001"
+}

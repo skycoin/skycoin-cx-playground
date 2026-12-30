@@ -1,0 +1,27 @@
+package cxoscontext
+
+// ContextViewerBackFon navigates back to the previously viewed context.
+func ContextViewerBackFon(viewerState *ContextViewerState) {
+	if viewerState.contextBackCount <= 0 {
+		viewerState.noticeText = "no previous context in history"
+		return
+	}
+	viewerState.contextBackCount--
+	var prevId str = viewerState.contextBackIds[viewerState.contextBackCount]
+	var indexEntryIndex i32 = ContextIndexIndexOfIdFof(viewerState, prevId)
+	if indexEntryIndex < 0 {
+		return
+	}
+	var loaded bool = ContextSnapshotLoadFon(viewerState, prevId)
+	if !loaded {
+		return
+	}
+	viewerState.contextSelectedIndex = indexEntryIndex
+	viewerState.importFilterContextIndex = indexEntryIndex
+	viewerState.inspectedKindCode = ContextInspectKindContext
+	viewerState.inspectedIndex = indexEntryIndex
+	viewerState.contextHighlightedLineIndex = -1
+	viewerState.noticeText = sprintf("back to %s %s", prevId, viewerState.contextNameText)
+	ContextRelationRowsBuildFon(viewerState)
+	ContextRelationSelectionToContextFon(viewerState, indexEntryIndex)
+}

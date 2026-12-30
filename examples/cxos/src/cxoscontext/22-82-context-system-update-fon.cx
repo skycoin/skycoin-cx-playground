@@ -1,0 +1,21 @@
+package cxoscontext
+
+import "cxoswindow"
+
+// ContextSystemUpdateFon is the lazy-load trigger of the viewer. It does
+// nothing while the CONTEXT window is closed or removed, and on its first call
+// after the window opens it loads the disk fixtures once through
+// ContextFixturesLoadFon. The content draw, key press, mouse press and mouse
+// scroll entry points of the viewer run it before they read the state, so the
+// first frame of an opened window already shows the loaded viewer and the boot
+// of the desktop reads no file of this package.
+func ContextSystemUpdateFon(viewerState *ContextViewerState, windowState *cxoswindow.WindowState) {
+	var contextGid cxoswindow.WindowGid = windowState.windowAppGids[cxoswindow.AppIndexContext]
+	if !cxoswindow.WindowGidLiveFof(windowState, contextGid) {
+		return
+	}
+	if !windowState.windowMgn.windowDefs[contextGid.windowIndex].windowOpen || viewerState.contextLoaded {
+		return
+	}
+	ContextFixturesLoadFon(viewerState)
+}

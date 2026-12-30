@@ -11,6 +11,7 @@ import "cxosbeveldesk"
 import "cxosskychat"
 import "cxosagent"
 import "cxosdesktop"
+import "cxosreplay"
 
 // CxosSystemsUpdateFon updates each system once, the windows first.
 func CxosSystemsUpdateFon(cxosState *CxosState) {
@@ -39,4 +40,5 @@ func CxosSystemsUpdateFon(cxosState *CxosState) {
 	cxosskychat.SkychatSystemUpdateFon(&cxosState.skychatState, windowState, cxosState.tickTimeSeconds)
 	cxosagent.AgentSystemUpdateFon(&cxosState.agentState, windowState, cxosState.tickTimeSeconds)
 	cxosdesktop.DesktopSystemUpdateFon(&cxosState.desktopState, windowState, cxosState.tickUnixSeconds)
+	cxosreplay.ReplaySystemUpdateFon(&cxosState.replayState, windowState, cxosState.tickNumber)
 }

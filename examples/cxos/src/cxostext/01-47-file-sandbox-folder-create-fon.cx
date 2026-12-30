@@ -1,0 +1,28 @@
+package cxostext
+
+import "sys/string"
+
+// FileSandboxFolderCreateFon makes a folder in the overlay, with every folder
+// of its path as os.DirectoryCreate makes them on the disk. A folder that
+// lives already stays as it is. A live file at the path stops the overlay as
+// it stops the disk.
+func FileSandboxFolderCreateFon(folderPath FilePath) (fileResult FileResult) {
+	global FileSandbox
+	var fileSandbox *FileSandboxState = &FileSandbox
+	var pathText str = folderPath.filePathText
+	var pathHoldsLiveFile bool = TextNamesIndexOfFof(fileSandbox.fileSandboxWrittenFilePathTexts, pathText) >= 0
+	if FileSandboxDiskEntryKindFof(folderPath) == FileSandboxDiskEntryFile && TextNamesIndexOfFof(fileSandbox.fileSandboxRemovedPathTexts, pathText) < 0 {
+		pathHoldsLiveFile = true
+	}
+	if pathHoldsLiveFile {
+		fileResult.fileErrorCode = FileErrorCodeFolderCreateFailed
+		fileResult.fileErrorText = sprintf("cannot make folder ~/%s", pathText)
+		return
+	}
+	var madeFolderPathText str = pathText
+	for string.ByteLength(madeFolderPathText) > 0 {
+		FileSandboxPathRemovedSetFon(madeFolderPathText, false)
+		fileSandbox.fileSandboxCreatedFolderPathTexts = TextNamesWithEntryFof(fileSandbox.fileSandboxCreatedFolderPathTexts, madeFolderPathText)
+		madeFolderPathText = FileSandboxParentFolderTextFof(madeFolderPathText)
+	}
+}

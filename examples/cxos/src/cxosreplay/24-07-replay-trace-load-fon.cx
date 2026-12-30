@@ -1,0 +1,23 @@
+package cxosreplay
+
+import "cxostext"
+
+// ReplayTraceLoadFon reads ~/replays/<name>, parses events, and computes hash.
+func ReplayTraceLoadFon(replayState *ReplayViewerState, fileName str) {
+	var filePath cxostext.FilePath = cxostext.FilePath{filePathText: sprintf("replays/%s", fileName)}
+	var readResult cxostext.FileResult = cxostext.FileReadFof(filePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		replayState.replayNoticeText = readResult.fileErrorText
+		return
+	}
+	replayState.replayOpenedName = fileName
+	replayState.replayHashText = ReplayHashTextFof(readResult.fileText)
+	var count i32
+	var ticks i32
+	count, ticks = ReplayTraceParseIntoFon(replayState, readResult.fileText)
+	replayState.replayStepIndex = 0
+	replayState.replayFirstShownEvent = 0
+	replayState.replayPlaying = false
+	replayState.replayVerifyText = ""
+	replayState.replayNoticeText = sprintf("loaded %s (%d events, %d ticks)", fileName, count, ticks)
+}

@@ -1,0 +1,16 @@
+package cxoscontext
+
+// ContextLogTicketLineLoadFon restores "ticket <id> <violation-id> <summary ...>".
+func ContextLogTicketLineLoadFon(viewerState *ContextViewerState, restText str) {
+	if viewerState.ticketCount >= ContextLogEntryCap {
+		return
+	}
+	var tokens ContextTokenTexts = ContextTokenTextsFof(restText)
+	if tokens.tokenCount < 3 {
+		return
+	}
+	viewerState.ticketIdTexts[viewerState.ticketCount] = tokens.tokenTexts[0]
+	viewerState.ticketViolationIds[viewerState.ticketCount] = tokens.tokenTexts[1]
+	viewerState.ticketSummaryTexts[viewerState.ticketCount] = ContextTextAfterTokenCountFof(restText, 2)
+	viewerState.ticketCount++
+}

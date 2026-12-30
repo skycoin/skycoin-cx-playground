@@ -1,0 +1,14 @@
+package cxoscontext
+
+// ContextRelationSelectionToContextFon puts the selection on the row of a
+// context, so the next Enter or Tab acts on it.
+func ContextRelationSelectionToContextFon(viewerState *ContextViewerState, contextIndex i32) {
+	for rowIndex := 0; rowIndex < viewerState.relationRowCount; rowIndex++ {
+		var rowDef *ContextRelationRowDef = &viewerState.relationRowDefs[rowIndex]
+		if rowDef.relationRowKindCode == ContextNodeKindContext && rowDef.relationRowIndex == contextIndex {
+			viewerState.relationSelectedIndex = rowIndex
+			ContextRelationSelectionClampFon(viewerState)
+			return
+		}
+	}
+}

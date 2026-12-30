@@ -1,0 +1,8 @@
+package cxoscontext
+
+// ContextPromptOpenFon opens the bottom command prompt.
+func ContextPromptOpenFon(viewerState *ContextViewerState) {
+	viewerState.promptActive = true
+	viewerState.promptText = ""
+	viewerState.noticeText = "type command (open / comment / add violation / add ticket / close / ui), Enter runs, Esc closes"
+}

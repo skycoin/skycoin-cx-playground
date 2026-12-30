@@ -1,5 +1,7 @@
 # The command "new vault" typed twice into TERM opens two windows of VAULT. Each
-# shows a folder of its own, and escape closes only the second one.
+# shows a folder of its own, and escape closes only the second one. The second
+# window lists ~/ sorted, where contexts/ comes before deepline/, so ArrowDown
+# moves from contexts/ to deepline/ before Enter opens it.
 open /os.html
 wait-text #log desktop ready
 click-at #cxfx-canvas 64 74
@@ -12,6 +14,7 @@ wait-text #log vault folder ~/,
 type new vault
 key Enter
 wait-text #log open vault 2
+key ArrowDown
 key Enter
 wait-text #log vault folder ~/deepline,
 wait 1000

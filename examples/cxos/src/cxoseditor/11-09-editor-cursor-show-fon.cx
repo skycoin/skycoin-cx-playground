@@ -5,8 +5,8 @@ import "sys/string"
 
 // EditorCursorShowFon keeps the cursor inside the text and scrolls to it.
 func EditorCursorShowFon(editorFileDef *EditorFileDef, windowDef *cxoswindow.WindowDef) {
-	var rowCount i32 = EditorRowCountFof(windowDef)
-	var columnCount i32 = EditorColumnCountFof(windowDef)
+	var rowCount i32 = EditorRowCountFof(windowDef, editorFileDef)
+	var columnCount i32 = EditorColumnCountFof(windowDef, editorFileDef)
 	if editorFileDef.editorCursorLineIndex >= len(editorFileDef.editorLines) {
 		editorFileDef.editorCursorLineIndex = len(editorFileDef.editorLines) - 1
 	}

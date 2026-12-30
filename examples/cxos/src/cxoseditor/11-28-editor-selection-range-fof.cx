@@ -1,0 +1,16 @@
+package cxoseditor
+
+// EditorSelectionRangeFof sorts the anchor and the cursor into the range from
+// first to last.
+func EditorSelectionRangeFof(editorFileDef *EditorFileDef) (fromLineIndex i32, fromColumn i32, toLineIndex i32, toColumn i32) {
+	fromLineIndex = editorFileDef.editorSelectAnchorLineIndex
+	fromColumn = editorFileDef.editorSelectAnchorColumn
+	toLineIndex = editorFileDef.editorCursorLineIndex
+	toColumn = editorFileDef.editorCursorColumn
+	if fromLineIndex > toLineIndex || (fromLineIndex == toLineIndex && fromColumn > toColumn) {
+		fromLineIndex = editorFileDef.editorCursorLineIndex
+		fromColumn = editorFileDef.editorCursorColumn
+		toLineIndex = editorFileDef.editorSelectAnchorLineIndex
+		toColumn = editorFileDef.editorSelectAnchorColumn
+	}
+}

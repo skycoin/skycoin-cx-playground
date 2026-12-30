@@ -3,8 +3,10 @@ package cxosdesktop
 import "cxosrender"
 import "cxoswindow"
 
-// DesktopTaskBarSurfaceRedrawFon draws the APPS button and a tab for each open
-// window.
+// DesktopTaskBarSurfaceRedrawFon draws the APPS button, the tabs of the open
+// windows, and the [AI]/[WIN] mode toggle at the right end. In the AI mode it
+// draws a quick button for each core app before the tabs, and highlights the
+// button of the focused app. The task bar is a control for the human only.
 func DesktopTaskBarSurfaceRedrawFon(renderState *cxosrender.RenderState, desktopState *DesktopState, windowState *cxoswindow.WindowState, screenState *cxosrender.ScreenState) {
 	var screenWidth f32 = i32.f32(screenState.screenWidth)
 	var focusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
@@ -17,10 +19,29 @@ func DesktopTaskBarSurfaceRedrawFon(renderState *cxosrender.RenderState, desktop
 	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
 	cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(DesktopTaskBarAppsButtonLeft), 5.0, i32.f32(DesktopTaskBarAppsButtonWidth), 22.0, 1.0)
 	cxosrender.RenderTextDrawFon(renderState, "APPS", 24.0, 8.0, 2.0)
-	var tabLeft f32 = i32.f32(DesktopTaskBarFirstTabLeft)
+	if windowState.windowAiMode {
+		for coreIndex := 0; coreIndex < DesktopTaskBarCoreAppCount; coreIndex++ {
+			var coreAppIndex i32 = DesktopTaskBarCoreAppIndexFof(coreIndex)
+			var coreGid cxoswindow.WindowGid = windowState.windowAppGids[coreAppIndex]
+			var buttonLeft f32 = i32.f32(DesktopTaskBarFirstTabLeft + coreIndex * DesktopTaskBarCoreAppButtonSpacing)
+			if cxoswindow.WindowGidEqualFof(coreGid, focusedGid) {
+				cxosrender.RenderColorSetFon(0.06, 0.28, 0.45, 1.0)
+			} else {
+				cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 1.0)
+			}
+			cxosrender.RenderRectangleFillFon(renderState, buttonLeft, 5.0, i32.f32(DesktopTaskBarCoreAppButtonWidth), 22.0)
+			cxosrender.RenderColorSetFon(0.2, 0.6, 0.85, 1.0)
+			cxosrender.RenderRectangleOutlineDrawFon(renderState, buttonLeft, 5.0, i32.f32(DesktopTaskBarCoreAppButtonWidth), 22.0, 1.0)
+			cxosrender.RenderColorSetFon(0.6, 0.92, 1.0, 1.0)
+			var labelText str = DesktopTaskBarCoreAppTextFof(coreIndex)
+			var labelOffset f32 = i32.f32((DesktopTaskBarCoreAppButtonWidth - cxosrender.RenderTextWidthFof(labelText, 1)) / 2)
+			cxosrender.RenderTextDrawFon(renderState, labelText, buttonLeft + labelOffset, 12.0, 1.0)
+		}
+	}
+	var tabLeft f32 = i32.f32(DesktopTaskBarFirstTabLeftFof(windowState))
 	for windowIndex := 0; windowIndex < len(windowState.windowMgn.windowDefs); windowIndex++ {
 		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowIndex]
-		if windowDef.windowOpen && windowDef.windowDeskCode == cxoswindow.DeskCodeDeepline {
+		if windowDef.windowOpen && windowDef.windowDeskCode == cxoswindow.DeskCodeDeepline && DesktopTaskBarWindowShowsTabFof(windowState, windowDef.windowAppIndex) {
 			if cxoswindow.WindowGidEqualFof(windowDef.windowGid, focusedGid) {
 				cxosrender.RenderColorSetFon(0.06, 0.28, 0.45, 1.0)
 			} else {
@@ -34,5 +55,11 @@ func DesktopTaskBarSurfaceRedrawFon(renderState *cxosrender.RenderState, desktop
 			tabLeft = tabLeft + i32.f32(DesktopTaskBarTabSpacing)
 		}
 	}
+	var modeButtonLeft f32 = i32.f32(screenState.screenWidth - DesktopTaskBarModeButtonWidth - DesktopTaskBarModeButtonRight)
+	cxosrender.RenderColorSetFon(0.05, 0.3, 0.5, 1.0)
+	cxosrender.RenderRectangleFillFon(renderState, modeButtonLeft, 5.0, i32.f32(DesktopTaskBarModeButtonWidth), 22.0)
+	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
+	cxosrender.RenderRectangleOutlineDrawFon(renderState, modeButtonLeft, 5.0, i32.f32(DesktopTaskBarModeButtonWidth), 22.0, 1.0)
+	cxosrender.RenderTextDrawFon(renderState, DesktopTaskBarModeButtonTextFof(windowState), modeButtonLeft + 12.0, 8.0, 2.0)
 	cxosrender.RenderSurfaceTargetEndFon()
 }

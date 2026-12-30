@@ -1,0 +1,15 @@
+package cxoseditor
+
+import "sys/string"
+
+// EditorLeadingSpaceCountFof counts the spaces and tabs before the first
+// other byte of a line.
+func EditorLeadingSpaceCountFof(lineText str) (spaceCount i32) {
+	var lineBytes []ui8 = string.BytesOfString(lineText)
+	for byteIndex := 0; byteIndex < len(lineBytes); byteIndex++ {
+		if ui8.i32(lineBytes[byteIndex]) != 32 && ui8.i32(lineBytes[byteIndex]) != 9 {
+			return
+		}
+		spaceCount++
+	}
+}

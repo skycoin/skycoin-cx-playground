@@ -1,0 +1,130 @@
+package cxosreplay
+
+import "cxosrender"
+import "cxoswindow"
+import "sys/string"
+
+// ReplayContentDrawFon draws the pure-CX REPLAY viewer in DEEPLINE styling:
+// left ~/replays trace list, right manifest line, the recorded screen size and
+// expected state hash of the opened trace, the event timeline and the transport
+// controls.
+func ReplayContentDrawFon(renderState *cxosrender.RenderState, replayState *ReplayViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var w i32 = windowDef.windowWidth
+	var h i32 = windowDef.windowHeight
+	// Top title / manifest bar
+	cxosrender.RenderColorSetFon(0.30, 0.88, 1.0, 1.0)
+	var titleLine str = "REPLAY VIEWER // no trace loaded"
+	if string.ByteLength(replayState.replayOpenedName) > 0 {
+		titleLine = sprintf("REPLAY // %s  file#%s (%d ev, %dt)", replayState.replayOpenedName, string.SubstringByByteRange(replayState.replayHashText, 0, 8), replayState.replayEventCount, replayState.replayTotalTicks)
+	}
+	var topCols i32 = (w - 20) / 12
+	if topCols < 16 {
+		topCols = 16
+	}
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(titleLine, topCols), 10, ReplayHeaderTop, 2)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 8, 50, w - 16, 1)
+	// Left pane background and divider
+	var bodyHeight i32 = h - ReplayBottomBarHeight - 54
+	cxosrender.RenderColorSetFon(0.025, 0.065, 0.12, 0.96)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 4, 52, ReplayLeftPaneWidth - 6, bodyHeight)
+	cxosrender.RenderColorSetFon(0.14, 0.38, 0.58, 0.9)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, ReplayLeftPaneWidth, 52, 1, bodyHeight)
+	// Left pane header
+	cxosrender.RenderColorSetFon(0.45, 0.72, 0.90, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "TRACES  ~/replays", 12, 58, 1)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 10, 72, ReplayLeftPaneWidth - 18, 1)
+	var listRows i32 = (bodyHeight - 28) / ReplayRowHeight
+	if listRows < 1 {
+		listRows = 1
+	}
+	for row := 0; row < listRows; row++ {
+		var idx i32 = replayState.replayFirstEntryIndex + row
+		if idx >= len(replayState.replayEntryNames) {
+			break
+		}
+		var name str = replayState.replayEntryNames[idx]
+		var rowY i32 = 78 + row * ReplayRowHeight
+		var openedEntry bool = string.EqualityByByteValue(name, replayState.replayOpenedName)
+		if idx == replayState.replaySelectedIndex {
+			cxosrender.RenderColorSetFon(0.12, 0.34, 0.54, 0.95)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, 8, rowY - 2, ReplayLeftPaneWidth - 14, ReplayRowHeight)
+			cxosrender.RenderColorSetFon(1.0, 0.88, 0.48, 1.0)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(sprintf("> %s", name), 28), 10, rowY + 3, 1)
+		} else if openedEntry {
+			cxosrender.RenderColorSetFon(0.35, 0.95, 1.0, 1.0)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(sprintf("* %s", name), 28), 10, rowY + 3, 1)
+		} else {
+			cxosrender.RenderColorSetFon(0.60, 0.80, 0.92, 1.0)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(sprintf("  %s", name), 28), 10, rowY + 3, 1)
+		}
+	}
+	// Right pane: manifest line, recorded screen and state hash line, stepped event timeline
+	var rightLeft i32 = ReplayLeftPaneWidth + 12
+	var rightCols i32 = (w - rightLeft - 14) / 12
+	if rightCols < 12 {
+		rightCols = 12
+	}
+	cxosrender.RenderColorSetFon(0.38, 0.78, 0.60, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(sprintf("MANIFEST: %s", replayState.replayManifestText), rightCols + 16), rightLeft, 58, 1)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, rightLeft, 72, w - rightLeft - 10, 1)
+	// The recorded screen size and expected state hash, only when the trace holds one
+	var recordedText str = ReplayRecordedInfoTextFof(replayState)
+	if string.ByteLength(recordedText) > 0 {
+		cxosrender.RenderColorSetFon(0.80, 0.62, 0.96, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(sprintf("RECORDED %s", recordedText), rightCols + 16), rightLeft, ReplayRecordedLineTop, 1)
+	}
+	var eventRows i32 = ReplayVisibleRowsFof(windowDef)
+	for row := 0; row < eventRows; row++ {
+		var evIdx i32 = replayState.replayFirstShownEvent + row
+		if evIdx >= replayState.replayEventCount {
+			break
+		}
+		var rowY i32 = ReplayEventRowsTop + 2 + row * ReplayRowHeight
+		var evLine str = sprintf("%s | t=%s | %s %s", ReplayPadIntFof(evIdx + 1, 3), ReplayPadIntFof(replayState.replayEventTicks[evIdx], 4), ReplayPadRightFof(replayState.replayEventKinds[evIdx], 8), replayState.replayEventDetails[evIdx])
+		if evIdx == replayState.replayStepIndex {
+			cxosrender.RenderColorSetFon(0.10, 0.32, 0.50, 0.90)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, rightLeft - 4, rowY - 1, w - rightLeft - 6, ReplayRowHeight)
+			cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+		} else if evIdx < replayState.replayStepIndex {
+			cxosrender.RenderColorSetFon(0.45, 0.68, 0.80, 0.9)
+		} else {
+			cxosrender.RenderColorSetFon(0.68, 0.88, 0.98, 1.0)
+		}
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(evLine, rightCols), rightLeft, rowY, 2)
+	}
+	// Bottom transport buttons + status line
+	var botTop i32 = h - ReplayBottomBarHeight
+	cxosrender.RenderColorSetFon(0.025, 0.075, 0.14, 0.98)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, botTop, w, ReplayBottomBarHeight)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, botTop, w, 1)
+	var btnY i32 = botTop + 6
+	var playLabel str = "PLAY"
+	if replayState.replayPlaying {
+		playLabel = "PAUSE"
+	}
+	ReplayButtonDrawFon(renderState, 10, btnY, 76, 20, "< PREV", false)
+	ReplayButtonDrawFon(renderState, 94, btnY, 76, 20, "NEXT >", false)
+	ReplayButtonDrawFon(renderState, 178, btnY, 78, 20, playLabel, replayState.replayPlaying)
+	ReplayButtonDrawFon(renderState, 264, btnY, 74, 20, "RESET", false)
+	ReplayButtonDrawFon(renderState, 346, btnY, 96, 20, "VERIFY 2x", false)
+	ReplayButtonDrawFon(renderState, 450, btnY, 84, 20, "REFRESH", false)
+	// Step readout on right of button row
+	var stepInfo str = sprintf("STEP %d/%d", replayState.replayStepIndex + 1, replayState.replayEventCount)
+	if replayState.replayEventCount == 0 {
+		stepInfo = "STEP 0/0"
+	}
+	cxosrender.RenderColorSetFon(0.40, 0.92, 1.0, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, stepInfo, w - cxosrender.RenderTextWidthFof(stepInfo, 1) - 14, btnY + 6, 1)
+	// Bottom notice / verify line
+	var statusLine str = replayState.replayNoticeText
+	if string.ByteLength(statusLine) == 0 {
+		statusLine = "Tab focus  Up/Down move  Space play/pause  V verify 2x"
+	}
+	cxosrender.RenderColorSetFon(0.55, 0.82, 0.95, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(statusLine, (w - 20) / 8), 10, botTop + 34, 1)
+}

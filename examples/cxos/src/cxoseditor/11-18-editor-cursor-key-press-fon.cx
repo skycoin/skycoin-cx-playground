@@ -3,11 +3,22 @@ package cxoseditor
 import "cxostext"
 import "sys/string"
 
-// EditorCursorKeyPressFon moves the cursor. It returns false for another key.
-func EditorCursorKeyPressFon(editorFileDef *EditorFileDef, rowCount i32, keyCode i32) (cursorKey bool) {
+// EditorCursorKeyPressFon moves the cursor. A shift held down makes the move
+// grow a selection, and a move without shift takes it away. It returns false
+// for another key.
+func EditorCursorKeyPressFon(editorFileDef *EditorFileDef, rowCount i32, keyCode i32, modifierKeyBits i32) (cursorKey bool) {
+	var shiftPressed bool = modifierKeyBits & cxostext.ModifierKeyBitShift == cxostext.ModifierKeyBitShift
 	var lineLength i32 = string.ByteLength(editorFileDef.editorLines[editorFileDef.editorCursorLineIndex].textLineText)
 	cursorKey = true
 	if keyCode == cxostext.KeyCodeArrowLeft {
+		if shiftPressed && !editorFileDef.editorSelectActive {
+			editorFileDef.editorSelectAnchorLineIndex = editorFileDef.editorCursorLineIndex
+			editorFileDef.editorSelectAnchorColumn = editorFileDef.editorCursorColumn
+			editorFileDef.editorSelectActive = true
+		}
+		if !shiftPressed {
+			editorFileDef.editorSelectActive = false
+		}
 		if editorFileDef.editorCursorColumn > 0 {
 			editorFileDef.editorCursorColumn--
 		} else if editorFileDef.editorCursorLineIndex > 0 {
@@ -15,6 +26,14 @@ func EditorCursorKeyPressFon(editorFileDef *EditorFileDef, rowCount i32, keyCode
 			editorFileDef.editorCursorColumn = string.ByteLength(editorFileDef.editorLines[editorFileDef.editorCursorLineIndex].textLineText)
 		}
 	} else if keyCode == cxostext.KeyCodeArrowRight {
+		if shiftPressed && !editorFileDef.editorSelectActive {
+			editorFileDef.editorSelectAnchorLineIndex = editorFileDef.editorCursorLineIndex
+			editorFileDef.editorSelectAnchorColumn = editorFileDef.editorCursorColumn
+			editorFileDef.editorSelectActive = true
+		}
+		if !shiftPressed {
+			editorFileDef.editorSelectActive = false
+		}
 		if editorFileDef.editorCursorColumn < lineLength {
 			editorFileDef.editorCursorColumn++
 		} else if editorFileDef.editorCursorLineIndex + 1 < len(editorFileDef.editorLines) {
@@ -22,8 +41,24 @@ func EditorCursorKeyPressFon(editorFileDef *EditorFileDef, rowCount i32, keyCode
 			editorFileDef.editorCursorColumn = 0
 		}
 	} else if keyCode == cxostext.KeyCodeArrowUp {
+		if shiftPressed && !editorFileDef.editorSelectActive {
+			editorFileDef.editorSelectAnchorLineIndex = editorFileDef.editorCursorLineIndex
+			editorFileDef.editorSelectAnchorColumn = editorFileDef.editorCursorColumn
+			editorFileDef.editorSelectActive = true
+		}
+		if !shiftPressed {
+			editorFileDef.editorSelectActive = false
+		}
 		editorFileDef.editorCursorLineIndex--
 	} else if keyCode == cxostext.KeyCodeArrowDown {
+		if shiftPressed && !editorFileDef.editorSelectActive {
+			editorFileDef.editorSelectAnchorLineIndex = editorFileDef.editorCursorLineIndex
+			editorFileDef.editorSelectAnchorColumn = editorFileDef.editorCursorColumn
+			editorFileDef.editorSelectActive = true
+		}
+		if !shiftPressed {
+			editorFileDef.editorSelectActive = false
+		}
 		editorFileDef.editorCursorLineIndex++
 	} else if keyCode == cxostext.KeyCodePageUp {
 		editorFileDef.editorCursorLineIndex = editorFileDef.editorCursorLineIndex - rowCount

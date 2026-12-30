@@ -1,0 +1,17 @@
+package cxoseditor
+
+import "sys/string"
+
+// EditorWordTypeKeywordFof checks built-in CX/Go/C# primitive type names.
+func EditorWordTypeKeywordFof(wordText str) (typeKeywordMatch bool) {
+	typeKeywordMatch = string.EqualityByByteValue(wordText, "i32") ||
+		string.EqualityByByteValue(wordText, "i64") ||
+		string.EqualityByByteValue(wordText, "f32") ||
+		string.EqualityByByteValue(wordText, "f64") ||
+		string.EqualityByByteValue(wordText, "ui8") ||
+		string.EqualityByByteValue(wordText, "ui32") ||
+		string.EqualityByByteValue(wordText, "str") ||
+		string.EqualityByByteValue(wordText, "bool") ||
+		string.EqualityByByteValue(wordText, "int") ||
+		string.EqualityByByteValue(wordText, "string")
+}

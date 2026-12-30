@@ -1,0 +1,34 @@
+package cxosreplay
+
+import "sys/string"
+
+// ReplayContentTextFof projects the REPLAY viewer state into plain text for
+// cxoscontrol / LLM observation without screenshots. The recorded screen size
+// and the expected state hash of the opened trace appear as a recorded: line
+// when the trace holds either.
+func ReplayContentTextFof(replayState *ReplayViewerState) (contentText str) {
+	contentText = sprintf("REPLAY VIEWER trace=%s hash=%s step=%d/%d ticks=%d", replayState.replayOpenedName, replayState.replayHashText, replayState.replayStepIndex + 1, replayState.replayEventCount, replayState.replayTotalTicks)
+	contentText = sprintf("%s\nmanifest: %s", contentText, replayState.replayManifestText)
+	var recordedText str = ReplayRecordedInfoTextFof(replayState)
+	if string.ByteLength(recordedText) > 0 {
+		contentText = sprintf("%s\nrecorded: %s", contentText, recordedText)
+	}
+	contentText = sprintf("%s\ntraces (%d):", contentText, len(replayState.replayEntryNames))
+	for i := 0; i < len(replayState.replayEntryNames); i++ {
+		var mark str = "  "
+		if i == replayState.replaySelectedIndex {
+			mark = "> "
+		}
+		contentText = sprintf("%s\n%s%s", contentText, mark, replayState.replayEntryNames[i])
+	}
+	contentText = sprintf("%s\nevents:", contentText)
+	for i := 0; i < replayState.replayEventCount && i < 24; i++ {
+		var marker str = "  "
+		if i == replayState.replayStepIndex {
+			marker = "> "
+		}
+		contentText = sprintf("%s\n%s%d t=%d %s %s", contentText, marker, i + 1, replayState.replayEventTicks[i], replayState.replayEventKinds[i], replayState.replayEventDetails[i])
+	}
+	contentText = sprintf("%s\nui: [1] < PREV | [2] NEXT > | [3] PLAY/PAUSE | [4] RESET | [5] VERIFY 2x | [6] REFRESH", contentText)
+	contentText = sprintf("%s\nstatus: %s", contentText, replayState.replayNoticeText)
+}

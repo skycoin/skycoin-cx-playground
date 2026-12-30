@@ -1,0 +1,33 @@
+package cxoseditor
+
+// EditorLineUndoPushFon records an edit that changes lineIndex alone: the
+// caller passes the text the line has after the edit, and where the cursor is
+// after it. The buffer keeps its own slice, so typing in a long file copies
+// one line and not the whole buffer. Like a snapshot push, it drops the oldest
+// state at the limit, forgets the redo states, and counts up the edit revision.
+func EditorLineUndoPushFon(editorFileDef *EditorFileDef, lineIndex i32, afterLineText str, afterCursorLineIndex i32, afterCursorColumn i32) {
+	if editorFileDef.editorUndoCount == EditorUndoDepthMax {
+		for snapshotIndex := 1; snapshotIndex < EditorUndoDepthMax; snapshotIndex++ {
+			editorFileDef.editorUndoDefs[snapshotIndex - 1] = editorFileDef.editorUndoDefs[snapshotIndex]
+		}
+		editorFileDef.editorUndoCount--
+	}
+	editorFileDef.editorUndoDefs[editorFileDef.editorUndoCount] = EditorUndoDef{
+		editorUndoSingleLine: true,
+		editorUndoDeltaLineIndex: lineIndex,
+		editorUndoBeforeLineText: editorFileDef.editorLines[lineIndex].textLineText,
+		editorUndoAfterLineText: afterLineText,
+		editorUndoLineIndex: editorFileDef.editorCursorLineIndex,
+		editorUndoColumn: editorFileDef.editorCursorColumn,
+		editorUndoAfterLineIndex: afterCursorLineIndex,
+		editorUndoAfterColumn: afterCursorColumn,
+		editorUndoRevision: editorFileDef.editorEditRevision,
+		editorUndoAfterRevision: editorFileDef.editorEditRevision + 1,
+	}
+	editorFileDef.editorUndoCount++
+	editorFileDef.editorRedoCount = 0
+	if editorFileDef.editorEditRevision < editorFileDef.editorSavedRevision {
+		editorFileDef.editorSavedRevision = -1
+	}
+	editorFileDef.editorEditRevision++
+}

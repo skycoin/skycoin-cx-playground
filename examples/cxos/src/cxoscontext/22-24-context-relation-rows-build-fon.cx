@@ -1,0 +1,49 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextRelationRowsBuildFon rebuilds both the flat From -> To import table
+// and the text-projection relation rows for AI/control mode.
+func ContextRelationRowsBuildFon(viewerState *ContextViewerState) {
+	ContextImportRowsBuildFon(viewerState)
+	viewerState.relationRowCount = 0
+	var openedIndex i32 = -1
+	for contextIndex := 0; contextIndex < viewerState.contextCount; contextIndex++ {
+		var shortPkg str = ContextShortLabelFof(viewerState.contextNameTexts[contextIndex])
+		var openMarker str = "  "
+		if string.EqualityByByteValue(viewerState.contextIdTexts[contextIndex], viewerState.contextOpenedIdText) {
+			openMarker = "* "
+			openedIndex = contextIndex
+		}
+		var contextRowText str = sprintf("%s%s %s", openMarker, viewerState.contextIdTexts[contextIndex], shortPkg)
+		ContextRelationRowAddFon(viewerState, ContextNodeKindContext, 0, contextRowText, contextIndex, viewerState.contextIdTexts[contextIndex])
+	}
+	if openedIndex < 0 {
+		ContextRelationSelectionClampFon(viewerState)
+		return
+	}
+	var baseSlot i32 = openedIndex * ContextEdgeCap
+	var inboundCount i32 = viewerState.contextAllInboundCounts[openedIndex]
+	for inboundIndex := 0; inboundIndex < inboundCount; inboundIndex++ {
+		var rawTarget str = viewerState.contextAllInboundTexts[baseSlot + inboundIndex]
+		var shortTarget str = ContextShortLabelFof(rawTarget)
+		var targetIdx i32 = ContextIndexIndexOfPackageNameFof(viewerState, shortTarget)
+		var edgeText str = sprintf("<- %s", shortTarget)
+		if targetIdx >= 0 {
+			edgeText = sprintf("<- %s [%s]", shortTarget, viewerState.contextIdTexts[targetIdx])
+		}
+		ContextRelationRowAddFon(viewerState, ContextNodeKindInboundEdge, 1, edgeText, openedIndex, rawTarget)
+	}
+	var outboundCount i32 = viewerState.contextAllOutboundCounts[openedIndex]
+	for outboundIndex := 0; outboundIndex < outboundCount; outboundIndex++ {
+		var rawTarget str = viewerState.contextAllOutboundTexts[baseSlot + outboundIndex]
+		var shortTarget str = ContextShortLabelFof(rawTarget)
+		var targetIdx i32 = ContextIndexIndexOfPackageNameFof(viewerState, shortTarget)
+		var edgeText str = sprintf("-> %s", shortTarget)
+		if targetIdx >= 0 {
+			edgeText = sprintf("-> %s [%s]", shortTarget, viewerState.contextIdTexts[targetIdx])
+		}
+		ContextRelationRowAddFon(viewerState, ContextNodeKindOutboundEdge, 1, edgeText, openedIndex, rawTarget)
+	}
+	ContextRelationSelectionClampFon(viewerState)
+}

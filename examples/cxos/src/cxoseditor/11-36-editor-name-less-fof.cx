@@ -1,0 +1,13 @@
+package cxoseditor
+
+// EditorNameLessFof says whether one name sorts before another by its bytes.
+func EditorNameLessFof(firstName str, secondName str) (less bool) {
+	var firstBytes []ui8 = string.BytesOfString(firstName)
+	var secondBytes []ui8 = string.BytesOfString(secondName)
+	for byteIndex := 0; byteIndex < len(firstBytes) && byteIndex < len(secondBytes); byteIndex++ {
+		if ui8.i32(firstBytes[byteIndex]) != ui8.i32(secondBytes[byteIndex]) {
+			return ui8.i32(firstBytes[byteIndex]) < ui8.i32(secondBytes[byteIndex])
+		}
+	}
+	less = len(firstBytes) < len(secondBytes)
+}

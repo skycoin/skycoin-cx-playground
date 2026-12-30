@@ -1,0 +1,9 @@
+package cxostext
+
+// What the disk holds at a path, without the overlay. These are the values of
+// FileSandboxDiskEntryKindFof.
+const (
+	FileSandboxDiskEntryNone = iota
+	FileSandboxDiskEntryFile
+	FileSandboxDiskEntryFolder
+)

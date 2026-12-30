@@ -2,6 +2,9 @@ package cxoseditor
 
 import "cxoswindow"
 
-func EditorRowCountFof(windowDef *cxoswindow.WindowDef) (rowCount i32) {
-	rowCount = (windowDef.windowHeight - EditorTextTop - EditorStatusHeight - 6) / EditorRowHeight
+func EditorRowCountFof(windowDef *cxoswindow.WindowDef, editorFileDef *EditorFileDef) (rowCount i32) {
+	rowCount = (windowDef.windowHeight - EditorTextTopFof(windowDef, editorFileDef) - EditorStatusHeight - 6) / EditorRowHeight
+	if rowCount < 1 {
+		rowCount = 1
+	}
 }

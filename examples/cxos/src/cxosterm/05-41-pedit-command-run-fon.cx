@@ -1,0 +1,66 @@
+package cxosterm
+
+import "cxostext"
+import "sys/string"
+
+// PeditCommandRunFon runs one pedit operation line, the text after the
+// command word pedit. It parses OPERATION PATH LINE TEXT, joins PATH with
+// the folder of the caller, and returns the structured operation lines.
+// TEXT is everything after the one space behind LINE, as typed, so
+// replace-line and insert-after keep its leading spaces and tabs.
+func PeditCommandRunFon(folderPath cxostext.FilePath, argumentText str) (resultLines []cxostext.TextLine) {
+	var operationName str = argumentText
+	var restText str = ""
+	var spaceIndex i32 = string.ByteIndexOfFirstSubstring(argumentText, " ")
+	if spaceIndex > 0 {
+		operationName = string.SubstringByByteRange(argumentText, 0, spaceIndex)
+		restText = string.TrimSurroundingWhitespace(string.SubstringByByteRange(argumentText, spaceIndex + 1, string.ByteLength(argumentText)))
+	}
+	var operationCode i32 = PeditOperationCodeByNameFof(operationName)
+	if operationCode == PeditOperationCodeListOps {
+		resultLines = PeditListOpsLinesFof()
+		return
+	}
+	var pathName str = restText
+	var lineText str = ""
+	var newText str = ""
+	spaceIndex = string.ByteIndexOfFirstSubstring(restText, " ")
+	if spaceIndex > 0 {
+		pathName = string.SubstringByByteRange(restText, 0, spaceIndex)
+		lineText = string.TrimSurroundingWhitespace(string.SubstringByByteRange(restText, spaceIndex + 1, string.ByteLength(restText)))
+	}
+	if string.ByteLength(pathName) == 0 {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR %s: needs a path, try pedit list-ops", operationName)})
+		return
+	}
+	var filePath cxostext.FilePath = cxostext.FilePathJoinedFof(folderPath, pathName)
+	if operationCode == PeditOperationCodeCheck {
+		resultLines = PeditCheckRunFof(filePath, pathName)
+		return
+	}
+	var lineNumber i32
+	var lineNumberValid bool
+	spaceIndex = string.ByteIndexOfFirstSubstring(lineText, " ")
+	if spaceIndex > 0 {
+		lineNumber, lineNumberValid = cxostext.DecimalNumberFof(string.SubstringByByteRange(lineText, 0, spaceIndex))
+		newText = string.SubstringByByteRange(lineText, spaceIndex + 1, string.ByteLength(lineText))
+	}
+	if !lineNumberValid || string.ByteLength(newText) == 0 {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR %s: needs LINE and TEXT, try pedit list-ops", operationName)})
+		return
+	}
+	if operationCode == PeditOperationCodeAddComment {
+		// A comment is a phrase, not code, so its text stays trimmed.
+		resultLines = PeditAddCommentFon(filePath, pathName, lineNumber, string.TrimSurroundingWhitespace(newText))
+		return
+	}
+	if operationCode == PeditOperationCodeReplaceLine {
+		resultLines = PeditReplaceLineFon(filePath, pathName, lineNumber, newText)
+		return
+	}
+	if operationCode == PeditOperationCodeInsertAfter {
+		resultLines = PeditInsertAfterFon(filePath, pathName, lineNumber, newText)
+		return
+	}
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR %s: unknown operation, try pedit list-ops", operationName)})
+}

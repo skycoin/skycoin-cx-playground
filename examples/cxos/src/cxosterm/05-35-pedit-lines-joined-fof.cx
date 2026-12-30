@@ -1,0 +1,11 @@
+package cxosterm
+
+import "cxostext"
+
+// PeditLinesJoinedFof puts lines back into one file text, each line with
+// its own new line, so the file always ends with exactly one new line.
+func PeditLinesJoinedFof(textLines []cxostext.TextLine) (fileText str) {
+	for lineIndex := 0; lineIndex < len(textLines); lineIndex++ {
+		fileText = sprintf("%s%s\n", fileText, textLines[lineIndex].textLineText)
+	}
+}

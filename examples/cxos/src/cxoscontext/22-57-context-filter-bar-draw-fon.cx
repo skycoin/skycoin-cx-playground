@@ -1,0 +1,49 @@
+package cxoscontext
+
+import "cxosrender"
+import "sys/string"
+
+// ContextFilterBarDrawFon draws Row 2 (direction pills + removable filter chips).
+func ContextFilterBarDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, w i32) {
+	cxosrender.RenderColorSetFon(0.02, 0.06, 0.11, 0.98)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, 52, w, 27)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, 79, w, 1)
+	if viewerState.activeTabCode == ContextTabImports {
+		ContextChipDrawFon(renderState, 10, 56, 62, "BOTH", viewerState.importDirectionCode == ContextImportDirBoth, false)
+		ContextChipDrawFon(renderState, 78, 56, 40, "IN", viewerState.importDirectionCode == ContextImportDirInbound, false)
+		ContextChipDrawFon(renderState, 124, 56, 52, "OUT", viewerState.importDirectionCode == ContextImportDirOutbound, false)
+		if viewerState.importFilterContextIndex >= 0 && viewerState.importFilterContextIndex < viewerState.contextCount {
+			var cid str = viewerState.contextIdTexts[viewerState.importFilterContextIndex]
+			var pkg str = ContextShortLabelFof(viewerState.contextNameTexts[viewerState.importFilterContextIndex])
+			var chipLabel str = sprintf("%s %s x", cid, pkg)
+			var chipW i32 = cxosrender.RenderTextWidthFof(chipLabel, 2) + 16
+			ContextChipDrawFon(renderState, 190, 56, chipW, chipLabel, true, true)
+		} else {
+			cxosrender.RenderColorSetFon(0.45, 0.70, 0.85, 1.0)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, "all contexts (click CONTEXTS to filter)", 190, 58, 2)
+		}
+		return
+	}
+	if viewerState.activeTabCode == ContextTabViolations {
+		ContextChipDrawFon(renderState, 10, 56, 52, "ALL", viewerState.violFilterCode == ContextViolFilterAll, false)
+		ContextChipDrawFon(renderState, 68, 56, 64, "OPEN", viewerState.violFilterCode == ContextViolFilterOpen, false)
+		ContextChipDrawFon(renderState, 138, 56, 52, "CMT", viewerState.violFilterCode == ContextViolFilterComments, false)
+		ContextChipDrawFon(renderState, 196, 56, 52, "TKT", viewerState.violFilterCode == ContextViolFilterTickets, false)
+		return
+	}
+	if viewerState.activeTabCode == ContextTabProjection {
+		var shortCommit str = viewerState.contextCommitText
+		if string.ByteLength(shortCommit) > 8 {
+			shortCommit = string.SubstringByByteRange(shortCommit, 0, 8)
+		}
+		var infoText str = sprintf("snapshot: %s %s @%s (%d lines)", viewerState.contextOpenedIdText, ContextShortLabelFof(viewerState.contextNameText), shortCommit, viewerState.contextBodyLineCount)
+		cxosrender.RenderColorSetFon(0.40, 0.92, 0.80, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(infoText, (w - 20) / 12), 10, 58, 2)
+		return
+	}
+	// CONTEXTS tab bar
+	ContextChipDrawFon(renderState, 10, 56, 328, "repo skycoin-cx-playground", true, true)
+	cxosrender.RenderColorSetFon(0.45, 0.70, 0.85, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "click row to inspect", 350, 58, 2)
+}

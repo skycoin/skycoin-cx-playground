@@ -1,0 +1,17 @@
+package cxoscontext
+
+// ContextViewerSystemInitFon sets the default scalar state of the viewer: the
+// IMPORTS tab with both edge directions of the first context, the relation list
+// focused. It reads no file and builds no row, so the boot of the desktop costs
+// no disk read here. ContextFixturesLoadFon loads the disk fixtures when the
+// CONTEXT window first opens.
+func ContextViewerSystemInitFon(viewerState *ContextViewerState) {
+	viewerState.relationFocused = true
+	viewerState.activeTabCode = ContextTabImports
+	viewerState.importDirectionCode = ContextImportDirBoth
+	viewerState.importFilterContextIndex = 0
+	viewerState.violFilterCode = ContextViolFilterAll
+	viewerState.inspectedKindCode = ContextInspectKindContext
+	viewerState.inspectedIndex = 0
+	viewerState.contextHighlightedLineIndex = -1
+}

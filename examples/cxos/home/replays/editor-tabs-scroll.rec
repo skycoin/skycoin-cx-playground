@@ -1,0 +1,10 @@
+# manifest cxos_commit=5cf015c tick_hz=60 screen=1024x768 state_hash=56e078ba88ae3b65 case=editor-tabs-scroll
+# F2 (EDITOR) opens workspace mode with sidebar and tabs (new file | readme.txt);
+# Ctrl+Tab switches to readme.txt, wheel scrolls the viewport, and Ctrl+B collapses the sidebar
+2 key 257 0
+10 key 291 0
+18 key 258 2
+26 move 620 220
+28 scroll 0 -2
+36 key 66 2
+48 end

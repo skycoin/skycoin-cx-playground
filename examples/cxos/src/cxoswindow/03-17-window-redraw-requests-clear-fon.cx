@@ -1,10 +1,32 @@
 package cxoswindow
 
 // WindowRedrawRequestsClearFon clears the marks of the windows that the last
-// frame drew.
+// frame drew. In the AI fullscreen mode only the focused DEEPLINE window fills
+// the screen, and the BevelDesk demo windows show under a fullscreen BevelDesk.
+// The other open windows stay hidden, so their marks stay set until the window
+// mode draws them again and their surfaces are no longer blank.
 func WindowRedrawRequestsClearFon(windowState *WindowState) {
+	if !windowState.windowAiMode {
+		for stackIndex := 0; stackIndex < windowState.windowStackCount; stackIndex++ {
+			var stackGid WindowGid = windowState.windowStackGids[stackIndex]
+			windowState.windowMgn.windowDefs[stackGid.windowIndex].windowRedrawNeeded = false
+		}
+		return
+	}
+	var focusedGid WindowGid = WindowFocusedGidFof(windowState, DeskCodeDeepline)
+	if !WindowGidLiveFof(windowState, focusedGid) {
+		return
+	}
+	var focusedDef *WindowDef = &windowState.windowMgn.windowDefs[focusedGid.windowIndex]
+	focusedDef.windowRedrawNeeded = false
+	if focusedDef.windowAppIndex != AppIndexBevelDesk {
+		return
+	}
 	for stackIndex := 0; stackIndex < windowState.windowStackCount; stackIndex++ {
 		var stackGid WindowGid = windowState.windowStackGids[stackIndex]
-		windowState.windowMgn.windowDefs[stackGid.windowIndex].windowRedrawNeeded = false
+		var windowDef *WindowDef = &windowState.windowMgn.windowDefs[stackGid.windowIndex]
+		if windowDef.windowDeskCode == DeskCodeBevelDesk {
+			windowDef.windowRedrawNeeded = false
+		}
 	}
 }

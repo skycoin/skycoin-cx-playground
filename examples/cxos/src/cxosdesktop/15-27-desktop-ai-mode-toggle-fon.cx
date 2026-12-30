@@ -1,0 +1,12 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+// DesktopAiModeToggleFon switches windowState.windowAiMode between the AI
+// fullscreen mode and the floating windows of the human mode, and asks the
+// task bar to draw its mode toggle again. The window system reads the flag
+// and lays the windows out in the same tick.
+func DesktopAiModeToggleFon(desktopState *DesktopState, windowState *cxoswindow.WindowState) {
+	windowState.windowAiMode = !windowState.windowAiMode
+	desktopState.desktopTaskBarRedrawNeeded = true
+}

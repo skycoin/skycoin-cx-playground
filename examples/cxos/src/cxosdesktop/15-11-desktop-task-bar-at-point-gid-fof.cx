@@ -5,10 +5,10 @@ import "cxoswindow"
 // DesktopTaskBarAtPointGidFof returns the window of the tab under screenX, or
 // none.
 func DesktopTaskBarAtPointGidFof(windowState *cxoswindow.WindowState, screenX i32) (tabGid cxoswindow.WindowGid) {
-	var tabLeft i32 = DesktopTaskBarFirstTabLeft
+	var tabLeft i32 = DesktopTaskBarFirstTabLeftFof(windowState)
 	for windowIndex := 0; windowIndex < len(windowState.windowMgn.windowDefs); windowIndex++ {
 		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowIndex]
-		if windowDef.windowOpen && windowDef.windowDeskCode == cxoswindow.DeskCodeDeepline {
+		if windowDef.windowOpen && windowDef.windowDeskCode == cxoswindow.DeskCodeDeepline && DesktopTaskBarWindowShowsTabFof(windowState, windowDef.windowAppIndex) {
 			if screenX >= tabLeft && screenX < tabLeft + DesktopTaskBarTabWidth {
 				tabGid = windowDef.windowGid
 				return

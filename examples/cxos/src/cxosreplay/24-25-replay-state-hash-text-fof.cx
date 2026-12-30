@@ -1,0 +1,18 @@
+package cxosreplay
+
+import "sys/string"
+
+// ReplayStateHashTextFof hashes the observable state snapshot starting after
+// the build-stamped manifest cxos_commit line, so recorded state_hash values
+// still cover tick_hz, screen size, tick count, and every desktop/window state
+// line while staying invariant across site builds at newer commits.
+func ReplayStateHashTextFof(stateText str) (hashText str) {
+	var bodyText str = stateText
+	if string.ByteIndexOfFirstSubstring(stateText, "manifest cxos_commit ") == 0 {
+		var lineEnd i32 = string.ByteIndexOfFirstSubstring(stateText, "\n")
+		if lineEnd >= 0 && lineEnd + 1 < string.ByteLength(stateText) {
+			bodyText = string.SubstringByByteRange(stateText, lineEnd + 1, string.ByteLength(stateText))
+		}
+	}
+	hashText = ReplayHashTextFof(bodyText)
+}

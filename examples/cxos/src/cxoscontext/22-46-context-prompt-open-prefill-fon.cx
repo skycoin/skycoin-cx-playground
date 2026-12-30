@@ -1,0 +1,9 @@
+package cxoscontext
+
+// ContextPromptOpenPrefillFon opens the bottom command prompt with a starting
+// command prefix so toolbar buttons can guide quick edits.
+func ContextPromptOpenPrefillFon(viewerState *ContextViewerState, prefixText str, hintText str) {
+	viewerState.promptActive = true
+	viewerState.promptText = prefixText
+	viewerState.noticeText = hintText
+}

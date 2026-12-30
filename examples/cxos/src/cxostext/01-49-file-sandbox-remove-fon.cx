@@ -1,0 +1,12 @@
+package cxostext
+
+// FileSandboxRemoveFon removes a file or an empty folder in the overlay only.
+// It fails as FileRemoveFon fails on the disk: for the home folder, for a path
+// that lives nowhere, and for a folder with something live in it.
+func FileSandboxRemoveFon(filePath FilePath) (fileResult FileResult) {
+	if FileSandboxPathRemoveFon(filePath.filePathText) {
+		return
+	}
+	fileResult.fileErrorCode = FileErrorCodeRemoveFailed
+	fileResult.fileErrorText = sprintf("cannot remove ~/%s", filePath.filePathText)
+}

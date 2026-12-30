@@ -1,0 +1,105 @@
+package cxoseditor
+
+import "cxosrender"
+import "cxoswindow"
+import "sys/string"
+
+// EditorMinimapDrawFon renders a pure-CX right-side code minimap and scrollbar
+// track for the EDITOR window with exact proportional thumb and viewport math.
+func EditorMinimapDrawFon(renderState *cxosrender.RenderState, editorFileDef *EditorFileDef, windowDef *cxoswindow.WindowDef, rowCount i32) {
+	var mapLeft i32 = windowDef.windowWidth - EditorMinimapWidth
+	var mapTop i32 = EditorTextTopFof(windowDef, editorFileDef) - 4
+	var mapHeight i32 = windowDef.windowHeight - EditorStatusHeight - mapTop - 4
+	if mapHeight < 20 {
+		return
+	}
+	cxosrender.RenderColorSetFon(0.02, 0.055, 0.10, 0.96)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, mapLeft, mapTop, EditorMinimapWidth, mapHeight)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, mapLeft, mapTop, 1, mapHeight)
+	var lineCount i32 = len(editorFileDef.editorLines)
+	if lineCount <= 0 {
+		return
+	}
+	var maxSlots i32 = mapHeight / 3
+	if maxSlots < 1 {
+		maxSlots = 1
+	}
+	// Exact minimap viewport highlight box matching micro-bar coordinates.
+	var vpTop i32
+	var vpHeight i32
+	if lineCount <= maxSlots {
+		vpTop = mapTop + 2 + editorFileDef.editorFirstLineIndex * 3
+		var visibleLines i32 = rowCount
+		if editorFileDef.editorFirstLineIndex + visibleLines > lineCount {
+			visibleLines = lineCount - editorFileDef.editorFirstLineIndex
+		}
+		if visibleLines < 1 {
+			visibleLines = 1
+		}
+		vpHeight = visibleLines * 3 + 2
+	} else {
+		vpTop = mapTop + (editorFileDef.editorFirstLineIndex * mapHeight) / lineCount
+		vpHeight = (rowCount * mapHeight) / lineCount
+		if vpHeight < 14 {
+			vpHeight = 14
+		}
+	}
+	if vpTop + vpHeight > mapTop + mapHeight {
+		vpHeight = mapTop + mapHeight - vpTop
+	}
+	cxosrender.RenderColorSetFon(0.14, 0.42, 0.66, 0.28)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, mapLeft + 1, vpTop, EditorMinimapWidth - EditorMinimapScrollbarWidth - 3, vpHeight)
+	// Micro-bars for each line (1:1 3px rows when file fits, proportional when longer).
+	var innerMaxWidth i32 = EditorMinimapWidth - EditorMinimapScrollbarWidth - 12
+	for slotIndex := 0; slotIndex < maxSlots; slotIndex++ {
+		var lineIndex i32 = slotIndex
+		if lineCount > maxSlots {
+			lineIndex = (slotIndex * lineCount) / maxSlots
+		}
+		if lineIndex >= lineCount {
+			break
+		}
+		var lineText str = editorFileDef.editorLines[lineIndex].textLineText
+		var lineLen i32 = string.ByteLength(lineText)
+		if lineLen == 0 {
+			continue
+		}
+		var indent i32 = EditorLeadingSpaceCountFof(lineText)
+		var barLeft i32 = mapLeft + 5 + indent
+		if barLeft > mapLeft + 24 {
+			barLeft = mapLeft + 24
+		}
+		var barWidth i32 = lineLen - indent
+		if barWidth > innerMaxWidth {
+			barWidth = innerMaxWidth
+		}
+		if barWidth < 2 {
+			barWidth = 2
+		}
+		if lineIndex == editorFileDef.editorCursorLineIndex {
+			cxosrender.RenderColorSetFon(0.35, 0.92, 1.0, 0.95)
+		} else if string.ByteIndexOfFirstSubstring(lineText, "//") >= 0 {
+			cxosrender.RenderColorSetFon(0.32, 0.65, 0.50, 0.7)
+		} else {
+			cxosrender.RenderColorSetFon(0.45, 0.72, 0.88, 0.55)
+		}
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, barLeft, mapTop + 2 + slotIndex * 3, barWidth, 2)
+	}
+	// Right-edge scrollbar track and proportional thumb (fills 100% if file fits in viewport).
+	var scrollLeft i32 = windowDef.windowWidth - EditorMinimapScrollbarWidth - 2
+	cxosrender.RenderColorSetFon(0.04, 0.12, 0.20, 0.95)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, scrollLeft, mapTop, EditorMinimapScrollbarWidth + 1, mapHeight)
+	var thumbHeight i32 = mapHeight
+	var thumbTop i32 = mapTop
+	if lineCount > rowCount {
+		thumbHeight = (rowCount * mapHeight) / lineCount
+		if thumbHeight < 24 {
+			thumbHeight = 24
+		}
+		var maxFirst i32 = lineCount - rowCount
+		thumbTop = mapTop + (editorFileDef.editorFirstLineIndex * (mapHeight - thumbHeight)) / maxFirst
+	}
+	cxosrender.RenderColorSetFon(0.30, 0.82, 1.0, 0.9)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, scrollLeft + 1, thumbTop, EditorMinimapScrollbarWidth - 1, thumbHeight)
+}

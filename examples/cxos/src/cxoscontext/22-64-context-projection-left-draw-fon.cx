@@ -1,0 +1,32 @@
+package cxoscontext
+
+import "cxosrender"
+import "sys/string"
+
+// ContextProjectionLeftDrawFon draws the narrow left snapshot list on PROJECTION.
+func ContextProjectionLeftDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, splitX i32, botTop i32) {
+	var cols i32 = (splitX - 18) / 12
+	if cols < 10 {
+		cols = 10
+	}
+	cxosrender.RenderColorSetFon(0.45, 0.78, 0.95, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, "CONTEXTS", 10, 84, 2)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 8, 103, splitX - 16, 1)
+	for i := 0; i < viewerState.contextCount; i++ {
+		var rowY i32 = 108 + i * 22
+		if rowY + 20 > botTop {
+			break
+		}
+		var openedRow bool = string.EqualityByByteValue(viewerState.contextIdTexts[i], viewerState.contextOpenedIdText)
+		if openedRow {
+			cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.95)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, 6, rowY - 1, splitX - 12, 22)
+			cxosrender.RenderColorSetFon(1.0, 0.90, 0.50, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.65, 0.88, 0.98, 1.0)
+		}
+		var line str = sprintf("%s %s", viewerState.contextIdTexts[i], ContextShortLabelFof(viewerState.contextNameTexts[i]))
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(line, cols), 10, rowY + 2, 2)
+	}
+}

@@ -1,0 +1,14 @@
+package cxosterm
+
+import "sys/string"
+
+// PeditLeadingSpacesFof copies the spaces before the first other byte of a
+// line, so an inserted line keeps the indentation of its neighbour.
+func PeditLeadingSpacesFof(lineText str) (spacesText str) {
+	var lineBytes []ui8 = string.BytesOfString(lineText)
+	var spaceCount i32
+	for spaceCount < len(lineBytes) && ui8.i32(lineBytes[spaceCount]) == 32 {
+		spaceCount++
+	}
+	spacesText = string.SubstringByByteRange(lineText, 0, spaceCount)
+}

@@ -45,23 +45,30 @@ open editor
 focus editor
 editor not saved
 editor save ~/e.t
+manifest cxos_commit 5cf015c
+manifest tick_hz 60
+manifest screen 1024 768
+manifest tick 1281
 state after tick 1281
 boot screen no
 clock 01:47:01 UTC, BevelDesk 01:47, 60 frames per second
 apps menu no entry 2
 bevel menu no bin note no
-window about open no at 300 170
-window agent open no at 340 230
-window this machine open no at 170 150
-window term open yes at 150 64
-window vault 2 open yes at 334 248
-window trace open yes at 140 96
-window beveldesk open yes at 110 44
-window sketch open yes at 230 96
-window vault open no at 230 110
-window skychat open yes at 160 56
-window pulse open yes at 500 100
-window editor open yes at 250 76
+window about ABOUT // DEEPLINE open no at 300 170
+window agent AGENT // controls this desktop open no at 340 230
+window context CONTEXT // viewer open no at 110 54
+window tedit TEDIT // new file open no at 240 96
+window replay REPLAY // TAS viewer open no at 190 74
+window this machine This Machine open no at 170 150
+window term TERM // console open yes at 150 64
+window vault 2 VAULT // files 2 open yes at 334 248
+window trace TRACE // relay map open yes at 140 96
+window beveldesk BEVELDESK // retro demo open yes at 110 44
+window sketch Sketch open yes at 230 96
+window vault VAULT // files open no at 230 110
+window skychat SKYCHAT // messages open yes at 160 56
+window pulse PULSE // frame rate open yes at 500 100
+window editor EDITOR // * ~/e.t open yes at 250 76
 term 3 DEEPLINE term. type help for the commands.
 term 0 
 term 1 cx@deepline:~$ write note.txt Typed in a replay.
@@ -86,8 +93,16 @@ vault ~/ entry 0 of 4, preview 1 lines
 vault 2 ~/ entry 1 of 4, preview 2 lines
 trace phase 2 HOME > OSLO > CAIRO
 editor ~/e.t cursor 1:2 unsaved yes
-dX 
-b
+EDITOR // * ~/e.t
+~/e.t dirty * L1:C2 of 2 lines sidebar open focus text prompt none notice 
+   1 | dX 
+   2 | b
+sidebar > note.txt
+sidebar   notes/
+sidebar   readme.txt
+sidebar   replay.txt
+sidebar   sketch.txt
+tedit ~/ cursor 1:1 unsaved no
 skychat Starting the chat program. peer a input , 0 messages
 agent input 
 sketch color 2, saved ~/sketch.txt

@@ -1,0 +1,37 @@
+package cxosreplay
+
+import "cxoswindow"
+
+// ReplaySystemUpdateFon loads ~/replays on the first open of the REPLAY window,
+// then advances deterministic step playback when playing.
+func ReplaySystemUpdateFon(replayState *ReplayViewerState, windowState *cxoswindow.WindowState, tickNumber i32) {
+	if !replayState.replayLoaded {
+		ReplayFirstOpenLoadFon(replayState, windowState)
+		return
+	}
+	if !replayState.replayPlaying || replayState.replayEventCount <= 0 {
+		return
+	}
+	if tickNumber - replayState.replayLastAdvanceTick < ReplayPlayStepTicks {
+		return
+	}
+	replayState.replayLastAdvanceTick = tickNumber
+	var replayGid cxoswindow.WindowGid = windowState.windowAppGids[cxoswindow.AppIndexReplay]
+	if !cxoswindow.WindowGidLiveFof(windowState, replayGid) {
+		replayState.replayPlaying = false
+		return
+	}
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[replayGid.windowIndex]
+	if !windowDef.windowOpen {
+		replayState.replayPlaying = false
+		return
+	}
+	if replayState.replayStepIndex + 1 < replayState.replayEventCount {
+		replayState.replayStepIndex++
+		ReplayStepClampFon(replayState, windowDef)
+	} else {
+		replayState.replayPlaying = false
+		replayState.replayNoticeText = sprintf("replay end at tick %d", replayState.replayTotalTicks)
+	}
+	cxoswindow.WindowRedrawRequestFon(windowState, replayGid)
+}

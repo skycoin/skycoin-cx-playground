@@ -1,0 +1,46 @@
+package cxoscontext
+
+import "cxostext"
+import "sys/string"
+
+// ContextAllEdgesLoadFon preloads inbound and outbound edges for every indexed
+// context snapshot so expanding any node in the sidebar shows real edges.
+func ContextAllEdgesLoadFon(viewerState *ContextViewerState) {
+	for idx := 0; idx < viewerState.contextCount; idx++ {
+		viewerState.contextAllInboundCounts[idx] = 0
+		viewerState.contextAllOutboundCounts[idx] = 0
+		var readResult cxostext.FileResult = cxostext.FileReadFof(cxostext.FilePath{filePathText: sprintf("%s/%s.txt", ContextsFolderPathText, viewerState.contextIdTexts[idx])})
+		if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+			continue
+		}
+		var sectionCode i32 = ContextSnapshotSectionNone
+		var lines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
+		var baseSlot i32 = idx * ContextEdgeCap
+		for lineIndex := 0; lineIndex < len(lines); lineIndex++ {
+			var lineText str = lines[lineIndex].textLineText
+			if string.ByteLength(lineText) == 0 || ContextTextStartsWithFof(lineText, "#") {
+				continue
+			}
+			if string.EqualityByByteValue(lineText, "inbound:") {
+				sectionCode = ContextSnapshotSectionInbound
+				continue
+			}
+			if string.EqualityByByteValue(lineText, "outbound:") {
+				sectionCode = ContextSnapshotSectionOutbound
+				continue
+			}
+			if string.EqualityByByteValue(lineText, "files:") || string.EqualityByByteValue(lineText, "types:") || string.EqualityByByteValue(lineText, "functions:") || string.EqualityByByteValue(lineText, "ui-elements:") {
+				sectionCode = ContextSnapshotSectionNone
+				continue
+			}
+			if sectionCode == ContextSnapshotSectionInbound && viewerState.contextAllInboundCounts[idx] < ContextEdgeCap {
+				viewerState.contextAllInboundTexts[baseSlot + viewerState.contextAllInboundCounts[idx]] = lineText
+				viewerState.contextAllInboundCounts[idx]++
+			}
+			if sectionCode == ContextSnapshotSectionOutbound && viewerState.contextAllOutboundCounts[idx] < ContextEdgeCap {
+				viewerState.contextAllOutboundTexts[baseSlot + viewerState.contextAllOutboundCounts[idx]] = lineText
+				viewerState.contextAllOutboundCounts[idx]++
+			}
+		}
+	}
+}

@@ -1,0 +1,8 @@
+package cxostext
+
+// FileSandboxEndFon ends the copy-on-write overlay and drops its entries. The
+// file functions change the disk again.
+func FileSandboxEndFon() {
+	global FileSandbox
+	FileSandbox = FileSandboxState{}
+}

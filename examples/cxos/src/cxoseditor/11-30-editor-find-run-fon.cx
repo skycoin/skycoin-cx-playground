@@ -1,0 +1,57 @@
+package cxoseditor
+
+import "sys/string"
+
+// EditorFindRunFon searches the needle forward from the cursor, wraps once
+// around the text, puts the selection on the match and counts every match of
+// the whole text for the notice.
+func EditorFindRunFon(editorFileDef *EditorFileDef, needleText str) {
+	var needleLength i32 = string.ByteLength(needleText)
+	if needleLength == 0 {
+		editorFileDef.editorNoticeText = "find: type the text, enter finds"
+		return
+	}
+	var matchCount i32
+	var matchLineIndex i32 = -1
+	var matchColumn i32 = -1
+	for lineIndex := 0; lineIndex < len(editorFileDef.editorLines); lineIndex++ {
+		var lineText str = editorFileDef.editorLines[lineIndex].textLineText
+		var searchColumn i32 = 0
+		for searchColumn + needleLength <= string.ByteLength(lineText) {
+			var foundColumn i32 = string.ByteIndexOfFirstSubstring(string.SubstringByByteRange(lineText, searchColumn, string.ByteLength(lineText)), needleText)
+			if foundColumn < 0 {
+				break
+			}
+			matchCount++
+			if matchColumn < 0 {
+				var afterCursor bool = lineIndex > editorFileDef.editorCursorLineIndex || (lineIndex == editorFileDef.editorCursorLineIndex && searchColumn + foundColumn > editorFileDef.editorCursorColumn)
+				if afterCursor {
+					matchLineIndex = lineIndex
+					matchColumn = searchColumn + foundColumn
+				}
+			}
+			searchColumn = searchColumn + foundColumn + needleLength
+		}
+	}
+	if matchCount == 0 {
+		editorFileDef.editorNoticeText = sprintf("not found: %s", needleText)
+		return
+	}
+	if matchColumn < 0 {
+		// Nothing after the cursor, the first match of the text wraps around.
+		matchLineIndex = -1
+		for lineIndex := 0; lineIndex < len(editorFileDef.editorLines) && matchLineIndex < 0; lineIndex++ {
+			var foundColumn i32 = string.ByteIndexOfFirstSubstring(editorFileDef.editorLines[lineIndex].textLineText, needleText)
+			if foundColumn >= 0 {
+				matchLineIndex = lineIndex
+				matchColumn = foundColumn
+			}
+		}
+	}
+	editorFileDef.editorSelectActive = true
+	editorFileDef.editorSelectAnchorLineIndex = matchLineIndex
+	editorFileDef.editorSelectAnchorColumn = matchColumn
+	editorFileDef.editorCursorLineIndex = matchLineIndex
+	editorFileDef.editorCursorColumn = matchColumn + needleLength
+	editorFileDef.editorNoticeText = sprintf("found %d:%d, %d in text", matchLineIndex + 1, matchColumn + 1, matchCount)
+}

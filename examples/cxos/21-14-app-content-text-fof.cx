@@ -8,6 +8,8 @@ import "cxostrace"
 import "cxosabout"
 import "cxoseditor"
 import "cxosagent"
+import "cxoscontext"
+import "cxosreplay"
 
 // AppContentTextFof is the content of a window as lines of text, for the agent.
 // SKYCHAT gives none, as its messages are private.
@@ -27,8 +29,12 @@ func AppContentTextFof(cxosState *CxosState, windowGid cxoswindow.WindowGid) (co
 		contentText = cxosabout.AboutContentTextFof()
 	} else if appIndex == cxoswindow.AppIndexAgent {
 		contentText = cxosagent.AgentContentTextFof(&cxosState.agentState)
-	} else if appIndex == cxoswindow.AppIndexEditor {
+	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexTedit {
 		contentText = cxoseditor.EditorContentTextFof(&cxosState.editorState, windowState, windowGid)
+	} else if appIndex == cxoswindow.AppIndexContext {
+		contentText = cxoscontext.ContextViewerContentTextFof(&cxosState.contextState)
+	} else if appIndex == cxoswindow.AppIndexReplay {
+		contentText = cxosreplay.ReplayContentTextFof(&cxosState.replayState)
 	} else if appIndex == cxoswindow.AppIndexBevelDesk {
 		contentText = "BevelDesk"
 	}

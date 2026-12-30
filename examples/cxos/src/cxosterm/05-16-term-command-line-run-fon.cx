@@ -40,6 +40,8 @@ func TermCommandLineRunFon(termState *TermState, windowState *cxoswindow.WindowS
 		TermOutputPrintFon(termState, windowState, "new APP        one more window of an app", TermLineStyleCodeText)
 		TermOutputPrintFon(termState, windowState, "ps / scan / date / uptime / whoami / uname", TermLineStyleCodeText)
 		TermOutputPrintFon(termState, windowState, "echo TEXT / clear / exit / reboot", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "pedit check/add-comment/replace-line", TermLineStyleCodeText)
+		TermOutputPrintFon(termState, windowState, "               /insert-after/list-ops", TermLineStyleCodeText)
 		TermOutputPrintFon(termState, windowState, "keys: ` APPS menu, tab, esc, ctrl+arrows", TermLineStyleCodeAccent)
 	} else if commandCode == TermCommandCodeClear {
 		TermOutputClearFon(termState, windowState)
@@ -127,6 +129,10 @@ func TermCommandLineRunFon(termState *TermState, windowState *cxoswindow.WindowS
 		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeClose, windowGid, 0, 0)
 	} else if commandCode == TermCommandCodeReboot {
 		termState.termRestartRequested = true
+	} else if commandCode == TermCommandCodePedit {
+		TermPeditRunFon(termState, windowState, argumentText)
+	} else if string.EqualityByByteValue(commandName, "git") && TermGitHistoryNameFof(argumentText) {
+		TermOutputPrintFon(termState, windowState, "git history disabled in sandbox; use snapshot files", TermLineStyleCodeError)
 	} else {
 		TermOutputPrintFon(termState, windowState, sprintf("%s: command not found, try help", commandName), TermLineStyleCodeError)
 	}

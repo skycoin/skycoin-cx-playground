@@ -10,7 +10,7 @@ func FilePathJoinedFof(folderPath FilePath, entryName str) (joinedPath FilePath)
 		joinedPathText = folderPathText
 	} else if string.EqualityByByteValue(entryName, "~") || string.EqualityByByteValue(entryName, "/") {
 		joinedPathText = ""
-	} else if string.EqualityByByteValue(entryName, "..") {
+	} else if string.EqualityByByteValue(entryName, "..") || string.EqualityByByteValue(entryName, "../") {
 		var lastSlashIndex i32 = string.ByteIndexOfLastSubstring(folderPathText, "/")
 		if lastSlashIndex < 0 {
 			joinedPathText = ""

@@ -1,0 +1,41 @@
+package cxoscontext
+
+import "cxosrender"
+
+// ContextBottomRowDrawFon draws the clickable workflow buttons, counts, and
+// command prompt / status line at the bottom of the window.
+func ContextBottomRowDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, windowWidth f32, windowHeight f32) {
+	var w i32 = f32.i32(windowWidth)
+	var h i32 = f32.i32(windowHeight)
+	var botTop i32 = h - ContextBottomBarHeight
+	cxosrender.RenderColorSetFon(0.025, 0.075, 0.14, 0.98)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, botTop, w, ContextBottomBarHeight)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, botTop, w, 1)
+	var btnY i32 = botTop + 6
+	ContextButtonDrawFon(renderState, 10, btnY, 64, 22, "OPEN", false)
+	ContextButtonDrawFon(renderState, 80, btnY, 86, 22, "< BACK", viewerState.contextBackCount > 0)
+	ContextButtonDrawFon(renderState, 172, btnY, 64, 22, "CMD:", viewerState.promptActive)
+	ContextButtonDrawFon(renderState, 242, btnY, 64, 22, "+CMT", false)
+	ContextButtonDrawFon(renderState, 312, btnY, 76, 22, "+VIOL", false)
+	ContextButtonDrawFon(renderState, 394, btnY, 64, 22, "+TKT", false)
+	ContextButtonDrawFon(renderState, 464, btnY, 76, 22, "CLOSE", false)
+	var countText str = sprintf("C:%d V:%d(%d) T:%d", viewerState.commentCount, viewerState.violationCount, ContextOpenViolationCountFof(viewerState), viewerState.ticketCount)
+	cxosrender.RenderColorSetFon(0.40, 0.92, 1.0, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, countText, w - cxosrender.RenderTextWidthFof(countText, 2) - 12, btnY + 3, 2)
+	var statusCols i32 = (w - 24) / 12
+	if statusCols < 16 {
+		statusCols = 16
+	}
+	if viewerState.promptActive {
+		cxosrender.RenderColorSetFon(0.06, 0.28, 0.44, 0.98)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, 8, botTop + 34, w - 16, 22)
+		cxosrender.RenderColorSetFon(0.35, 0.95, 0.80, 1.0)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, 8.0, i32.f32(botTop + 34), i32.f32(w - 16), 22.0, 1.0)
+		cxosrender.RenderColorSetFon(0.45, 1.0, 0.82, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(sprintf("> %s_", viewerState.promptText), statusCols), 14, botTop + 37, 2)
+	} else {
+		cxosrender.RenderColorSetFon(0.60, 0.88, 0.98, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(viewerState.noticeText, statusCols), 10, botTop + 37, 2)
+	}
+}

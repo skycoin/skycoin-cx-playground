@@ -1,0 +1,16 @@
+package cxosreplay
+
+import "sys/string"
+
+// ReplayTraceVerifyTwoPassFon requests a genuine two-pass headless CX OS
+// engine replay from main (CxosReplayVerifyTwoPassRunFon), comparing the full
+// observable state snapshots of both independent runs byte-for-byte.
+func ReplayTraceVerifyTwoPassFon(replayState *ReplayViewerState) {
+	if string.ByteLength(replayState.replayOpenedName) == 0 {
+		replayState.replayVerifyText = "no trace loaded"
+		replayState.replayNoticeText = replayState.replayVerifyText
+		return
+	}
+	replayState.replayVerifyRequested = true
+	replayState.replayNoticeText = "running 2x headless CXOS replay..."
+}

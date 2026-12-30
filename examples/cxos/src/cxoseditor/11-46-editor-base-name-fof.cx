@@ -1,0 +1,24 @@
+package cxoseditor
+
+import "sys/string"
+
+// EditorBaseNameFof returns the last path segment for a tab label.
+func EditorBaseNameFof(pathText str) (baseText str) {
+	baseText = "untitled"
+	var totalLength i32 = string.ByteLength(pathText)
+	if totalLength == 0 {
+		return
+	}
+	var lastSlash i32 = -1
+	var bytes []ui8 = string.BytesOfString(pathText)
+	for byteIndex := 0; byteIndex < len(bytes); byteIndex++ {
+		if bytes[byteIndex] == 47UB {
+			lastSlash = byteIndex
+		}
+	}
+	if lastSlash >= 0 && lastSlash + 1 < totalLength {
+		baseText = string.SubstringByByteRange(pathText, lastSlash + 1, totalLength)
+	} else {
+		baseText = pathText
+	}
+}

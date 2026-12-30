@@ -10,6 +10,8 @@ import "cxosbeveldesk"
 import "cxosskychat"
 import "cxosdesktop"
 import "cxosbootscreen"
+import "cxoscontext"
+import "cxosreplay"
 
 // CxosSystemsInitFon makes the first state of each system. It makes no textures,
 // so a replay needs no graphics card.
@@ -26,4 +28,6 @@ func CxosSystemsInitFon(cxosState *CxosState, screenWidth i32, screenHeight i32)
 	cxosbeveldesk.BevelDeskSystemInitFon(renderState, &cxosState.bevelDeskState, &cxosState.windowState)
 	cxossketch.SketchSystemInitFon(&cxosState.sketchState)
 	cxosskychat.SkychatSystemInitFon(&cxosState.skychatState)
+	cxoscontext.ContextViewerSystemInitFon(&cxosState.contextState)
+	cxosreplay.ReplayViewerSystemInitFon(&cxosState.replayState)
 }

@@ -25,6 +25,16 @@ func DesktopMousePressFon(desktopState *DesktopState, windowState *cxoswindow.Wi
 		return
 	}
 	if taskBarPressed {
+		if DesktopTaskBarModeButtonAtFof(screenState, screenX) {
+			DesktopAiModeToggleFon(desktopState, windowState)
+			return
+		}
+		var coreAppIndex i32 = DesktopTaskBarCoreAppIndexAtFof(windowState, screenX)
+		if coreAppIndex >= 0 {
+			var buttonAppIndex i32 = DesktopTaskBarCoreAppIndexFof(coreAppIndex)
+			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, windowState.windowAppGids[buttonAppIndex], 0, 0)
+			return
+		}
 		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, DesktopTaskBarAtPointGidFof(windowState, screenX), 0, 0)
 		return
 	}
@@ -40,12 +50,17 @@ func DesktopMousePressFon(desktopState *DesktopState, windowState *cxoswindow.Wi
 			contentY = windowY - cxoswindow.WindowTitleBarHeight
 		} else if windowX >= windowDef.windowWidth - cxoswindow.WindowCloseButtonWidth {
 			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeClose, windowGid, 0, 0)
-		} else {
+		} else if !windowState.windowAiMode {
 			cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeDragStart, windowGid, windowX, windowY)
 		}
 		return
 	}
-	var iconAppIndex i32 = DesktopIconAtPointAppIndexFof(screenX, screenY)
+	var iconAppIndex i32 = -1
+	if !windowState.windowAiMode {
+		// The icons are not drawn in the AI mode, so a press opens no app from
+		// them.
+		iconAppIndex = DesktopIconAtPointAppIndexFof(screenX, screenY)
+	}
 	if iconAppIndex >= 0 {
 		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, windowState.windowAppGids[iconAppIndex], 0, 0)
 	}

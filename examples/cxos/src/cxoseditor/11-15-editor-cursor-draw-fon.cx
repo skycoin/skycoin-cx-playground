@@ -6,11 +6,15 @@ import "cxoswindow"
 func EditorCursorDrawFon(renderState *cxosrender.RenderState, editorState *EditorState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, windowGid cxoswindow.WindowGid) {
 	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
-	if editorFileDef.editorPathPurposeCode != EditorPathPurposeCodeNone || !cxoswindow.WindowGidEqualFof(cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline), windowGid) || f64.i32(tickTimeSeconds * 2.0D) % 2 == 1 {
+	if editorFileDef.editorSidebarFocus || editorFileDef.editorPathPurposeCode != EditorPathPurposeCodeNone || !cxoswindow.WindowGidEqualFof(cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline), windowGid) || f64.i32(tickTimeSeconds * 2.0D) % 2 == 1 {
 		return
+	}
+	var cursorOffsetColumns i32 = EditorGutterColumns
+	if editorFileDef.editorSidebarOpen {
+		cursorOffsetColumns = cursorOffsetColumns + EditorSidebarColumns
 	}
 	var rowIndex i32 = editorFileDef.editorCursorLineIndex - editorFileDef.editorFirstLineIndex
 	var columnIndex i32 = editorFileDef.editorCursorColumn - editorFileDef.editorFirstColumn
 	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 0.85)
-	cxosrender.RenderRectangleWholePixelsFillFon(renderState, windowDef.windowPositionX + EditorTextLeft + columnIndex * EditorColumnWidth - 1, windowDef.windowPositionY + EditorTextTop + rowIndex * EditorRowHeight - 1, 2, 16)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, windowDef.windowPositionX + EditorTextLeft + (cursorOffsetColumns + columnIndex) * EditorColumnWidth - 1, windowDef.windowPositionY + EditorTextTopFof(windowDef, editorFileDef) + rowIndex * EditorRowHeight - 1, 2, 16)
 }

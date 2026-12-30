@@ -1,0 +1,16 @@
+package cxostext
+
+// FileSandboxState is a copy-on-write overlay of the home folder. While the
+// overlay is active, the file functions of this package write, remove and make
+// folders here and never on the disk, and a read sees the overlay first.
+type FileSandboxState struct {
+	fileSandboxActive bool
+	// The paths of the files written into the overlay, and their texts, in the
+	// same order.
+	fileSandboxWrittenFilePathTexts []str
+	fileSandboxWrittenFileTexts []str
+	// The paths of the folders made in the overlay.
+	fileSandboxCreatedFolderPathTexts []str
+	// The paths of the files and folders removed in the overlay.
+	fileSandboxRemovedPathTexts []str
+}

@@ -1,0 +1,13 @@
+package cxoscontext
+
+// ContextNumberThreeDigitTextFof gives 1 as 001 and 12 as 012, the width of
+// the V- and T- workflow ids.
+func ContextNumberThreeDigitTextFof(number i32) (digitsText str) {
+	if number < 10 {
+		digitsText = sprintf("00%d", number)
+	} else if number < 100 {
+		digitsText = sprintf("0%d", number)
+	} else {
+		digitsText = sprintf("%d", number)
+	}
+}

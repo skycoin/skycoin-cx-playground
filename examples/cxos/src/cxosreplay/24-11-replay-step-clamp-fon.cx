@@ -1,0 +1,28 @@
+package cxosreplay
+
+import "cxoswindow"
+
+// ReplayStepClampFon clamps replayStepIndex and scrolls the timeline into view.
+func ReplayStepClampFon(replayState *ReplayViewerState, windowDef *cxoswindow.WindowDef) {
+	if replayState.replayEventCount <= 0 {
+		replayState.replayStepIndex = 0
+		replayState.replayFirstShownEvent = 0
+		return
+	}
+	if replayState.replayStepIndex < 0 {
+		replayState.replayStepIndex = 0
+	}
+	if replayState.replayStepIndex >= replayState.replayEventCount {
+		replayState.replayStepIndex = replayState.replayEventCount - 1
+	}
+	var rows i32 = ReplayVisibleRowsFof(windowDef)
+	if replayState.replayStepIndex < replayState.replayFirstShownEvent {
+		replayState.replayFirstShownEvent = replayState.replayStepIndex
+	}
+	if replayState.replayStepIndex >= replayState.replayFirstShownEvent + rows {
+		replayState.replayFirstShownEvent = replayState.replayStepIndex - rows + 1
+	}
+	if replayState.replayFirstShownEvent < 0 {
+		replayState.replayFirstShownEvent = 0
+	}
+}

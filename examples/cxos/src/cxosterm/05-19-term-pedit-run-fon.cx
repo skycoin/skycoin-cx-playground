@@ -1,0 +1,13 @@
+package cxosterm
+
+import "cxostext"
+import "cxoswindow"
+
+// TermPeditRunFon runs one pedit operation and prints its structured
+// operation lines.
+func TermPeditRunFon(termState *TermState, windowState *cxoswindow.WindowState, argumentText str) {
+	var resultLines []cxostext.TextLine = PeditCommandRunFon(termState.termCurrentFolderPath, argumentText)
+	for lineIndex := 0; lineIndex < len(resultLines); lineIndex++ {
+		TermOutputPrintFon(termState, windowState, resultLines[lineIndex].textLineText, TermLineStyleCodeAccent)
+	}
+}

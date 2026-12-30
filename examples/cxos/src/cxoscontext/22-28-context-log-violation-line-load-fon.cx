@@ -1,0 +1,29 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextLogViolationLineLoadFon restores
+// "violation <id> <context-id> <open|closed> <symbol> | <rule ...>".
+func ContextLogViolationLineLoadFon(viewerState *ContextViewerState, restText str) {
+	if viewerState.violationCount >= ContextLogEntryCap {
+		return
+	}
+	var tokens ContextTokenTexts = ContextTokenTextsFof(restText)
+	if tokens.tokenCount < 4 {
+		return
+	}
+	var symbolAndRuleText str = ContextTextAfterTokenCountFof(restText, 3)
+	var symbolText str = symbolAndRuleText
+	var ruleText str = ""
+	var splitIndex i32 = string.ByteIndexOfFirstSubstring(symbolAndRuleText, " | ")
+	if splitIndex >= 0 {
+		symbolText = string.SubstringByByteRange(symbolAndRuleText, 0, splitIndex)
+		ruleText = string.SubstringByByteRange(symbolAndRuleText, splitIndex + 3, string.ByteLength(symbolAndRuleText))
+	}
+	viewerState.violationIdTexts[viewerState.violationCount] = tokens.tokenTexts[0]
+	viewerState.violationContextIds[viewerState.violationCount] = tokens.tokenTexts[1]
+	viewerState.violationOpenFlags[viewerState.violationCount] = string.EqualityByByteValue(tokens.tokenTexts[2], "open")
+	viewerState.violationSymbolTexts[viewerState.violationCount] = symbolText
+	viewerState.violationRuleTexts[viewerState.violationCount] = ruleText
+	viewerState.violationCount++
+}

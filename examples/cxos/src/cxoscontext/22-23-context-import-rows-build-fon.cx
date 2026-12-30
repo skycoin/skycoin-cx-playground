@@ -1,0 +1,44 @@
+package cxoscontext
+
+// ContextImportRowsBuildFon builds the flat directed From -> To import table
+// filtered by importFilterContextIndex (-1 = all) and importDirectionCode.
+func ContextImportRowsBuildFon(viewerState *ContextViewerState) {
+	viewerState.importRowCount = 0
+	for ctxIdx := 0; ctxIdx < viewerState.contextCount; ctxIdx++ {
+		if viewerState.importFilterContextIndex >= 0 && ctxIdx != viewerState.importFilterContextIndex {
+			continue
+		}
+		var ctxPkg str = ContextShortLabelFof(viewerState.contextNameTexts[ctxIdx])
+		var baseSlot i32 = ctxIdx * ContextEdgeCap
+		if viewerState.importDirectionCode == ContextImportDirBoth || viewerState.importDirectionCode == ContextImportDirInbound {
+			var inCount i32 = viewerState.contextAllInboundCounts[ctxIdx]
+			for i := 0; i < inCount; i++ {
+				var rawTarget str = viewerState.contextAllInboundTexts[baseSlot + i]
+				var shortFrom str = ContextShortLabelFof(rawTarget)
+				var fromCtxIdx i32 = ContextIndexIndexOfPackageNameFof(viewerState, shortFrom)
+				ContextImportRowAddFon(viewerState, shortFrom, ctxPkg, rawTarget, ctxIdx, fromCtxIdx, true)
+			}
+		}
+		if viewerState.importDirectionCode == ContextImportDirBoth || viewerState.importDirectionCode == ContextImportDirOutbound {
+			var outCount i32 = viewerState.contextAllOutboundCounts[ctxIdx]
+			for i := 0; i < outCount; i++ {
+				var rawTarget str = viewerState.contextAllOutboundTexts[baseSlot + i]
+				var shortTo str = ContextShortLabelFof(rawTarget)
+				var toCtxIdx i32 = ContextIndexIndexOfPackageNameFof(viewerState, shortTo)
+				ContextImportRowAddFon(viewerState, ctxPkg, shortTo, rawTarget, ctxIdx, toCtxIdx, false)
+			}
+		}
+	}
+	if viewerState.importSelectedIndex >= viewerState.importRowCount {
+		viewerState.importSelectedIndex = viewerState.importRowCount - 1
+	}
+	if viewerState.importSelectedIndex < 0 {
+		viewerState.importSelectedIndex = 0
+	}
+	if viewerState.importFirstShownIndex > viewerState.importSelectedIndex {
+		viewerState.importFirstShownIndex = viewerState.importSelectedIndex
+	}
+	if viewerState.importFirstShownIndex < 0 {
+		viewerState.importFirstShownIndex = 0
+	}
+}

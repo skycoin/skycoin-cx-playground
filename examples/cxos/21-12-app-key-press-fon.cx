@@ -7,6 +7,8 @@ import "cxostrace"
 import "cxoseditor"
 import "cxosskychat"
 import "cxosagent"
+import "cxoscontext"
+import "cxosreplay"
 
 // AppKeyPressFon gives a key to the app of a window.
 func AppKeyPressFon(cxosState *CxosState, windowGid cxoswindow.WindowGid, keyCode i32, modifierKeyBits i32) {
@@ -22,7 +24,11 @@ func AppKeyPressFon(cxosState *CxosState, windowGid cxoswindow.WindowGid, keyCod
 		cxosskychat.SkychatKeyPressFon(&cxosState.skychatState, windowState, keyCode, modifierKeyBits)
 	} else if appIndex == cxoswindow.AppIndexAgent {
 		cxosagent.AgentKeyPressFon(&cxosState.agentState, windowState, keyCode, modifierKeyBits)
-	} else if appIndex == cxoswindow.AppIndexEditor {
+	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexTedit {
 		cxoseditor.EditorKeyPressFon(&cxosState.editorState, windowState, windowGid, keyCode, modifierKeyBits)
+	} else if appIndex == cxoswindow.AppIndexContext {
+		cxoscontext.ContextViewerKeyPressFon(&cxosState.contextState, windowState, windowGid, keyCode, modifierKeyBits)
+	} else if appIndex == cxoswindow.AppIndexReplay {
+		cxosreplay.ReplayKeyPressFon(&cxosState.replayState, windowState, windowGid, keyCode, modifierKeyBits)
 	}
 }

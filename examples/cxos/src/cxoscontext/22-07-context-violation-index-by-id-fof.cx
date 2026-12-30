@@ -1,0 +1,14 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextViolationIndexByIdFof finds the violation with the id, or -1.
+func ContextViolationIndexByIdFof(viewerState *ContextViewerState, idText str) (violationIndex i32) {
+	violationIndex = -1
+	for violationIndexCandidate := 0; violationIndexCandidate < viewerState.violationCount; violationIndexCandidate++ {
+		if string.EqualityByByteValue(viewerState.violationIdTexts[violationIndexCandidate], idText) {
+			violationIndex = violationIndexCandidate
+			return
+		}
+	}
+}

@@ -1,0 +1,14 @@
+package cxosterm
+
+import "sys/string"
+
+func PeditOperationCodeByNameFof(operationName str) (operationCode i32) {
+	global PeditOperationNames
+	operationCode = PeditOperationCodeUnknown
+	for nameIndex := 0; nameIndex < len(PeditOperationNames); nameIndex++ {
+		if string.EqualityByByteValue(operationName, PeditOperationNames[nameIndex]) {
+			operationCode = nameIndex
+			return
+		}
+	}
+}

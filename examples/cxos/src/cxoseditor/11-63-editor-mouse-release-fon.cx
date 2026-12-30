@@ -1,0 +1,6 @@
+package cxoseditor
+
+// EditorMouseReleaseFon ends any active scrollbar or minimap drag.
+func EditorMouseReleaseFon(editorState *EditorState) {
+	editorState.editorScrollDragMode = 0
+}

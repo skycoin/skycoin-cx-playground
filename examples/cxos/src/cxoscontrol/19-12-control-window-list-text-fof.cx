@@ -3,8 +3,23 @@ package cxoscontrol
 import "cxoswindow"
 
 // ControlWindowListTextFof lists the open windows, the bottom one first, and
-// the apps.
-func ControlWindowListTextFof(windowState *cxoswindow.WindowState) (listText str) {
+// the apps. In the AI mode it names only the focused app and the apps that
+// can be switched to, with no pixel geometry.
+func ControlWindowListTextFof(windowState *cxoswindow.WindowState, aiMode bool) (listText str) {
+	if aiMode {
+		var focusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
+		if cxoswindow.WindowGidLiveFof(windowState, focusedGid) {
+			listText = sprintf("focused %s\n", windowState.windowMgn.windowDefs[focusedGid.windowIndex].windowAppName)
+		} else {
+			listText = "no focused window\n"
+		}
+		listText = sprintf("%sapplications: terminal files", listText)
+		for aiAppIndex := cxoswindow.AppIndexPulse; aiAppIndex < cxoswindow.AppIndexSketch; aiAppIndex++ {
+			var appGid cxoswindow.WindowGid = windowState.windowAppGids[aiAppIndex]
+			listText = sprintf("%s %s", listText, windowState.windowMgn.windowDefs[appGid.windowIndex].windowAppName)
+		}
+		return
+	}
 	for stackIndex := 0; stackIndex < windowState.windowStackCount; stackIndex++ {
 		var stackGid cxoswindow.WindowGid = windowState.windowStackGids[stackIndex]
 		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[stackGid.windowIndex]

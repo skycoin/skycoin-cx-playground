@@ -1,0 +1,43 @@
+context-id: ctx-002
+context-name: cxosvault file browser
+snapshot-repo: skycoin-cx-playground
+snapshot-commit: 3027cddbad845b58ac9ec9de1c0d7f7a4e556878
+snapshot-path-prefix: examples/cxos/src/cxosvault/
+files:
+06-01-vault-row-layout.cx
+06-02-vault-folder-def.cx
+06-03-vault-state.cx
+06-04-vault-preview-load-fon.cx
+06-05-vault-folder-open-fon.cx
+06-06-vault-system-update-fon.cx
+06-07-vault-content-draw-fon.cx
+06-08-vault-entry-select-fon.cx
+06-09-vault-selected-entry-open-fon.cx
+06-10-vault-mouse-press-fon.cx
+06-11-vault-key-press-fon.cx
+06-12-vault-content-text-fof.cx
+inbound:
+main (examples/cxos/21-12-app-key-press-fon.cx)
+cxosdesktop
+outbound:
+cxostext
+cxoswindow
+cxosrender
+types:
+VaultState
+VaultFolderDef
+functions:
+VaultPreviewLoadFon
+VaultFolderOpenFon
+VaultSystemUpdateFon
+VaultContentDrawFon
+VaultEntrySelectFon
+VaultSelectedEntryOpenFon
+VaultMousePressFon
+VaultKeyPressFon
+VaultContentTextFof
+ui-elements:
+entry-list | 19 rows of the folder listing at the left
+preview-pane | preview of the selected file at the right
+row-select | ArrowUp and ArrowDown move the selection
+row-open | Enter opens the selected entry

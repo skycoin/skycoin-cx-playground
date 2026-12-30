@@ -29,6 +29,7 @@ func CxosTickUpdateFon(cxosState *CxosState) {
 	}
 	if !cxosState.bootScreenState.bootScreenActive {
 		CxosSystemsUpdateFon(cxosState)
+		CxosReplayVerifyTwoPassRunFon(cxosState)
 	}
 	cxosState.tickNumber++
 }

@@ -1,0 +1,45 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextAddCommandRunFon runs the two add commands after their "add" word.
+func ContextAddCommandRunFon(viewerState *ContextViewerState, addText str) {
+	var kindText str
+	var restText str
+	var restFound bool
+	kindText, restText, restFound = ContextFirstWordAndRestFof(addText)
+	if !restFound {
+		viewerState.noticeText = "usage: add violation <ctx-id> <symbol> <rule> | add ticket <violation-id> <summary>"
+		return
+	}
+	if string.EqualityByByteValue(kindText, "violation") {
+		var contextIdText str
+		var symbolAndRuleText str
+		var symbolFound bool
+		contextIdText, symbolAndRuleText, symbolFound = ContextFirstWordAndRestFof(restText)
+		if !symbolFound {
+			viewerState.noticeText = "usage: add violation <ctx-id> <symbol> <rule>"
+			return
+		}
+		var symbolText str
+		var ruleText str
+		symbolText, ruleText, restFound = ContextFirstWordAndRestFof(symbolAndRuleText)
+		if !restFound {
+			viewerState.noticeText = "usage: add violation <ctx-id> <symbol> <rule>"
+			return
+		}
+		ContextViolationAddFon(viewerState, contextIdText, symbolText, ruleText)
+	} else if string.EqualityByByteValue(kindText, "ticket") {
+		var violationIdText str
+		var summaryText str
+		var summaryFound bool
+		violationIdText, summaryText, summaryFound = ContextFirstWordAndRestFof(restText)
+		if !summaryFound || string.ByteLength(summaryText) == 0 {
+			viewerState.noticeText = "usage: add ticket <violation-id> <summary>"
+			return
+		}
+		ContextTicketAddFon(viewerState, violationIdText, summaryText)
+	} else {
+		viewerState.noticeText = sprintf("unknown add %s, try add violation or add ticket", kindText)
+	}
+}

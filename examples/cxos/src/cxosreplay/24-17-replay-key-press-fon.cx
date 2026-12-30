@@ -1,0 +1,78 @@
+package cxosreplay
+
+import "cxostext"
+import "cxoswindow"
+
+// ReplayKeyPressFon handles keyboard-only navigation and transport controls.
+func ReplayKeyPressFon(replayState *ReplayViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, keyCode i32, modifierKeyBits i32) {
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+	if keyCode == cxostext.KeyCodeTab {
+		replayState.replayListFocused = !replayState.replayListFocused
+		return
+	}
+	if keyCode == cxostext.KeyCodeSpace {
+		replayState.replayPlaying = !replayState.replayPlaying
+		if replayState.replayPlaying {
+			replayState.replayNoticeText = "playing trace deterministically"
+		} else {
+			replayState.replayNoticeText = "paused"
+		}
+		return
+	}
+	if keyCode == cxostext.KeyCodeLetterV {
+		ReplayTraceVerifyTwoPassFon(replayState)
+		return
+	}
+	if keyCode == cxostext.KeyCodeHome {
+		replayState.replayPlaying = false
+		replayState.replayStepIndex = 0
+		ReplayStepClampFon(replayState, windowDef)
+		replayState.replayNoticeText = "reset to step 1"
+		return
+	}
+	if keyCode == cxostext.KeyCodeEnd && replayState.replayEventCount > 0 {
+		replayState.replayPlaying = false
+		replayState.replayStepIndex = replayState.replayEventCount - 1
+		ReplayStepClampFon(replayState, windowDef)
+		return
+	}
+	if keyCode == cxostext.KeyCodeArrowLeft {
+		replayState.replayPlaying = false
+		replayState.replayStepIndex--
+		ReplayStepClampFon(replayState, windowDef)
+		return
+	}
+	if keyCode == cxostext.KeyCodeArrowRight {
+		replayState.replayPlaying = false
+		replayState.replayStepIndex++
+		ReplayStepClampFon(replayState, windowDef)
+		return
+	}
+	if replayState.replayListFocused {
+		if keyCode == cxostext.KeyCodeArrowUp {
+			if replayState.replaySelectedIndex > 0 {
+				replayState.replaySelectedIndex--
+			}
+		} else if keyCode == cxostext.KeyCodeArrowDown {
+			if replayState.replaySelectedIndex + 1 < len(replayState.replayEntryNames) {
+				replayState.replaySelectedIndex++
+			}
+		} else if keyCode == cxostext.KeyCodeEnter {
+			if replayState.replaySelectedIndex >= 0 && replayState.replaySelectedIndex < len(replayState.replayEntryNames) {
+				ReplayTraceLoadFon(replayState, replayState.replayEntryNames[replayState.replaySelectedIndex])
+				replayState.replayListFocused = false
+			}
+		}
+		return
+	}
+	if keyCode == cxostext.KeyCodeArrowUp {
+		replayState.replayPlaying = false
+		replayState.replayStepIndex--
+		ReplayStepClampFon(replayState, windowDef)
+	} else if keyCode == cxostext.KeyCodeArrowDown {
+		replayState.replayPlaying = false
+		replayState.replayStepIndex++
+		ReplayStepClampFon(replayState, windowDef)
+	}
+}

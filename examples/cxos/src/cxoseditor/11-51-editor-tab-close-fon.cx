@@ -1,0 +1,42 @@
+package cxoseditor
+
+import "cxostext"
+import "cxoswindow"
+
+// EditorTabCloseFon closes tabIndex if clean, keeping at least 1 tab.
+func EditorTabCloseFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, tabIndex i32) {
+	if tabIndex < 0 || tabIndex >= len(editorFileDef.editorTabs) {
+		return
+	}
+	EditorSyncActiveTabFon(editorFileDef)
+	if editorFileDef.editorTabs[tabIndex].tabUnsaved {
+		editorFileDef.editorNoticeText = "tab unsaved, ctrl+S saves"
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	if len(editorFileDef.editorTabs) <= 1 {
+		editorFileDef.editorTabs[0] = EditorTabDef{
+			tabLines: []cxostext.TextLine{cxostext.TextLine{textLineText: ""}},
+		}
+		EditorTabApplyFon(editorFileDef, windowState, windowGid, 0)
+		return
+	}
+	// The tabs after the closed one move one place to the left.
+	var keptTabs []EditorTabDef
+	for keepIndex := 0; keepIndex < len(editorFileDef.editorTabs); keepIndex++ {
+		if keepIndex != tabIndex {
+			keptTabs = append(keptTabs, editorFileDef.editorTabs[keepIndex])
+		}
+	}
+	editorFileDef.editorTabs = keptTabs
+	// A tab to the left of the active one takes the active tab's index down by 1,
+	// so the active tab keeps its file and cursor.
+	var nextIndex i32 = editorFileDef.editorActiveTabIndex
+	if tabIndex < nextIndex {
+		nextIndex--
+	}
+	if nextIndex >= len(editorFileDef.editorTabs) {
+		nextIndex = len(editorFileDef.editorTabs) - 1
+	}
+	EditorTabApplyFon(editorFileDef, windowState, windowGid, nextIndex)
+}

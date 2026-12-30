@@ -1,0 +1,49 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextCommandRunFon runs one prompt command. The free text of a command
+// keeps its own spacing, so a comment or a rule survives unchanged.
+func ContextCommandRunFon(viewerState *ContextViewerState, commandText str) {
+	var tokens ContextTokenTexts = ContextTokenTextsFof(commandText)
+	if tokens.tokenCount < 1 {
+		viewerState.noticeText = "empty command"
+		return
+	}
+	var commandWord str = tokens.tokenTexts[0]
+	if string.EqualityByByteValue(commandWord, "open") {
+		var targetText str = ContextTextAfterTokenCountFof(commandText, 1)
+		var tokensOfTarget ContextTokenTexts = ContextTokenTextsFof(targetText)
+		if tokensOfTarget.tokenCount < 1 {
+			viewerState.noticeText = "usage: open <ctx-id>"
+			return
+		}
+		ContextViewerOpenFon(viewerState, tokensOfTarget.tokenTexts[0])
+	} else if string.EqualityByByteValue(commandWord, "comment") {
+		var restText str = ContextTextAfterTokenCountFof(commandText, 1)
+		var contextIdText str
+		var commentText str
+		var restFound bool
+		contextIdText, commentText, restFound = ContextFirstWordAndRestFof(restText)
+		if !restFound || string.ByteLength(commentText) == 0 {
+			viewerState.noticeText = "usage: comment <ctx-id> <text>"
+			return
+		}
+		ContextCommentAddFon(viewerState, contextIdText, commentText)
+	} else if string.EqualityByByteValue(commandWord, "add") {
+		ContextAddCommandRunFon(viewerState, ContextTextAfterTokenCountFof(commandText, 1))
+	} else if string.EqualityByByteValue(commandWord, "close") {
+		var restText str = ContextTextAfterTokenCountFof(commandText, 1)
+		var tokensOfId ContextTokenTexts = ContextTokenTextsFof(restText)
+		if tokensOfId.tokenCount < 1 {
+			viewerState.noticeText = "usage: close <violation-id>"
+			return
+		}
+		ContextViolationCloseFon(viewerState, tokensOfId.tokenTexts[0])
+	} else if string.EqualityByByteValue(commandWord, "ui") {
+		ContextUiElementsPrintFon()
+		viewerState.noticeText = "ui elements printed to the log"
+	} else {
+		viewerState.noticeText = sprintf("unknown command %s, try open, comment, add violation, add ticket, close, ui", commandWord)
+	}
+}

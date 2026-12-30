@@ -1,0 +1,9 @@
+package cxoscontext
+
+// ContextBodyVisibleRowsFof returns how many snapshot lines fit in PROJECTION.
+func ContextBodyVisibleRowsFof(windowHeight i32) (rows i32) {
+	rows = (windowHeight - ContextBottomBarHeight - 112) / ContextBodyRowHeight
+	if rows < 1 {
+		rows = 1
+	}
+}

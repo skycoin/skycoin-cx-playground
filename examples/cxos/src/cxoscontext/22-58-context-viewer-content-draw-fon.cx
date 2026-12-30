@@ -1,0 +1,45 @@
+package cxoscontext
+
+import "cxosrender"
+import "cxoswindow"
+
+// ContextViewerContentDrawFon draws the kcg-code-explorer 4-row layout:
+// Row 1: flat tabs; Row 2: filter/direction chips; Row 3: master table +
+// object inspector (or wide-right projection); Row 4: workflow toolbar/prompt.
+// It runs the lazy-load trigger first, so the first frame of an opened window
+// already draws the loaded viewer.
+func ContextViewerContentDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
+	ContextSystemUpdateFon(viewerState, windowState)
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var w i32 = windowDef.windowWidth
+	var h i32 = windowDef.windowHeight
+	// Row 1: Flat Top Tabs
+	ContextTabButtonDrawFon(renderState, 8, 28, 128, "1:CONTEXTS", viewerState.activeTabCode == ContextTabContexts)
+	ContextTabButtonDrawFon(renderState, 142, 28, 116, "2:IMPORTS", viewerState.activeTabCode == ContextTabImports)
+	ContextTabButtonDrawFon(renderState, 264, 28, 152, "3:VIOLATIONS", viewerState.activeTabCode == ContextTabViolations)
+	ContextTabButtonDrawFon(renderState, 422, 28, 152, "4:PROJECTION", viewerState.activeTabCode == ContextTabProjection)
+	var runStat str = sprintf("%d ctx  %d imp  %d open", viewerState.contextCount, viewerState.importRowCount, ContextOpenViolationCountFof(viewerState))
+	cxosrender.RenderColorSetFon(0.45, 0.70, 0.85, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, runStat, w - cxosrender.RenderTextWidthFof(runStat, 1) - 12, 35, 1)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 1.0)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, 51, w, 1)
+	// Row 2: Filter / Direction Chip Bar
+	ContextFilterBarDrawFon(renderState, viewerState, w)
+	// Row 3: Left Table + Right Inspector (or wide-right Projection)
+	var splitX i32 = ContextSplitXFof(viewerState, w)
+	var botTop i32 = h - ContextBottomBarHeight
+	var bodyH i32 = botTop - 80
+	cxosrender.RenderColorSetFon(0.025, 0.065, 0.12, 0.96)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, 0, 80, splitX, bodyH)
+	cxosrender.RenderColorSetFon(0.14, 0.38, 0.58, 0.95)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, splitX, 80, 1, bodyH)
+	if viewerState.activeTabCode == ContextTabProjection {
+		ContextProjectionLeftDrawFon(renderState, viewerState, splitX, botTop)
+		ContextBodyDrawFon(renderState, viewerState, windowDef, splitX + 12)
+	} else {
+		ContextMasterTableDrawFon(renderState, viewerState, splitX, botTop)
+		ContextInspectorDrawFon(renderState, viewerState, splitX + 12, w, botTop)
+	}
+	// Row 4: Bottom Workflow Toolbar & Prompt
+	ContextBottomRowDrawFon(renderState, viewerState, i32.f32(w), i32.f32(h))
+}

@@ -17,7 +17,7 @@ func AppAnimationDrawFon(cxosState *CxosState, windowGid cxoswindow.WindowGid) {
 		cxosskychat.SkychatCursorDrawFon(&cxosState.renderState, &cxosState.skychatState, windowState, cxosState.tickTimeSeconds, windowGid)
 	} else if appIndex == cxoswindow.AppIndexAgent {
 		cxosagent.AgentCursorDrawFon(&cxosState.renderState, &cxosState.agentState, windowState, cxosState.tickTimeSeconds, windowGid)
-	} else if appIndex == cxoswindow.AppIndexEditor {
+	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexTedit {
 		cxoseditor.EditorCursorDrawFon(&cxosState.renderState, &cxosState.editorState, windowState, cxosState.tickTimeSeconds, windowGid)
 	} else if appIndex == cxoswindow.AppIndexTrace {
 		cxostrace.TraceLinkAnimationDrawFon(&cxosState.renderState, &cxosState.traceState, cxosState.tickTimeSeconds, windowState, windowGid)

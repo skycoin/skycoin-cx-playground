@@ -4,43 +4,38 @@ import "cxostext"
 import "cxoswindow"
 import "sys/string"
 
-// EditorPathKeyPressFon types the path of the status row. Enter uses it, and
-// ctrl+U leaves it.
+// EditorPathKeyPressFon types the text of the status row prompt. Enter uses
+// it, and ctrl+U or backspace edits it. Open and Save type a path, Find types
+// the text to search, Goto types a line number.
 func EditorPathKeyPressFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, keyCode i32, modifierKeyBits i32) {
-	var pathLength i32 = string.ByteLength(editorFileDef.editorPathInputText)
+	var inputLength i32 = string.ByteLength(editorFileDef.editorPathInputText)
 	if modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl {
 		if keyCode == cxostext.KeyCodeLetterU {
 			editorFileDef.editorPathPurposeCode = EditorPathPurposeCodeNone
+			editorFileDef.editorPathInputText = ""
 		}
-	} else if keyCode == cxostext.KeyCodeBackspace {
-		if pathLength > 0 {
-			editorFileDef.editorPathInputText = string.SubstringByByteRange(editorFileDef.editorPathInputText, 0, pathLength - 1)
-		}
-	} else if keyCode == cxostext.KeyCodeEnter {
-		if pathLength == 0 {
-			return
-		}
-		var filePath cxostext.FilePath = cxostext.FilePathJoinedFof(cxostext.FilePath{}, editorFileDef.editorPathInputText)
-		if editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeOpen {
-			EditorFileLoadFon(editorFileDef, windowState, windowGid, filePath)
-		} else {
-			var previousPath cxostext.FilePath = editorFileDef.editorFilePath
-			var fileThere cxostext.FileResult = cxostext.FileReadFof(filePath)
-			if fileThere.fileErrorCode == cxostext.FileErrorCodeNone {
-				editorFileDef.editorNoticeText = "this file is there already, open it instead"
-			} else {
-				editorFileDef.editorFilePath = filePath
-				EditorFileSaveFon(editorFileDef)
-				if editorFileDef.editorUnsaved {
-					editorFileDef.editorFilePath = previousPath
-				}
-			}
-		}
+		return
+	}
+	if keyCode == cxostext.KeyCodeEscape {
 		editorFileDef.editorPathPurposeCode = EditorPathPurposeCodeNone
-	} else {
-		var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
-		if characterCode > 32 {
-			editorFileDef.editorPathInputText = sprintf("%s%s", editorFileDef.editorPathInputText, cxostext.CharacterStringFof(characterCode))
+		editorFileDef.editorPathInputText = ""
+		return
+	}
+	if keyCode == cxostext.KeyCodeBackspace {
+		if inputLength > 0 {
+			editorFileDef.editorPathInputText = string.SubstringByByteRange(editorFileDef.editorPathInputText, 0, inputLength - 1)
 		}
+		return
+	}
+	if keyCode == cxostext.KeyCodeEnter {
+		EditorPromptEnterFon(editorFileDef, windowState, windowGid)
+		return
+	}
+	var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
+	// The Find prompt searches for text, so it also takes a space. The Open,
+	// Save and Goto prompts type a path or a line number, which holds no space.
+	var spaceTypedInFindPrompt bool = characterCode == 32 && editorFileDef.editorPathPurposeCode == EditorPathPurposeCodeFind
+	if (characterCode > 32 || spaceTypedInFindPrompt) && inputLength < 120 {
+		editorFileDef.editorPathInputText = sprintf("%s%s", editorFileDef.editorPathInputText, cxostext.CharacterStringFof(characterCode))
 	}
 }

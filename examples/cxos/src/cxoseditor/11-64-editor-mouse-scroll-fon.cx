@@ -1,0 +1,38 @@
+package cxoseditor
+
+import "cxoswindow"
+
+// EditorMouseScrollFon handles mouse wheel / trackpad scrolling over the sidebar
+// or code viewport of an editor window.
+func EditorMouseScrollFon(editorState *EditorState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, screenX i32, screenY i32, deltaY i32) {
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
+	var contentX i32 = screenX - windowDef.windowPositionX
+	var stepLines i32 = -deltaY * 3
+	if stepLines == 0 {
+		if deltaY > 0 {
+			stepLines = -3
+		} else if deltaY < 0 {
+			stepLines = 3
+		}
+	}
+	if editorFileDef.editorSidebarOpen && contentX >= 0 && contentX < EditorSidebarColumns * EditorColumnWidth {
+		var sideRows i32 = EditorSidebarVisibleRowsFof(windowDef)
+		var maxSideFirst i32 = len(editorFileDef.editorSidebarEntryNames) - sideRows
+		if maxSideFirst < 0 {
+			maxSideFirst = 0
+		}
+		var nextSide i32 = editorFileDef.editorSidebarFirstIndex + stepLines
+		if nextSide < 0 {
+			nextSide = 0
+		}
+		if nextSide > maxSideFirst {
+			nextSide = maxSideFirst
+		}
+		editorFileDef.editorSidebarFirstIndex = nextSide
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	EditorClampFirstLineFon(editorFileDef, windowDef, editorFileDef.editorFirstLineIndex + stepLines)
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+}

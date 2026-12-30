@@ -5,11 +5,27 @@ package cxosdesktop
 func DesktopIconAtPointAppIndexFof(screenX i32, screenY i32) (appIndex i32) {
 	global DesktopIconLabelTexts
 	appIndex = -1
-	if screenX < DesktopIconLeft || screenX >= DesktopIconLeft + DesktopIconWidth || screenY < DesktopIconFirstTop {
+	if screenY < DesktopIconFirstTop {
 		return
 	}
-	var iconIndex i32 = (screenY - DesktopIconFirstTop) / DesktopIconSpacing
-	if iconIndex < len(DesktopIconLabelTexts) && (screenY - DesktopIconFirstTop) % DesktopIconSpacing < DesktopIconHeight {
+	var iconColumnOffset i32 = -1
+	if screenX >= DesktopIconLeft && screenX < DesktopIconLeft + DesktopIconWidth {
+		iconColumnOffset = 0
+	} else if screenX >= DesktopIconSecondColumnLeft && screenX < DesktopIconSecondColumnLeft + DesktopIconWidth {
+		iconColumnOffset = DesktopIconFirstColumnCount
+	}
+	if iconColumnOffset < 0 {
+		return
+	}
+	var iconRow i32 = (screenY - DesktopIconFirstTop) / DesktopIconSpacing
+	if (screenY - DesktopIconFirstTop) % DesktopIconSpacing >= DesktopIconHeight {
+		return
+	}
+	if iconColumnOffset == 0 && iconRow >= DesktopIconFirstColumnCount {
+		return
+	}
+	var iconIndex i32 = iconColumnOffset + iconRow
+	if iconIndex < len(DesktopIconLabelTexts) {
 		appIndex = iconIndex
 	}
 }

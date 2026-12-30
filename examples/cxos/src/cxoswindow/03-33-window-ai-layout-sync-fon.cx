@@ -1,0 +1,55 @@
+package cxoswindow
+
+import "cxosrender"
+
+// WindowAiLayoutSyncFon keeps the open DEEPLINE windows at the layout of the
+// mode in windowState.windowAiMode. In the AI mode the focused window fills
+// the screen above the task bar, and every other open window stands at the
+// floating rect that it had. A surface is deleted and made again only when the
+// size of its window changed, so a replay runs with no graphics card and no
+// texture is made twice in a frame.
+func WindowAiLayoutSyncFon(renderState *cxosrender.RenderState, windowState *WindowState, screenState *cxosrender.ScreenState) {
+	var fullscreenWidth i32 = screenState.screenWidth
+	var fullscreenHeight i32 = screenState.screenHeight - DeskDeeplineTaskBarHeight
+	var focusedGid WindowGid = WindowFocusedGidFof(windowState, DeskCodeDeepline)
+	for windowIndex := 0; windowIndex < len(windowState.windowMgn.windowDefs); windowIndex++ {
+		if !windowState.windowMgn.windowLive[windowIndex] {
+			continue
+		}
+		var windowDef *WindowDef = &windowState.windowMgn.windowDefs[windowIndex]
+		if windowDef.windowDeskCode != DeskCodeDeepline {
+			continue
+		}
+		var wantsFullscreen bool = windowState.windowAiMode && WindowGidLiveFof(windowState, focusedGid) && WindowGidEqualFof(windowDef.windowGid, focusedGid)
+		if wantsFullscreen {
+			if !windowDef.windowFullscreenActive {
+				windowDef.windowSavedPositionX = windowDef.windowPositionX
+				windowDef.windowSavedPositionY = windowDef.windowPositionY
+				windowDef.windowSavedWidth = windowDef.windowWidth
+				windowDef.windowSavedHeight = windowDef.windowHeight
+				windowDef.windowFullscreenActive = true
+			}
+			if windowDef.windowPositionX != 0 || windowDef.windowPositionY != 0 || windowDef.windowWidth != fullscreenWidth || windowDef.windowHeight != fullscreenHeight {
+				windowDef.windowPositionX = 0
+				windowDef.windowPositionY = 0
+				windowDef.windowWidth = fullscreenWidth
+				windowDef.windowHeight = fullscreenHeight
+				windowDef.windowRedrawNeeded = true
+			}
+		} else if windowDef.windowFullscreenActive {
+			windowDef.windowFullscreenActive = false
+			windowDef.windowPositionX = windowDef.windowSavedPositionX
+			windowDef.windowPositionY = windowDef.windowSavedPositionY
+			windowDef.windowWidth = windowDef.windowSavedWidth
+			windowDef.windowHeight = windowDef.windowSavedHeight
+			windowDef.windowRedrawNeeded = true
+		}
+		if windowDef.windowSurfaceWidth != windowDef.windowWidth || windowDef.windowSurfaceHeight != windowDef.windowHeight {
+			cxosrender.RenderSurfaceDeleteFon(renderState, windowDef.windowSurfaceGid)
+			windowDef.windowSurfaceGid = cxosrender.RenderSurfaceCreateFon(renderState, windowDef.windowWidth, windowDef.windowHeight)
+			windowDef.windowSurfaceWidth = windowDef.windowWidth
+			windowDef.windowSurfaceHeight = windowDef.windowHeight
+			windowDef.windowRedrawNeeded = true
+		}
+	}
+}

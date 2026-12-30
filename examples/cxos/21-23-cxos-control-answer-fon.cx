@@ -15,14 +15,24 @@ func CxosControlAnswerFon(cxosState *CxosState) {
 	if operationCode == cxoscontrol.ControlOperationCodeUnknown {
 		cxoscontrol.ControlAnswerWriteFon(controlState, true, "DEEPLINE does not know this operation")
 	} else if operationCode == cxoscontrol.ControlOperationCodeWindowList {
-		cxoscontrol.ControlAnswerWriteFon(controlState, false, cxoscontrol.ControlWindowListTextFof(windowState))
+		cxoscontrol.ControlAnswerWriteFon(controlState, false, cxoscontrol.ControlWindowListTextFof(windowState, windowState.windowAiMode))
 	} else if operationCode == cxoscontrol.ControlOperationCodeWindowOpen {
 		var openedGid cxoswindow.WindowGid = cxoscontrol.ControlWindowGidFof(windowState, controlState.controlCommand.controlApplicationText)
 		if cxoswindow.WindowGidLiveFof(windowState, openedGid) {
-			cxoscontrol.ControlAnswerWriteFon(controlState, false, sprintf("opened %s", cxoscontrol.ControlWindowRowTextFof(windowState, openedGid)))
+			if windowState.windowAiMode {
+				// The AI mode reads no pixel geometry, so the answer names the app
+				// only.
+				cxoscontrol.ControlAnswerWriteFon(controlState, false, sprintf("opened %s", windowState.windowMgn.windowDefs[openedGid.windowIndex].windowTitle.windowTaskBarText))
+			} else {
+				cxoscontrol.ControlAnswerWriteFon(controlState, false, sprintf("opened %s", cxoscontrol.ControlWindowRowTextFof(windowState, openedGid)))
+			}
 		} else {
 			cxoscontrol.ControlAnswerWriteFon(controlState, true, "no app has this name")
 		}
+	} else if operationCode == cxoscontrol.ControlOperationCodeWindowMove && windowState.windowAiMode {
+		cxoscontrol.ControlAnswerWriteFon(controlState, true, "ai mode: windows are fullscreen")
+	} else if operationCode == cxoscontrol.ControlOperationCodeScreenText && windowState.windowAiMode && controlState.controlWindowGid.windowGeneration == 0 {
+		cxoscontrol.ControlAnswerWriteFon(controlState, true, "no focused window")
 	} else if controlState.controlWindowGid.windowGeneration == 0 {
 		cxoscontrol.ControlAnswerWriteFon(controlState, true, "no such window is open")
 	} else if operationCode == cxoscontrol.ControlOperationCodeWindowClose && cxoswindow.WindowGidLiveFof(windowState, controlState.controlWindowGid) && windowState.windowMgn.windowDefs[controlState.controlWindowGid.windowIndex].windowOpen {
@@ -38,6 +48,9 @@ func CxosControlAnswerFon(cxosState *CxosState) {
 		} else {
 			cxoscontrol.ControlAnswerWriteFon(controlState, true, "the messages of SKYCHAT are private")
 		}
+	} else if windowState.windowAiMode {
+		// The AI mode names the focused app without its pixel geometry.
+		cxoscontrol.ControlAnswerWriteFon(controlState, false, sprintf("focused %s", windowState.windowMgn.windowDefs[controlState.controlWindowGid.windowIndex].windowTitle.windowTaskBarText))
 	} else {
 		cxoscontrol.ControlAnswerWriteFon(controlState, false, cxoscontrol.ControlWindowRowTextFof(windowState, controlState.controlWindowGid))
 	}

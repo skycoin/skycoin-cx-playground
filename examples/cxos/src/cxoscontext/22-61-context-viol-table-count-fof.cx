@@ -1,0 +1,19 @@
+package cxoscontext
+
+// ContextViolTableCountFof returns how many rows are visible on the VIOLATIONS
+// tab under the active violFilterCode.
+func ContextViolTableCountFof(viewerState *ContextViewerState) (count i32) {
+	if viewerState.violFilterCode == ContextViolFilterOpen {
+		count = ContextOpenViolationCountFof(viewerState)
+		return
+	}
+	if viewerState.violFilterCode == ContextViolFilterComments {
+		count = viewerState.commentCount
+		return
+	}
+	if viewerState.violFilterCode == ContextViolFilterTickets {
+		count = viewerState.ticketCount
+		return
+	}
+	count = viewerState.violationCount + viewerState.commentCount + viewerState.ticketCount
+}

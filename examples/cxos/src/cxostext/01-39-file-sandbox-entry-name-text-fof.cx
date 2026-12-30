@@ -1,0 +1,13 @@
+package cxostext
+
+import "sys/string"
+
+// FileSandboxEntryNameTextFof gives the name after the last slash of a path,
+// or the whole path when it has no slash.
+func FileSandboxEntryNameTextFof(pathText str) (entryNameText str) {
+	entryNameText = pathText
+	var lastSlashIndex i32 = string.ByteIndexOfLastSubstring(pathText, "/")
+	if lastSlashIndex >= 0 {
+		entryNameText = string.SubstringByByteRange(pathText, lastSlashIndex + 1, string.ByteLength(pathText))
+	}
+}

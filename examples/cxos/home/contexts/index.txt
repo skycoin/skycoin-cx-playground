@@ -1,0 +1,6 @@
+# cxoscontext index of snapshot contexts.
+# One context per line: <context-id> <name>.
+# ContextViewerSystemInitFon reads this file from the home folder,
+# contexts/index.txt. Lines starting with # and empty lines are skipped.
+ctx-001 cxostext text and file layer
+ctx-002 cxosvault file browser

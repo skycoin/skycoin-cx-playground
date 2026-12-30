@@ -1,0 +1,11 @@
+package cxosterm
+
+// PeditCheckResult is what the balanced-syntax check of one file text
+// reports. peditCheckLineIndex is 0 when the text is balanced, or the
+// 1-based line of the first problem with peditCheckErrorText as the reason.
+// peditLineCount is the number of lines the text has.
+type PeditCheckResult struct {
+	peditCheckLineIndex i32
+	peditCheckErrorText str
+	peditLineCount i32
+}

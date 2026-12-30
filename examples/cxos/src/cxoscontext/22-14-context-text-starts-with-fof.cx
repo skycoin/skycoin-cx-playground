@@ -1,0 +1,8 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextTextStartsWithFof states whether text starts with prefix.
+func ContextTextStartsWithFof(text str, prefixText str) (prefixFound bool) {
+	prefixFound = string.ByteIndexOfFirstSubstring(text, prefixText) == 0
+}

@@ -1,0 +1,13 @@
+package cxoscontext
+
+import "cxostext"
+
+// ContextUiElementsPrintFon prints every UI element line to the page log, so
+// a native run puts it on stdout and the browser puts it into #log.
+func ContextUiElementsPrintFon() {
+	var elementsText str = ContextUiElementsTextFof()
+	var elementLines []cxostext.TextLine = cxostext.TextLinesFof(elementsText)
+	for lineIndex := 0; lineIndex < len(elementLines); lineIndex++ {
+		cxostext.PageLogLinePrintFon(elementLines[lineIndex].textLineText)
+	}
+}

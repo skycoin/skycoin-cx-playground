@@ -1,17 +1,92 @@
 package cxoseditor
 
+import "cxostext"
 import "cxoswindow"
 
-// EditorMousePressFon puts the cursor at a point of the text.
+// EditorMousePressFon handles clicks on EDITOR tabs, the FOLDERS sidebar
+// (directly navigating folders or opening files), the right-side minimap, and
+// the text viewport.
 func EditorMousePressFon(editorState *EditorState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, contentX i32, contentY i32) {
 	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var workspaceWindow bool = EditorWorkspaceModeFof(windowDef, editorFileDef)
 	var windowY i32 = contentY + cxoswindow.WindowTitleBarHeight
-	if windowY < EditorTextTop || windowY >= EditorTextTop + EditorRowCountFof(windowDef) * EditorRowHeight {
+	var sidebarWidth i32 = 0
+	if editorFileDef.editorSidebarOpen {
+		sidebarWidth = EditorSidebarColumns * EditorColumnWidth
+	}
+	// Click inside the FOLDERS sidebar: drag sidebar scrollbar or navigate/open item.
+	if editorFileDef.editorSidebarOpen && contentX < sidebarWidth {
+		var listTop i32 = cxoswindow.WindowTitleBarHeight + EditorSidebarHeaderHeight + 4
+		if windowY >= listTop && windowY < windowDef.windowHeight - EditorStatusHeight - 4 {
+			if contentX >= sidebarWidth - 10 && len(editorFileDef.editorSidebarEntryNames) > EditorSidebarVisibleRowsFof(windowDef) {
+				editorState.editorScrollDragGid = windowGid
+				editorState.editorScrollDragMode = 3
+				EditorScrollApplyDragFon(editorFileDef, windowDef, windowY, 3)
+				cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+				return
+			}
+			var pickedIndex i32 = editorFileDef.editorSidebarFirstIndex + (windowY - listTop) / EditorRowHeight
+			if pickedIndex >= 0 && pickedIndex < len(editorFileDef.editorSidebarEntryNames) {
+				editorFileDef.editorSidebarSelectedIndex = pickedIndex
+				var entryName str = editorFileDef.editorSidebarEntryNames[pickedIndex]
+				if cxostext.TextEndsWithFof(entryName, "/") {
+					editorFileDef.editorSidebarFolderPath = cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName)
+					editorFileDef.editorSidebarSelectedIndex = 0
+					editorFileDef.editorSidebarFirstIndex = 0
+					EditorSidebarRefreshFon(editorFileDef)
+				} else if windowDef.windowAppIndex == cxoswindow.AppIndexEditor {
+					EditorTabOpenFon(editorFileDef, windowState, windowGid, cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName))
+					editorFileDef.editorSidebarFocus = false
+				} else if editorFileDef.editorUnsaved {
+					editorFileDef.editorNoticeText = "not saved, ctrl+S saves"
+				} else {
+					EditorFileLoadFon(editorFileDef, windowState, windowGid, cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName))
+					editorFileDef.editorSidebarFocus = false
+				}
+				cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+			}
+		}
 		return
 	}
-	editorFileDef.editorCursorLineIndex = editorFileDef.editorFirstLineIndex + (windowY - EditorTextTop) / EditorRowHeight
-	editorFileDef.editorCursorColumn = editorFileDef.editorFirstColumn + (contentX - EditorTextLeft + EditorColumnWidth / 2) / EditorColumnWidth
+	// Click on the EDITOR multi-file tab bar.
+	if workspaceWindow && windowY >= cxoswindow.WindowTitleBarHeight && windowY < cxoswindow.WindowTitleBarHeight + EditorTabBarHeight {
+		var hitTabIndex i32
+		var hitClose bool
+		hitTabIndex, hitClose = EditorTabHitFof(editorFileDef, sidebarWidth, contentX)
+		if hitTabIndex >= 0 {
+			if hitClose {
+				EditorTabCloseFon(editorFileDef, windowState, windowGid, hitTabIndex)
+			} else {
+				EditorTabSwitchFon(editorFileDef, windowState, windowGid, hitTabIndex)
+			}
+		}
+		return
+	}
+	var textTop i32 = EditorTextTopFof(windowDef, editorFileDef)
+	// Click or start drag on the EDITOR right-side scrollbar or minimap.
+	if workspaceWindow && contentX >= windowDef.windowWidth - EditorMinimapWidth && windowY >= textTop - 4 && windowY < windowDef.windowHeight - EditorStatusHeight - 4 {
+		var dragMode i32 = 2
+		if contentX >= windowDef.windowWidth - EditorMinimapScrollbarWidth - 6 {
+			dragMode = 1
+		}
+		editorState.editorScrollDragGid = windowGid
+		editorState.editorScrollDragMode = dragMode
+		EditorScrollApplyDragFon(editorFileDef, windowDef, windowY, dragMode)
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	if windowY < textTop || windowY >= textTop + EditorRowCountFof(windowDef, editorFileDef) * EditorRowHeight {
+		return
+	}
+	var cursorOffsetColumns i32 = EditorGutterColumns
+	if editorFileDef.editorSidebarOpen {
+		cursorOffsetColumns = cursorOffsetColumns + EditorSidebarColumns
+	}
+	editorFileDef.editorCursorLineIndex = editorFileDef.editorFirstLineIndex + (windowY - textTop) / EditorRowHeight
+	editorFileDef.editorCursorColumn = editorFileDef.editorFirstColumn + (contentX - EditorTextLeft - cursorOffsetColumns * EditorColumnWidth + EditorColumnWidth / 2) / EditorColumnWidth
+	editorFileDef.editorSelectActive = false
+	editorFileDef.editorSidebarFocus = false
 	EditorCursorShowFon(editorFileDef, windowDef)
 	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
 }

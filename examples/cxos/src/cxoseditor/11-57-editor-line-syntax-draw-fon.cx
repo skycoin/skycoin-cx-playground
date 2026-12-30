@@ -1,0 +1,82 @@
+package cxoseditor
+
+import "cxostext"
+import "cxosrender"
+import "sys/string"
+
+// EditorLineSyntaxDrawFon renders one visible line slice with lightweight
+// pure-CX syntax colors (comments, strings, keywords, types, numbers).
+func EditorLineSyntaxDrawFon(renderState *cxosrender.RenderState, shownText str, drawLeft i32, drawTop i32) {
+	var textBytes []ui8 = string.BytesOfString(shownText)
+	var textLen i32 = len(textBytes)
+	var pos i32 = 0
+	for pos < textLen {
+		var ch ui8 = textBytes[pos]
+		// Line comment // to end of visible slice
+		if ch == 47UB && pos + 1 < textLen && textBytes[pos + 1] == 47UB {
+			cxosrender.RenderColorSetFon(0.38, 0.74, 0.56, 0.95)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(string.SubstringByByteRange(shownText, pos, textLen)), drawLeft + pos * EditorColumnWidth, drawTop, 2)
+			return
+		}
+		// Double-quoted string literal
+		if ch == 34UB {
+			var strEnd i32 = pos + 1
+			for strEnd < textLen {
+				if textBytes[strEnd] == 92UB && strEnd + 1 < textLen {
+					strEnd = strEnd + 2
+					continue
+				}
+				if textBytes[strEnd] == 34UB {
+					strEnd++
+					break
+				}
+				strEnd++
+			}
+			cxosrender.RenderColorSetFon(1.0, 0.80, 0.44, 1.0)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(string.SubstringByByteRange(shownText, pos, strEnd)), drawLeft + pos * EditorColumnWidth, drawTop, 2)
+			pos = strEnd
+			continue
+		}
+		// Identifier / keyword / type
+		if (ch >= 65UB && ch <= 90UB) || (ch >= 97UB && ch <= 122UB) || ch == 95UB {
+			var wordEnd i32 = pos + 1
+			for wordEnd < textLen && EditorWordByteFof(ui8.i32(textBytes[wordEnd])) {
+				wordEnd++
+			}
+			var wordText str = string.SubstringByByteRange(shownText, pos, wordEnd)
+			if EditorWordKeywordFof(wordText) {
+				cxosrender.RenderColorSetFon(0.30, 0.90, 1.0, 1.0)
+			} else if EditorWordTypeKeywordFof(wordText) {
+				cxosrender.RenderColorSetFon(0.40, 1.0, 0.78, 1.0)
+			} else {
+				cxosrender.RenderColorSetFon(0.84, 0.94, 1.0, 1.0)
+			}
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(wordText), drawLeft + pos * EditorColumnWidth, drawTop, 2)
+			pos = wordEnd
+			continue
+		}
+		// Number literal
+		if ch >= 48UB && ch <= 57UB {
+			var numEnd i32 = pos + 1
+			for numEnd < textLen && ((textBytes[numEnd] >= 48UB && textBytes[numEnd] <= 57UB) || textBytes[numEnd] == 46UB) {
+				numEnd++
+			}
+			cxosrender.RenderColorSetFon(0.74, 0.78, 1.0, 1.0)
+			cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(string.SubstringByByteRange(shownText, pos, numEnd)), drawLeft + pos * EditorColumnWidth, drawTop, 2)
+			pos = numEnd
+			continue
+		}
+		// Punctuation / whitespace span
+		var spanEnd i32 = pos + 1
+		for spanEnd < textLen {
+			var nextByte ui8 = textBytes[spanEnd]
+			if nextByte == 34UB || (nextByte == 47UB && spanEnd + 1 < textLen && textBytes[spanEnd + 1] == 47UB) || (nextByte >= 48UB && nextByte <= 57UB) || (nextByte >= 65UB && nextByte <= 90UB) || (nextByte >= 97UB && nextByte <= 122UB) || nextByte == 95UB {
+				break
+			}
+			spanEnd++
+		}
+		cxosrender.RenderColorSetFon(0.55, 0.76, 0.90, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxostext.TextOneCharacterEachByteFof(string.SubstringByByteRange(shownText, pos, spanEnd)), drawLeft + pos * EditorColumnWidth, drawTop, 2)
+		pos = spanEnd
+	}
+}

@@ -1,0 +1,11 @@
+package cxosreplay
+
+import "sys/string"
+
+// ReplayPadIntFof left-pads a decimal integer with spaces to width columns.
+func ReplayPadIntFof(value i32, width i32) (padded str) {
+	padded = sprintf("%d", value)
+	for string.ByteLength(padded) < width {
+		padded = sprintf(" %s", padded)
+	}
+}

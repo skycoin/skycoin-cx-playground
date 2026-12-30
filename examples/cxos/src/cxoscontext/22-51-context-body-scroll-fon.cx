@@ -1,0 +1,7 @@
+package cxoscontext
+
+// ContextBodyScrollFon scrolls the snapshot lines by lineCount lines.
+func ContextBodyScrollFon(viewerState *ContextViewerState, lineCount i32) {
+	viewerState.contextFirstShownLineIndex = viewerState.contextFirstShownLineIndex + lineCount
+	ContextBodyScrollClampFon(viewerState)
+}

@@ -3,9 +3,8 @@ package cxosdesktop
 import "cxoswindow"
 
 func DesktopLaunchMenuEntryChooseFon(desktopState *DesktopState, windowState *cxoswindow.WindowState, entryIndex i32) {
-	global DesktopLaunchMenuEntryAppIndexes
 	desktopState.desktopLaunchMenuOpen = false
-	var appIndex i32 = DesktopLaunchMenuEntryAppIndexes[entryIndex]
+	var appIndex i32 = DesktopLaunchMenuEntryAppIndexFof(entryIndex)
 	if appIndex < 0 {
 		desktopState.desktopRestartRequested = true
 		return

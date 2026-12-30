@@ -1,0 +1,37 @@
+package cxosterm
+
+import "cxostext"
+
+// PeditInsertAfterFon inserts a new line after a 1-based line, under the
+// same balanced-syntax guard as the other writing operations.
+func PeditInsertAfterFon(filePath cxostext.FilePath, pathName str, lineNumber i32, newLineText str) (resultLines []cxostext.TextLine) {
+	var readResult cxostext.FileResult = cxostext.FileReadFof(filePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR insert-after: %s", readResult.fileErrorText)})
+		return
+	}
+	var oldLines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
+	if lineNumber < 1 || lineNumber > len(oldLines) {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR insert-after: line %d of %d", lineNumber, len(oldLines))})
+		return
+	}
+	var newLines []cxostext.TextLine
+	for lineIndex := 0; lineIndex < len(oldLines); lineIndex++ {
+		newLines = append(newLines, oldLines[lineIndex])
+		if lineIndex == lineNumber - 1 {
+			newLines = append(newLines, cxostext.TextLine{textLineText: newLineText})
+		}
+	}
+	var candidateText str = PeditLinesJoinedFof(newLines)
+	var checkResult PeditCheckResult = PeditTextCheckFof(candidateText)
+	if checkResult.peditCheckLineIndex > 0 {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT REJECT syntax insert-after %s line %d %s", pathName, checkResult.peditCheckLineIndex, checkResult.peditCheckErrorText)})
+		return
+	}
+	var writeResult cxostext.FileResult = cxostext.FileWriteFon(filePath, candidateText)
+	if writeResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR insert-after: %s", writeResult.fileErrorText)})
+		return
+	}
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT OK insert-after %s line %d", pathName, lineNumber)})
+}

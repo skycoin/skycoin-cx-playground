@@ -5,4 +5,14 @@ const (
 	EditorPathPurposeCodeNone = iota
 	EditorPathPurposeCodeOpen
 	EditorPathPurposeCodeSave
+	EditorPathPurposeCodeFind
+	EditorPathPurposeCodeGoto
 )
+
+// The line number gutter is 4 digits and a separator column. The sidebar is
+// as many columns wide while it is open.
+const EditorGutterColumns = 5
+const EditorSidebarColumns = 22
+
+// The undo and redo stacks of one window hold at most this many snapshots.
+const EditorUndoDepthMax = 32

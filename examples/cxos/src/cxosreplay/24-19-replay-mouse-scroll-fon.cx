@@ -1,0 +1,30 @@
+package cxosreplay
+
+import "cxoswindow"
+
+// ReplayMouseScrollFon scrolls the timeline or trace list with the mouse wheel.
+func ReplayMouseScrollFon(replayState *ReplayViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, screenX i32, deltaY i32) {
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var step i32 = -deltaY * 3
+	if step == 0 {
+		if deltaY > 0 {
+			step = -3
+		} else if deltaY < 0 {
+			step = 3
+		}
+	}
+	var rows i32 = ReplayVisibleRowsFof(windowDef)
+	var maxFirst i32 = replayState.replayEventCount - rows
+	if maxFirst < 0 {
+		maxFirst = 0
+	}
+	var nextFirst i32 = replayState.replayFirstShownEvent + step
+	if nextFirst < 0 {
+		nextFirst = 0
+	}
+	if nextFirst > maxFirst {
+		nextFirst = maxFirst
+	}
+	replayState.replayFirstShownEvent = nextFirst
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+}

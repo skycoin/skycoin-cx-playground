@@ -37,18 +37,30 @@ func DesktopBackgroundSurfaceRedrawFon(renderState *cxosrender.RenderState, desk
 	cxosrender.RenderTextGlowDrawFon(renderState, "DEEPLINE", screenWidth - 400.0, horizonTop - 100.0, 8.0, 0.1, 0.35, 0.6)
 	cxosrender.RenderColorSetFon(0.2, 0.5, 0.75, 0.7)
 	cxosrender.RenderTextDrawFon(renderState, "a desktop written in CX, running on WebAssembly", screenWidth - 400.0, horizonTop - 30.0, 1.0)
-	// The icons down the left side.
+	// The icons down the left side (column 1 keeps the original 9 apps; column 2 starts at icon 9).
 	for iconIndex := 0; iconIndex < len(DesktopIconLabelTexts); iconIndex++ {
-		var iconTop f32 = i32.f32(DesktopIconFirstTop + iconIndex * DesktopIconSpacing)
+		var iconLeft i32 = DesktopIconLeft
+		var iconRow i32 = iconIndex
+		if iconIndex >= DesktopIconFirstColumnCount {
+			iconLeft = DesktopIconSecondColumnLeft
+			iconRow = iconIndex - DesktopIconFirstColumnCount
+		}
+		var iconTop f32 = i32.f32(DesktopIconFirstTop + iconRow * DesktopIconSpacing)
 		cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 0.7)
-		cxosrender.RenderRectangleFillFon(renderState, i32.f32(DesktopIconLeft), iconTop, i32.f32(DesktopIconWidth), i32.f32(DesktopIconHeight))
+		cxosrender.RenderRectangleFillFon(renderState, i32.f32(iconLeft), iconTop, i32.f32(DesktopIconWidth), i32.f32(DesktopIconHeight))
 		cxosrender.RenderColorSetFon(0.15, 0.5, 0.75, 0.6)
-		cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(DesktopIconLeft), iconTop, i32.f32(DesktopIconWidth), i32.f32(DesktopIconHeight), 1.0)
+		cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(iconLeft), iconTop, i32.f32(DesktopIconWidth), i32.f32(DesktopIconHeight), 1.0)
 		cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
-		cxosrender.RenderIconDrawFon(renderState, iconIndex, i32.f32(DesktopIconLeft + DesktopIconWidth / 2 - 16), iconTop + 6.0, 2.0)
+		var glyphIconIndex i32 = iconIndex
+		if iconIndex == 12 {
+			glyphIconIndex = cxosrender.RenderIconIndexPulse
+		} else if glyphIconIndex > cxosrender.RenderIconIndexRelay {
+			glyphIconIndex = cxosrender.RenderIconIndexEditor
+		}
+		cxosrender.RenderIconDrawFon(renderState, glyphIconIndex, i32.f32(iconLeft + DesktopIconWidth / 2 - 16), iconTop + 6.0, 2.0)
 		cxosrender.RenderColorSetFon(0.6, 0.9, 1.0, 1.0)
 		var labelText str = DesktopIconLabelTexts[iconIndex]
-		cxosrender.RenderTextDrawFon(renderState, labelText, i32.f32(DesktopIconLeft + DesktopIconWidth / 2) - i32.f32(cxosrender.RenderTextWidthFof(labelText, 1)) / 2.0, iconTop + 48.0, 1.0)
+		cxosrender.RenderTextDrawFon(renderState, labelText, i32.f32(iconLeft + DesktopIconWidth / 2) - i32.f32(cxosrender.RenderTextWidthFof(labelText, 1)) / 2.0, iconTop + 48.0, 1.0)
 	}
 	// The top bar.
 	cxosrender.RenderRectangleVerticalGradientFillFon(renderState, 0.0, 0.0, screenWidth, 28.0, 0.03, 0.12, 0.22, 0.97, 0.01, 0.05, 0.1, 0.97)

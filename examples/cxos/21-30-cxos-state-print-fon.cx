@@ -1,44 +1,9 @@
 package main
 
-import "cxostext"
-import "cxoswindow"
-import "cxosvault"
-import "cxoseditor"
-import "cxossketch"
-import "cxostrace"
-import "cxosskychat"
-
-// CxosStatePrintFon prints the state that the user can see, as text.
+// CxosStatePrintFon prints the state that the user can see, as text, with a
+// manifest header block of the pinned CX OS commit, the fixed tick rate, the
+// screen and the tick, so two runs of one recording print byte-identical
+// blocks.
 func CxosStatePrintFon(cxosState *CxosState) {
-	var windowState *cxoswindow.WindowState = &cxosState.windowState
-	printf("state after tick %d\n", cxosState.tickNumber - 1)
-	printf("boot screen %s\n", cxostext.YesNoTextFof(cxosState.bootScreenState.bootScreenActive))
-	printf("clock %s, BevelDesk %s, %d frames per second\n", cxostext.ClockTimeOfDayTextFof(cxosState.desktopState.desktopClockUnixSeconds), cxosState.bevelDeskState.bevelDeskClockText, cxosState.frameStatisticsState.frameRatePerSecond)
-	printf("apps menu %s entry %d\n", cxostext.YesNoTextFof(cxosState.desktopState.desktopLaunchMenuOpen), cxosState.desktopState.desktopLaunchMenuHoverEntryIndex)
-	printf("bevel menu %s bin note %s\n", cxostext.YesNoTextFof(cxosState.bevelDeskState.bevelDeskLaunchMenuOpen), cxostext.YesNoTextFof(cxosState.bevelDeskState.bevelDeskBinEmptyNoteShown))
-	for stackIndex := 0; stackIndex < windowState.windowStackCount; stackIndex++ {
-		var stackGid cxoswindow.WindowGid = windowState.windowStackGids[stackIndex]
-		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[stackGid.windowIndex]
-		printf("window %s open %s at %d %d\n", windowDef.windowAppName, cxostext.YesNoTextFof(windowDef.windowOpen), windowDef.windowPositionX, windowDef.windowPositionY)
-	}
-	for lineIndex := 0; lineIndex < len(cxosState.termState.termOutputLines); lineIndex++ {
-		printf("term %d %s\n", cxosState.termState.termOutputLines[lineIndex].termLineStyleCode, cxosState.termState.termOutputLines[lineIndex].termLineText)
-	}
-	printf("term input %s\n", cxosState.termState.termInputRowText)
-	for windowIndex := 0; windowIndex < len(windowState.windowMgn.windowDefs); windowIndex++ {
-		if windowState.windowMgn.windowLive[windowIndex] && windowState.windowMgn.windowDefs[windowIndex].windowAppIndex == cxoswindow.AppIndexVault {
-			var folderDef *cxosvault.VaultFolderDef = &cxosState.vaultState.vaultFolderDefs[windowIndex]
-			printf("%s ~/%s entry %d of %d, preview %d lines\n", windowState.windowMgn.windowDefs[windowIndex].windowAppName, folderDef.vaultFolderPath.filePathText, folderDef.vaultSelectedEntryIndex, len(folderDef.vaultEntryNames), len(folderDef.vaultPreviewLines))
-		}
-	}
-	printf("trace phase %d %s\n", cxosState.traceState.traceLinkPhaseCode, cxostrace.TraceRouteTextFof(&cxosState.traceState))
-	for windowIndex := 0; windowIndex < len(windowState.windowMgn.windowDefs); windowIndex++ {
-		if windowState.windowMgn.windowLive[windowIndex] && windowState.windowMgn.windowDefs[windowIndex].windowAppIndex == cxoswindow.AppIndexEditor {
-			var fileDef *cxoseditor.EditorFileDef = &cxosState.editorState.editorFileDefs[windowIndex]
-			printf("%s ~/%s cursor %d:%d unsaved %s\n%s", windowState.windowMgn.windowDefs[windowIndex].windowAppName, fileDef.editorFilePath.filePathText, fileDef.editorCursorLineIndex + 1, fileDef.editorCursorColumn + 1, cxostext.YesNoTextFof(fileDef.editorUnsaved), cxoseditor.EditorTextFof(fileDef))
-		}
-	}
-	printf("skychat %s peer %s input %s, %d messages\n", cxosskychat.SkychatConnectionTextFof(&cxosState.skychatState), cxosState.skychatState.skychatPeerPublicKeyText, cxosState.skychatState.skychatInputText, cxosState.skychatState.skychatMessageCount)
-	printf("agent input %s\n", cxosState.agentState.agentInputText)
-	printf("sketch color %d, %s\n%s", cxosState.sketchState.sketchSelectedPaletteIndex, cxosState.sketchState.sketchStatusText, cxossketch.SketchPictureTextFof(&cxosState.sketchState))
+	printf("%s", CxosStateSnapshotTextFof(cxosState))
 }

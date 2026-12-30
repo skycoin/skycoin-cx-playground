@@ -1,0 +1,13 @@
+package cxosreplay
+
+import "sys/string"
+
+// ReplayHexWordTextFof formats one 32-bit unsigned integer as 8 lowercase hex digits.
+func ReplayHexWordTextFof(val ui32) (hexText str) {
+	var digits str = "0123456789abcdef"
+	hexText = ""
+	for shift := 28; shift >= 0; shift = shift - 4 {
+		var nibble i32 = ui32.i32((val >> i32.ui32(shift)) & 15U)
+		hexText = sprintf("%s%s", hexText, string.SubstringByByteRange(digits, nibble, nibble + 1))
+	}
+}

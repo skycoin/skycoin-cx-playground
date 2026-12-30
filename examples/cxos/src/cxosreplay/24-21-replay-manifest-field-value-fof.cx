@@ -1,0 +1,24 @@
+package cxosreplay
+
+import "sys/string"
+
+// ReplayManifestFieldValueFof returns the value of the field fieldName in the
+// space separated key=value text of a # manifest line. It returns "" when the
+// line holds no field of that name, or holds it with an empty value.
+func ReplayManifestFieldValueFof(manifestText str, fieldName str) (fieldValue str) {
+	var keyText str = sprintf("%s=", fieldName)
+	var keyLength i32 = string.ByteLength(keyText)
+	var remainingText str = string.TrimSurroundingWhitespace(manifestText)
+	for string.ByteLength(remainingText) > 0 {
+		var spaceIndex i32 = string.ByteIndexOfFirstSubstring(remainingText, " ")
+		if spaceIndex < 0 {
+			spaceIndex = string.ByteLength(remainingText)
+		}
+		var word str = string.SubstringByByteRange(remainingText, 0, spaceIndex)
+		if string.ByteLength(word) > keyLength && string.ByteIndexOfFirstSubstring(word, keyText) == 0 {
+			fieldValue = string.SubstringByByteRange(word, keyLength, string.ByteLength(word))
+			return
+		}
+		remainingText = string.TrimSurroundingWhitespace(string.SubstringByByteRange(remainingText, spaceIndex, string.ByteLength(remainingText)))
+	}
+}

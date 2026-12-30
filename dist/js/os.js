@@ -14,9 +14,15 @@ dmsgBridge.serversServe(dmsgBridge.serversPublic);
 skychatService.serve();
 const env = {PATH: "/bin", HOME: "/home/cx", USER: "cx", CXPATH: "/home/cx/deepline"};
 
-// EDITOR saves with ctrl+S and opens with ctrl+O, which the browser also uses.
+// Pass editor, terminal, and F1-F7 pane shortcuts directly to cx.wasm instead of letting the browser intercept them.
 $("cxfx-canvas").addEventListener("keydown", (event) => {
-    if ((event.ctrlKey || event.metaKey) && ["KeyS", "KeyO"].includes(event.code)) {
+    const isCtrlOrMeta = event.ctrlKey || event.metaKey;
+    const isEditorChord = isCtrlOrMeta && [
+        "KeyS", "KeyO", "KeyP", "KeyL", "KeyU", "KeyB", "KeyF", "KeyG",
+        "KeyZ", "KeyY", "KeyK", "KeyN", "KeyW", "KeyA", "Slash"
+    ].includes(event.code);
+    const isPaneFnKey = ["F1", "F2", "F3", "F4", "F5", "F6", "F7"].includes(event.code);
+    if (isEditorChord || isPaneFnKey || event.code === "Tab") {
         event.preventDefault();
     }
 });

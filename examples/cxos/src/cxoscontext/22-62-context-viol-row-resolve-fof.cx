@@ -1,0 +1,52 @@
+package cxoscontext
+
+// ContextViolRowResolveFof maps a visible row index on the VIOLATIONS tab to
+// its (kindCode, rawIndex) entry.
+func ContextViolRowResolveFof(viewerState *ContextViewerState, rowIdx i32) (kindCode i32, rawIdx i32) {
+	kindCode = -1
+	rawIdx = -1
+	if viewerState.violFilterCode == ContextViolFilterOpen {
+		var seen i32 = 0
+		for i := 0; i < viewerState.violationCount; i++ {
+			if viewerState.violationOpenFlags[i] {
+				if seen == rowIdx {
+					kindCode = ContextInspectKindViolation
+					rawIdx = i
+					return
+				}
+				seen++
+			}
+		}
+		return
+	}
+	if viewerState.violFilterCode == ContextViolFilterComments {
+		if rowIdx >= 0 && rowIdx < viewerState.commentCount {
+			kindCode = ContextInspectKindComment
+			rawIdx = rowIdx
+		}
+		return
+	}
+	if viewerState.violFilterCode == ContextViolFilterTickets {
+		if rowIdx >= 0 && rowIdx < viewerState.ticketCount {
+			kindCode = ContextInspectKindTicket
+			rawIdx = rowIdx
+		}
+		return
+	}
+	if rowIdx < viewerState.violationCount {
+		kindCode = ContextInspectKindViolation
+		rawIdx = rowIdx
+		return
+	}
+	var rem i32 = rowIdx - viewerState.violationCount
+	if rem < viewerState.commentCount {
+		kindCode = ContextInspectKindComment
+		rawIdx = rem
+		return
+	}
+	rem = rem - viewerState.commentCount
+	if rem < viewerState.ticketCount {
+		kindCode = ContextInspectKindTicket
+		rawIdx = rem
+	}
+}

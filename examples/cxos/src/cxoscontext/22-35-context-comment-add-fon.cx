@@ -1,0 +1,14 @@
+package cxoscontext
+
+// ContextCommentAddFon appends a comment on a context and saves the log.
+func ContextCommentAddFon(viewerState *ContextViewerState, contextIdText str, commentText str) {
+	if viewerState.commentCount >= ContextLogEntryCap {
+		viewerState.noticeText = sprintf("comment log is full, %d entries", ContextLogEntryCap)
+		return
+	}
+	viewerState.commentContextIds[viewerState.commentCount] = contextIdText
+	viewerState.commentTexts[viewerState.commentCount] = commentText
+	viewerState.commentCount++
+	ContextLogSaveFon(viewerState)
+	viewerState.noticeText = sprintf("comment on %s saved", contextIdText)
+}

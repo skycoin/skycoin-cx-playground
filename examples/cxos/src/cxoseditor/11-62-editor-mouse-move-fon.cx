@@ -1,0 +1,20 @@
+package cxoseditor
+
+import "cxoswindow"
+
+// EditorMouseMoveFon continues dragging a scrollbar or minimap while held.
+func EditorMouseMoveFon(editorState *EditorState, windowState *cxoswindow.WindowState, screenX i32, screenY i32) {
+	if editorState.editorScrollDragMode == 0 || !cxoswindow.WindowGidLiveFof(windowState, editorState.editorScrollDragGid) {
+		return
+	}
+	var windowGid cxoswindow.WindowGid = editorState.editorScrollDragGid
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	if !windowDef.windowOpen {
+		editorState.editorScrollDragMode = 0
+		return
+	}
+	var editorFileDef *EditorFileDef = &editorState.editorFileDefs[windowGid.windowIndex]
+	var windowY i32 = screenY - windowDef.windowPositionY
+	EditorScrollApplyDragFon(editorFileDef, windowDef, windowY, editorState.editorScrollDragMode)
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+}

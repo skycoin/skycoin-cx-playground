@@ -1,0 +1,6 @@
+package cxostext
+
+// CxosBuildCommitHash is the pinned CX OS source commit stamped into replay
+// manifests. web/cmd/site overwrites this file in _site with the live git
+// short HEAD on every site build.
+const CxosBuildCommitHash = "5cf015c"

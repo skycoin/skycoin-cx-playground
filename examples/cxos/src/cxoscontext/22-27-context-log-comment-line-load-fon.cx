@@ -1,0 +1,18 @@
+package cxoscontext
+
+// ContextLogCommentLineLoadFon restores "comment <context-id> <text ...>".
+func ContextLogCommentLineLoadFon(viewerState *ContextViewerState, restText str) {
+	if viewerState.commentCount >= ContextLogEntryCap {
+		return
+	}
+	var contextIdText str
+	var commentText str
+	var restFound bool
+	contextIdText, commentText, restFound = ContextFirstWordAndRestFof(restText)
+	if !restFound {
+		return
+	}
+	viewerState.commentContextIds[viewerState.commentCount] = contextIdText
+	viewerState.commentTexts[viewerState.commentCount] = commentText
+	viewerState.commentCount++
+}

@@ -1,0 +1,38 @@
+package cxoscontext
+
+import "cxostext"
+import "sys/string"
+
+// ContextIndexLoadFon reads contexts/index.txt into the state. One line holds
+// one context: <context-id> <name ...>. Lines that start with # and empty
+// lines are skipped.
+func ContextIndexLoadFon(viewerState *ContextViewerState) {
+	var readResult cxostext.FileResult = cxostext.FileReadFof(cxostext.FilePath{filePathText: sprintf("%s/%s", ContextsFolderPathText, ContextIndexFileNameText)})
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		viewerState.noticeText = readResult.fileErrorText
+		return
+	}
+	var indexLines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
+	for lineIndex := 0; lineIndex < len(indexLines); lineIndex++ {
+		var lineText str = indexLines[lineIndex].textLineText
+		if string.ByteLength(lineText) == 0 || ContextTextStartsWithFof(lineText, "#") {
+			continue
+		}
+		if viewerState.contextCount >= ContextIndexCap {
+			viewerState.noticeText = sprintf("index holds more than %d contexts", ContextIndexCap)
+			return
+		}
+		var tokens ContextTokenTexts = ContextTokenTextsFof(lineText)
+		if tokens.tokenCount < 2 {
+			continue
+		}
+		var nameText str = tokens.tokenTexts[1]
+		for nameTokenIndex := 2; nameTokenIndex < tokens.tokenCount; nameTokenIndex++ {
+			nameText = sprintf("%s %s", nameText, tokens.tokenTexts[nameTokenIndex])
+		}
+		viewerState.contextIdTexts[viewerState.contextCount] = tokens.tokenTexts[0]
+		viewerState.contextNameTexts[viewerState.contextCount] = nameText
+		viewerState.contextCount++
+	}
+	ContextAllEdgesLoadFon(viewerState)
+}

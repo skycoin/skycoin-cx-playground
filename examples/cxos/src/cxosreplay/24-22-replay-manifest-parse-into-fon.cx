@@ -1,0 +1,37 @@
+package cxosreplay
+
+import "cxostext"
+import "sys/string"
+
+// ReplayManifestParseIntoFon stores one # manifest line of the opened trace in
+// replayState. The manifest text of the trace joins its manifest lines with
+// " | ", because record writes one line at the start and one at the end. The
+// line sets the recorded screen size from screen=WxH and the expected state
+// hash from state_hash=<hex>. A line that holds no such field, or a screen
+// value that is not two positive numbers, leaves the field as it is, so a
+// trace without the field keeps 0, 0 and "".
+func ReplayManifestParseIntoFon(replayState *ReplayViewerState, manifestText str) {
+	if string.ByteLength(replayState.replayManifestText) > 0 {
+		replayState.replayManifestText = sprintf("%s | %s", replayState.replayManifestText, manifestText)
+	} else {
+		replayState.replayManifestText = manifestText
+	}
+	var screenValue str = ReplayManifestFieldValueFof(manifestText, "screen")
+	var xIndex i32 = string.ByteIndexOfFirstSubstring(screenValue, "x")
+	if xIndex > 0 {
+		var width i32
+		var height i32
+		var widthValid bool
+		var heightValid bool
+		width, widthValid = cxostext.DecimalNumberFof(string.SubstringByByteRange(screenValue, 0, xIndex))
+		height, heightValid = cxostext.DecimalNumberFof(string.SubstringByByteRange(screenValue, xIndex + 1, string.ByteLength(screenValue)))
+		if widthValid && heightValid && width > 0 && height > 0 {
+			replayState.replayRecordedWidth = width
+			replayState.replayRecordedHeight = height
+		}
+	}
+	var hashValue str = ReplayManifestFieldValueFof(manifestText, "state_hash")
+	if string.ByteLength(hashValue) > 0 {
+		replayState.replayExpectedStateHash = hashValue
+	}
+}

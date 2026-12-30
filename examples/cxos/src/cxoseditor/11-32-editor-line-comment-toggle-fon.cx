@@ -1,0 +1,28 @@
+package cxoseditor
+
+import "cxostext"
+import "sys/string"
+
+// EditorLineCommentToggleFon puts // before the text of the current line, or
+// takes it away again. The indent of the line stays where it is. The edit
+// changes one line, so the undo state records that line alone.
+func EditorLineCommentToggleFon(editorFileDef *EditorFileDef) {
+	var lineIndex i32 = editorFileDef.editorCursorLineIndex
+	var lineText str = editorFileDef.editorLines[lineIndex].textLineText
+	var indentCount i32 = EditorLeadingSpaceCountFof(lineText)
+	var indentText str = string.SubstringByByteRange(lineText, 0, indentCount)
+	var restText str = string.SubstringByByteRange(lineText, indentCount, string.ByteLength(lineText))
+	var commented bool = string.ByteIndexOfFirstSubstring(restText, "//") == 0
+	var newRestText str
+	if commented {
+		if string.ByteIndexOfFirstSubstring(restText, "// ") == 0 {
+			newRestText = string.SubstringByByteRange(restText, 3, string.ByteLength(restText))
+		} else {
+			newRestText = string.SubstringByByteRange(restText, 2, string.ByteLength(restText))
+		}
+	} else {
+		newRestText = sprintf("// %s", restText)
+	}
+	EditorLineUndoPushFon(editorFileDef, lineIndex, sprintf("%s%s", indentText, newRestText), lineIndex, editorFileDef.editorCursorColumn)
+	EditorLineReplaceFon(editorFileDef, lineIndex, 1, []cxostext.TextLine{cxostext.TextLine{textLineText: sprintf("%s%s", indentText, newRestText)}})
+}

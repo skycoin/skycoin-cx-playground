@@ -1,0 +1,6 @@
+package cxoscontext
+
+// ContextWorkflowIdTextFof builds an id such as V-001 or T-002.
+func ContextWorkflowIdTextFof(kindLetterText str, number i32) (idText str) {
+	idText = sprintf("%s-%s", kindLetterText, ContextNumberThreeDigitTextFof(number))
+}

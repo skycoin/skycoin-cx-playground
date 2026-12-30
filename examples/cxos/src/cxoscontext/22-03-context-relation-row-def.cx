@@ -1,0 +1,22 @@
+package cxoscontext
+
+// ContextRelationRowDef is one visible row of the relation explorer. The rows
+// are the flat view of the repo node, the context nodes and their edges.
+type ContextRelationRowDef struct {
+	relationRowKindCode i32
+	// 0 for the repo row, 1 for a context row, 2 for an edge or hint row.
+	relationRowDepth i32
+	relationRowText str
+	// The index into the context arrays of the state for a context row or a
+	// hint row, and -1 for the other rows.
+	relationRowIndex i32
+	// The target of an edge row: a context id, or the name of a package that
+	// no snapshot holds.
+	relationRowTargetIdText str
+}
+
+// ContextTokenTexts holds the words of one command or index line.
+type ContextTokenTexts struct {
+	tokenTexts [12]str
+	tokenCount i32
+}

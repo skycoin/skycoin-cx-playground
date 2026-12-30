@@ -1,0 +1,16 @@
+package cxoscontext
+
+// ContextRelationRowAddFon appends one visible row, or drops the row when the
+// cap is full.
+func ContextRelationRowAddFon(viewerState *ContextViewerState, kindCode i32, depth i32, rowText str, contextIndex i32, targetIdText str) {
+	if viewerState.relationRowCount >= ContextRelationRowCap {
+		return
+	}
+	var rowDef *ContextRelationRowDef = &viewerState.relationRowDefs[viewerState.relationRowCount]
+	rowDef.relationRowKindCode = kindCode
+	rowDef.relationRowDepth = depth
+	rowDef.relationRowText = rowText
+	rowDef.relationRowIndex = contextIndex
+	rowDef.relationRowTargetIdText = targetIdText
+	viewerState.relationRowCount++
+}

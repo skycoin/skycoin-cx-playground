@@ -1,0 +1,38 @@
+package cxostext
+
+import "sys/string"
+
+// FileSandboxFolderEntryNamesFof gives the names in a folder as the disk and
+// the overlay together hold it: the names of the disk without the removed
+// paths, the files written into the overlay, and the folders made in the
+// overlay with a slash after the name. A name stands once. The order is that
+// of the disk, then that of the overlay.
+func FileSandboxFolderEntryNamesFof(folderPath FilePath, diskEntryNamesText str) (entryNames []str) {
+	global FileSandbox
+	var fileSandbox *FileSandboxState = &FileSandbox
+	var folderPathText str = folderPath.filePathText
+	entryNames = []str{}
+	var diskEntryLines []TextLine = TextLinesFof(diskEntryNamesText)
+	for lineIndex := 0; lineIndex < len(diskEntryLines); lineIndex++ {
+		var entryName str = diskEntryLines[lineIndex].textLineText
+		if string.ByteLength(entryName) == 0 {
+			continue
+		}
+		var entryPathText str = FilePathJoinedFof(folderPath, entryName).filePathText
+		if TextNamesIndexOfFof(fileSandbox.fileSandboxRemovedPathTexts, entryPathText) < 0 {
+			entryNames = TextNamesWithEntryFof(entryNames, entryName)
+		}
+	}
+	for fileIndex := 0; fileIndex < len(fileSandbox.fileSandboxWrittenFilePathTexts); fileIndex++ {
+		var writtenPathText str = fileSandbox.fileSandboxWrittenFilePathTexts[fileIndex]
+		if string.EqualityByByteValue(FileSandboxParentFolderTextFof(writtenPathText), folderPathText) {
+			entryNames = TextNamesWithEntryFof(entryNames, FileSandboxEntryNameTextFof(writtenPathText))
+		}
+	}
+	for folderIndex := 0; folderIndex < len(fileSandbox.fileSandboxCreatedFolderPathTexts); folderIndex++ {
+		var createdPathText str = fileSandbox.fileSandboxCreatedFolderPathTexts[folderIndex]
+		if string.EqualityByByteValue(FileSandboxParentFolderTextFof(createdPathText), folderPathText) {
+			entryNames = TextNamesWithEntryFof(entryNames, sprintf("%s/", FileSandboxEntryNameTextFof(createdPathText)))
+		}
+	}
+}

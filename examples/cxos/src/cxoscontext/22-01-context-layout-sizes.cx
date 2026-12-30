@@ -1,0 +1,17 @@
+package cxoscontext
+
+// The layout of the snapshot body on PROJECTION and of the workflow bar at the
+// bottom of the CONTEXT window. ContextShownRowCount is the line count that
+// PageUp, PageDown and the scroll clamp of the body work with.
+const ContextShownRowCount = 17
+const ContextBodyRowHeight = 20
+const ContextBottomBarHeight = 62
+
+// The caps of the fixed arrays of ContextViewerState. A write past a cap sets
+// a notice and changes nothing else.
+const ContextIndexCap = 8
+const ContextBodyLineCap = 160
+const ContextEdgeCap = 12
+const ContextRelationRowCap = 64
+const ContextLogEntryCap = 32
+const ContextPromptTextCap = 96

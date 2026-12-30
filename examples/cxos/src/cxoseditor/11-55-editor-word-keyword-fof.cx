@@ -1,0 +1,27 @@
+package cxoseditor
+
+import "sys/string"
+
+// EditorWordKeywordFof checks whether wordText is a common CX, Go, or C# keyword.
+func EditorWordKeywordFof(wordText str) (keywordMatch bool) {
+	keywordMatch = string.EqualityByByteValue(wordText, "package") ||
+		string.EqualityByByteValue(wordText, "import") ||
+		string.EqualityByByteValue(wordText, "func") ||
+		string.EqualityByByteValue(wordText, "type") ||
+		string.EqualityByByteValue(wordText, "struct") ||
+		string.EqualityByByteValue(wordText, "var") ||
+		string.EqualityByByteValue(wordText, "const") ||
+		string.EqualityByByteValue(wordText, "if") ||
+		string.EqualityByByteValue(wordText, "else") ||
+		string.EqualityByByteValue(wordText, "for") ||
+		string.EqualityByByteValue(wordText, "return") ||
+		string.EqualityByByteValue(wordText, "continue") ||
+		string.EqualityByByteValue(wordText, "break") ||
+		string.EqualityByByteValue(wordText, "true") ||
+		string.EqualityByByteValue(wordText, "false") ||
+		string.EqualityByByteValue(wordText, "global") ||
+		string.EqualityByByteValue(wordText, "class") ||
+		string.EqualityByByteValue(wordText, "public") ||
+		string.EqualityByByteValue(wordText, "private") ||
+		string.EqualityByByteValue(wordText, "void")
+}

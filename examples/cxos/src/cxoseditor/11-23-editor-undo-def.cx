@@ -1,0 +1,26 @@
+package cxoseditor
+
+import "cxostext"
+
+// EditorUndoDef is one state of the buffer with the cursor. An edit that
+// changed one line keeps that line alone: editorUndoBeforeLineText and
+// editorUndoAfterLineText are the line before and after the edit, and the
+// buffer keeps its own slice. An edit that changed several lines keeps a copy
+// of the whole buffer in editorUndoLines. The redo stack uses the same shape.
+type EditorUndoDef struct {
+	editorUndoSingleLine bool
+	// The line the single-line edit changed.
+	editorUndoDeltaLineIndex i32
+	editorUndoBeforeLineText str
+	editorUndoAfterLineText str
+	// The cursor before the edit, and the cursor after it.
+	editorUndoLineIndex i32
+	editorUndoColumn i32
+	editorUndoAfterLineIndex i32
+	editorUndoAfterColumn i32
+	// The edit revision before the edit, and the revision after it.
+	editorUndoRevision i32
+	editorUndoAfterRevision i32
+	// The whole buffer before a multi-line edit, empty for a single-line edit.
+	editorUndoLines []cxostext.TextLine
+}

@@ -10,6 +10,8 @@ import "cxosbeveldesk"
 import "cxosskychat"
 import "cxoseditor"
 import "cxosagent"
+import "cxoscontext"
+import "cxosreplay"
 
 // AppMousePressFon gets a press at a point of the content of a window.
 func AppMousePressFon(cxosState *CxosState, windowGid cxoswindow.WindowGid, contentX i32, contentY i32) {
@@ -35,11 +37,15 @@ func AppMousePressFon(cxosState *CxosState, windowGid cxoswindow.WindowGid, cont
 		}
 	} else if appIndex == cxoswindow.AppIndexSkychat {
 		cxosskychat.SkychatMousePressFon(&cxosState.skychatState, windowState, contentX, contentY)
-	} else if appIndex == cxoswindow.AppIndexEditor {
+	} else if appIndex == cxoswindow.AppIndexEditor || appIndex == cxoswindow.AppIndexTedit {
 		cxoseditor.EditorMousePressFon(&cxosState.editorState, windowState, windowGid, contentX, contentY)
 	} else if appIndex == cxoswindow.AppIndexAgent {
 		cxosagent.AgentMousePressFon(&cxosState.agentState, contentX, contentY)
 	} else if appIndex == cxoswindow.AppIndexAbout {
 		cxosabout.AboutMousePressFon(windowState, contentX, contentY)
+	} else if appIndex == cxoswindow.AppIndexContext {
+		cxoscontext.ContextViewerMousePressFon(&cxosState.contextState, windowState, windowGid, contentX, contentY)
+	} else if appIndex == cxoswindow.AppIndexReplay {
+		cxosreplay.ReplayMousePressFon(&cxosState.replayState, windowState, windowGid, contentX, contentY)
 	}
 }

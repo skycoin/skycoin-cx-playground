@@ -1,6 +1,7 @@
 package main
 
 import "cxostext"
+import "cxosreplay"
 import "cxosrender"
 import "cxostrace"
 import "cxosbeveldesk"
@@ -15,10 +16,21 @@ import "sys/time"
 // only when it changes, and each frame puts the surfaces together.
 func main() {
 	global CxosStateGlobal
+	global CxosReplaySimRunning
+	global CxosRecordingText
 	var cxosState *CxosState = &CxosStateGlobal
 	var screenWidth i32 = CommandLineArgumentNumberFof(0, 1024)
 	var screenHeight i32 = CommandLineArgumentNumberFof(1, 768)
+	// ++aimode starts in the AI fullscreen mode: as the fourth argument of a
+	// replay, ++1024 ++768 ++replay ++file.rec ++aimode, or as the mode word of
+	// the GUI, ++1024 ++768 ++aimode.
+	var aiModeText str = CommandLineArgumentTextFof(2)
+	if string.EqualityByByteValue(aiModeText, "replay") {
+		aiModeText = CommandLineArgumentTextFof(4)
+	}
+	var aiMode bool = string.EqualityByByteValue(aiModeText, "aimode")
 	CxosSystemsInitFon(cxosState, screenWidth, screenHeight)
+	cxosState.windowState.windowAiMode = aiMode
 	var modeText str = CommandLineArgumentTextFof(2)
 	if string.EqualityByByteValue(modeText, "replay") {
 		cxosState.frameWorkMilliseconds = 1.0
@@ -49,9 +61,15 @@ func main() {
 	glfw.SetKeyCallback(glfwWindowIdentifier, InputKeyEventReceiveFon)
 	glfw.SetMouseButtonCallback(glfwWindowIdentifier, InputMouseButtonEventReceiveFon)
 	glfw.SetCursorPosCallback(glfwWindowIdentifier, InputMousePositionEventReceiveFon)
+	glfw.SetScrollCallback(glfwWindowIdentifier, InputMouseScrollEventReceiveFon)
 	cxosState.tickTimeSeconds = glfw.GetTime()
 	cxosState.bootScreenState.bootScreenStartSeconds = cxosState.tickTimeSeconds
 	cxosState.inputState.inputRecordingStartSeconds = cxosState.tickTimeSeconds
+	if cxosState.inputState.inputRecording {
+		// The first line of a recording names the commit, the tick rate and the
+		// screen, so a replay runs at the screen that the session used.
+		cxostext.PageLogLinePrintFon(sprintf("# manifest cxos_commit=%s tick_hz=%d screen=%dx%d", cxostext.CxosBuildCommitHash, ReplayTicksPerSecond, screenWidth, screenHeight))
+	}
 	cxostext.PageLogLinePrintFon(sprintf("boot %d %d", screenWidth, screenHeight))
 	for !glfw.ShouldClose(glfwWindowIdentifier) {
 		cxosState.tickTimeSeconds = glfw.GetTime()
@@ -69,6 +87,33 @@ func main() {
 		}
 		cxosState.frameWorkMilliseconds = f64.f32((glfw.GetTime() - cxosState.tickTimeSeconds) * 1000.0D)
 		glfw.SwapBuffers(glfwWindowIdentifier)
+	}
+	if cxosState.inputState.inputRecording {
+		// The last event line of a recording ends the session at its last tick.
+		// Its page log line starts with "input " like every event line, and
+		// CxosRecordingText holds the line without the word.
+		var endTickNumber i32 = f64.i32((cxosState.tickTimeSeconds - cxosState.inputState.inputRecordingStartSeconds) * i32.f64(ReplayTicksPerSecond)) + 1
+		cxostext.PageLogLinePrintFon(sprintf("input %d end", endTickNumber))
+		CxosRecordingText = sprintf("%s%d end\n", CxosRecordingText, endTickNumber)
+		// The second manifest line holds the state hash of the trace. The live
+		// state holds the wall clock and the frame time, which no replay
+		// repeats, so the hash comes from one headless replay of the recorded
+		// lines, inside the file sandbox. VERIFY 2x reads the same hash when it
+		// replays the trace over the same files. The lines that the replay
+		// prints to the page log are not lines of the recording.
+		CxosReplaySimRunning = true
+		cxostext.FileSandboxBeginFon()
+		var recordOk bool
+		var recordStateText str
+		var recordErrorText str
+		recordOk, recordStateText, recordErrorText = CxosReplayHeadlessOnceFon(CxosRecordingText, screenWidth, screenHeight)
+		cxostext.FileSandboxEndFon()
+		CxosReplaySimRunning = false
+		if recordOk {
+			cxostext.PageLogLinePrintFon(sprintf("# manifest state_hash=%s", cxosreplay.ReplayStateHashTextFof(recordStateText)))
+		} else {
+			cxostext.PageLogLinePrintFon(sprintf("# record error: no state hash, %s", recordErrorText))
+		}
 	}
 	cxosbeveldesk.BevelDeskSystemTeardownFon(&cxosState.bevelDeskState)
 	cxostrace.TraceSystemTeardownFon(&cxosState.traceState)

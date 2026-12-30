@@ -22,7 +22,8 @@ const (
 	TermCommandCodeScan
 	TermCommandCodeExit
 	TermCommandCodeReboot
+	TermCommandCodePedit
 	TermCommandCodeUnknown
 )
 
-var TermCommandNames []str = []str{"help", "clear", "echo", "pwd", "whoami", "uname", "date", "uptime", "ls", "cd", "cat", "write", "mkdir", "rm", "open", "new", "ps", "scan", "exit", "reboot"}
+var TermCommandNames []str = []str{"help", "clear", "echo", "pwd", "whoami", "uname", "date", "uptime", "ls", "cd", "cat", "write", "mkdir", "rm", "open", "new", "ps", "scan", "exit", "reboot", "pedit"}

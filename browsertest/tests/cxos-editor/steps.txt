@@ -69,3 +69,5 @@ key Enter
 wait 500
 eval control({operation: "screen_text", window: "editor"})
 eval-save opened window.answer
+eval try { jsfs.sync.unlink("/home/cx/1.txt"); } catch (e) {}
+eval try { jsfs.sync.unlink("/home/cx/2.txt"); } catch (e) {}

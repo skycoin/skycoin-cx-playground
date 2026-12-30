@@ -1,0 +1,13 @@
+package cxoseditor
+
+import "cxoswindow"
+
+// EditorSidebarVisibleRowsFof returns the number of rows visible in the FOLDERS sidebar.
+func EditorSidebarVisibleRowsFof(windowDef *cxoswindow.WindowDef) (sideRows i32) {
+	var sideTop i32 = cxoswindow.WindowTitleBarHeight
+	var sideHeight i32 = windowDef.windowHeight - EditorStatusHeight - sideTop - 4
+	sideRows = (sideHeight - EditorSidebarHeaderHeight - 8) / EditorRowHeight
+	if sideRows < 1 {
+		sideRows = 1
+	}
+}

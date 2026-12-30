@@ -1,0 +1,61 @@
+package cxoscontext
+
+import "cxostext"
+import "cxoswindow"
+
+// ContextViewerKeyPressFon gives one key to the kcg-code-explorer style
+// CONTEXT viewer. Digits 1-4 switch tabs when the prompt is closed. A key can
+// reach the window before its first draw, so the function runs the lazy-load
+// trigger first.
+func ContextViewerKeyPressFon(viewerState *ContextViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, keyCode i32, modifierKeyBits i32) {
+	ContextSystemUpdateFon(viewerState, windowState)
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+	if viewerState.promptActive {
+		ContextPromptKeyPressFon(viewerState, keyCode, modifierKeyBits)
+		return
+	}
+	var shiftPressed bool = modifierKeyBits & cxostext.ModifierKeyBitShift == cxostext.ModifierKeyBitShift
+	var controlPressed bool = modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl
+	var superPressed bool = modifierKeyBits & cxostext.ModifierKeyBitSuper == cxostext.ModifierKeyBitSuper
+	if controlPressed || superPressed {
+		if keyCode == ContextKeyCodeLetterP {
+			ContextPromptOpenFon(viewerState)
+		}
+		return
+	}
+	if (shiftPressed && keyCode == ContextKeyCodeSemicolon) || (!shiftPressed && keyCode == 47) {
+		ContextPromptOpenFon(viewerState)
+		return
+	}
+	// Digits 1..4 switch tabs directly (GLFW 49..52)
+	if !shiftPressed && keyCode == 49 {
+		viewerState.activeTabCode = ContextTabContexts
+		viewerState.relationFocused = true
+		viewerState.noticeText = "tab: CONTEXTS"
+		return
+	}
+	if !shiftPressed && keyCode == 50 {
+		viewerState.activeTabCode = ContextTabImports
+		viewerState.relationFocused = true
+		ContextImportRowsBuildFon(viewerState)
+		viewerState.noticeText = "tab: IMPORTS (click chips to filter direction/context)"
+		return
+	}
+	if !shiftPressed && keyCode == 51 {
+		viewerState.activeTabCode = ContextTabViolations
+		viewerState.relationFocused = true
+		viewerState.noticeText = "tab: VIOLATIONS"
+		return
+	}
+	if !shiftPressed && keyCode == 52 {
+		viewerState.activeTabCode = ContextTabProjection
+		viewerState.relationFocused = false
+		viewerState.noticeText = "tab: PROJECTION"
+		return
+	}
+	if viewerState.activeTabCode == ContextTabProjection && !viewerState.relationFocused {
+		ContextBodyKeyPressFon(viewerState, keyCode)
+		return
+	}
+	ContextRelationKeyPressFon(viewerState, keyCode)
+}

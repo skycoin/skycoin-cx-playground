@@ -18,6 +18,12 @@ func CxosControlCommandRunFon(cxosState *CxosState) {
 		}
 		return
 	}
+	if controlCommand.controlOperationCode == cxoscontrol.ControlOperationCodeScreenText && windowState.windowAiMode {
+		// The AI mode reads the text of the focused window only. To inspect
+		// another app, the agent switches the focus, which the recording keeps.
+		cxosState.controlState.controlWindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
+		return
+	}
 	var windowGid cxoswindow.WindowGid = cxoscontrol.ControlWindowGidFof(windowState, controlCommand.controlWindowText)
 	cxosState.controlState.controlWindowGid = windowGid
 	if !cxoswindow.WindowGidLiveFof(windowState, windowGid) {
@@ -32,6 +38,10 @@ func CxosControlCommandRunFon(cxosState *CxosState) {
 	} else if controlCommand.controlOperationCode == cxoscontrol.ControlOperationCodeWindowFocus {
 		InputEventAddFon(&cxosState.inputState, InputEvent{inputEventCode: InputEventCodeWindowOpen, inputEventWindowGid: windowGid})
 	} else if controlCommand.controlOperationCode == cxoscontrol.ControlOperationCodeWindowMove {
+		if windowState.windowAiMode {
+			// The windows stand fullscreen in the AI mode, so a move does nothing.
+			return
+		}
 		InputEventAddFon(&cxosState.inputState, InputEvent{inputEventCode: InputEventCodeWindowOpen, inputEventWindowGid: windowGid})
 		InputEventAddFon(&cxosState.inputState, InputEvent{inputEventCode: InputEventCodeWindowMove, inputEventX: controlCommand.controlPositionX, inputEventY: controlCommand.controlPositionY})
 	}

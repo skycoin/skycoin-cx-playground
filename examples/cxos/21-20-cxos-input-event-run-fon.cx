@@ -2,8 +2,12 @@ package main
 
 import "cxosrender"
 import "cxoswindow"
+import "cxostext"
+import "cxoseditor"
 import "cxossketch"
 import "cxosdesktop"
+import "cxoscontext"
+import "cxosreplay"
 
 // CxosInputEventRunFon gives an event to the desktop, and to the app that it
 // hits. A press or a key ends the boot screen.
@@ -21,6 +25,40 @@ func CxosInputEventRunFon(cxosState *CxosState, inputEvent InputEvent) {
 		return
 	}
 	if inputEvent.inputEventCode == InputEventCodeKeyPress {
+		// F1 to F7 switch the panes before any app or window key sees them.
+		if inputEvent.inputEventKeyCode >= cxostext.KeyCodeF1 && inputEvent.inputEventKeyCode <= cxostext.KeyCodeF7 {
+			CxosPaneKeyRunFon(cxosState, inputEvent.inputEventKeyCode)
+			return
+		}
+		// Escape stays for the editor prompt/sidebar or the context viewer prompt.
+		if inputEvent.inputEventKeyCode == cxostext.KeyCodeEscape {
+			var focusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
+			if cxoswindow.WindowGidLiveFof(windowState, focusedGid) {
+				var focusedAppIndex i32 = windowState.windowMgn.windowDefs[focusedGid.windowIndex].windowAppIndex
+				if focusedAppIndex == cxoswindow.AppIndexEditor || focusedAppIndex == cxoswindow.AppIndexTedit {
+					var editorFileDef *cxoseditor.EditorFileDef = &cxosState.editorState.editorFileDefs[focusedGid.windowIndex]
+					if editorFileDef.editorPathPurposeCode != cxoseditor.EditorPathPurposeCodeNone || editorFileDef.editorSidebarFocus {
+						AppKeyPressFon(cxosState, focusedGid, inputEvent.inputEventKeyCode, inputEvent.inputEventModifierKeyBits)
+						return
+					}
+				} else if focusedAppIndex == cxoswindow.AppIndexContext && cxosState.contextState.promptActive {
+					AppKeyPressFon(cxosState, focusedGid, inputEvent.inputEventKeyCode, inputEvent.inputEventModifierKeyBits)
+					return
+				}
+			}
+		}
+		// Tab goes to the focused editor or CONTEXT window; every other app
+		// keeps the desktop Tab that cycles the window focus.
+		if inputEvent.inputEventKeyCode == cxostext.KeyCodeTab {
+			var focusedGid cxoswindow.WindowGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
+			if cxoswindow.WindowGidLiveFof(windowState, focusedGid) {
+				var focusedAppIndex i32 = windowState.windowMgn.windowDefs[focusedGid.windowIndex].windowAppIndex
+				if focusedAppIndex == cxoswindow.AppIndexEditor || focusedAppIndex == cxoswindow.AppIndexTedit || focusedAppIndex == cxoswindow.AppIndexContext || focusedAppIndex == cxoswindow.AppIndexReplay {
+					AppKeyPressFon(cxosState, focusedGid, inputEvent.inputEventKeyCode, inputEvent.inputEventModifierKeyBits)
+					return
+				}
+			}
+		}
 		var keyGid cxoswindow.WindowGid = cxosdesktop.DesktopKeyPressFon(&cxosState.desktopState, windowState, inputEvent.inputEventKeyCode, inputEvent.inputEventModifierKeyBits)
 		if cxoswindow.WindowGidLiveFof(windowState, keyGid) {
 			AppKeyPressFon(cxosState, keyGid, inputEvent.inputEventKeyCode, inputEvent.inputEventModifierKeyBits)
@@ -46,8 +84,25 @@ func CxosInputEventRunFon(cxosState *CxosState, inputEvent InputEvent) {
 	} else if inputEvent.inputEventCode == InputEventCodeMouseRelease {
 		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeDragStop, windowState.windowDragGid, 0, 0)
 		cxosState.sketchState.sketchPainting = false
+		cxoseditor.EditorMouseReleaseFon(&cxosState.editorState)
+	} else if inputEvent.inputEventCode == InputEventCodeMouseScroll {
+		var scrollGid cxoswindow.WindowGid = cxoswindow.WindowAtPointGidFof(windowState, cxoswindow.DeskCodeDeepline, screenState.screenMouseX, screenState.screenMouseY)
+		if !cxoswindow.WindowGidLiveFof(windowState, scrollGid) {
+			scrollGid = cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline)
+		}
+		if cxoswindow.WindowGidLiveFof(windowState, scrollGid) {
+			var scrollAppIndex i32 = windowState.windowMgn.windowDefs[scrollGid.windowIndex].windowAppIndex
+			if scrollAppIndex == cxoswindow.AppIndexEditor || scrollAppIndex == cxoswindow.AppIndexTedit {
+				cxoseditor.EditorMouseScrollFon(&cxosState.editorState, windowState, scrollGid, screenState.screenMouseX, screenState.screenMouseY, inputEvent.inputEventY)
+			} else if scrollAppIndex == cxoswindow.AppIndexContext {
+				cxoscontext.ContextViewerMouseScrollFon(&cxosState.contextState, windowState, scrollGid, screenState.screenMouseX, inputEvent.inputEventY)
+			} else if scrollAppIndex == cxoswindow.AppIndexReplay {
+				cxosreplay.ReplayMouseScrollFon(&cxosState.replayState, windowState, scrollGid, screenState.screenMouseX, inputEvent.inputEventY)
+			}
+		}
 	} else {
 		cxosdesktop.DesktopMouseMoveFon(&cxosState.desktopState, windowState, screenState, screenState.screenMouseX, screenState.screenMouseY)
 		cxossketch.SketchMouseMoveFon(&cxosState.sketchState, windowState, screenState.screenMouseX, screenState.screenMouseY)
+		cxoseditor.EditorMouseMoveFon(&cxosState.editorState, windowState, screenState.screenMouseX, screenState.screenMouseY)
 	}
 }

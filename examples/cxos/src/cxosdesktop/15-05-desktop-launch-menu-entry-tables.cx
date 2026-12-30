@@ -1,7 +1,3 @@
 package cxosdesktop
 
-import "cxoswindow"
-
-var DesktopLaunchMenuEntryTexts []str = []str{"TERM      console", "VAULT     files", "PULSE     frame rate", "TRACE     relay map", "BEVELDESK retro demo", "ABOUT     DEEPLINE", "SKYCHAT   messages", "AGENT     helper", "EDITOR    text files", "RESTART DEEPLINE"}
-
-var DesktopLaunchMenuEntryAppIndexes []i32 = []i32{cxoswindow.AppIndexTerm, cxoswindow.AppIndexVault, cxoswindow.AppIndexPulse, cxoswindow.AppIndexTrace, cxoswindow.AppIndexBevelDesk, cxoswindow.AppIndexAbout, cxoswindow.AppIndexSkychat, cxoswindow.AppIndexAgent, cxoswindow.AppIndexEditor, -1}
+var DesktopLaunchMenuEntryTexts []str = []str{"TERM      console", "VAULT     files", "PULSE     frame rate", "TRACE     relay map", "BEVELDESK retro demo", "ABOUT     DEEPLINE", "SKYCHAT   messages", "AGENT     helper", "EDITOR    text editor", "CONTEXT   snapshot explorer", "TEDIT     terminal editor", "REPLAY    TAS viewer", "RESTART DEEPLINE"}

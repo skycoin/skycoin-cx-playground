@@ -1,0 +1,40 @@
+package cxosterm
+
+import "cxostext"
+
+// PeditAddCommentFon inserts a // comment line before a 1-based line, with
+// the indentation of that line. The candidate file must pass the
+// balanced-syntax check before pedit writes it, so the disk stays intact
+// when a guard fails.
+func PeditAddCommentFon(filePath cxostext.FilePath, pathName str, lineNumber i32, commentText str) (resultLines []cxostext.TextLine) {
+	var readResult cxostext.FileResult = cxostext.FileReadFof(filePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR add-comment: %s", readResult.fileErrorText)})
+		return
+	}
+	var oldLines []cxostext.TextLine = cxostext.TextLinesFof(readResult.fileText)
+	if lineNumber < 1 || lineNumber > len(oldLines) {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR add-comment: line %d of %d", lineNumber, len(oldLines))})
+		return
+	}
+	var commentLineText str = sprintf("%s// %s", PeditLeadingSpacesFof(oldLines[lineNumber - 1].textLineText), commentText)
+	var newLines []cxostext.TextLine
+	for lineIndex := 0; lineIndex < len(oldLines); lineIndex++ {
+		if lineIndex == lineNumber - 1 {
+			newLines = append(newLines, cxostext.TextLine{textLineText: commentLineText})
+		}
+		newLines = append(newLines, oldLines[lineIndex])
+	}
+	var candidateText str = PeditLinesJoinedFof(newLines)
+	var checkResult PeditCheckResult = PeditTextCheckFof(candidateText)
+	if checkResult.peditCheckLineIndex > 0 {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT REJECT syntax add-comment %s line %d %s", pathName, checkResult.peditCheckLineIndex, checkResult.peditCheckErrorText)})
+		return
+	}
+	var writeResult cxostext.FileResult = cxostext.FileWriteFon(filePath, candidateText)
+	if writeResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR add-comment: %s", writeResult.fileErrorText)})
+		return
+	}
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT OK add-comment %s line %d", pathName, lineNumber)})
+}

@@ -1,0 +1,19 @@
+package cxoscontext
+
+// ContextUiElementsTextFof is the numbered list of the actionable elements of
+// the viewer, the same list that the ui command prints for an LLM client.
+func ContextUiElementsTextFof() (elementsText str) {
+	elementsText = "ui elements:\n"
+	elementsText = sprintf("%s  UI 1 relation-row-list | ArrowUp and ArrowDown select a row\n", elementsText)
+	elementsText = sprintf("%s  UI 2 relation-expand-marker | Tab expands or collapses the selected row\n", elementsText)
+	elementsText = sprintf("%s  UI 3 focus-toggle | Tab on a leaf row moves the focus to the snapshot body\n", elementsText)
+	elementsText = sprintf("%s  UI 4 context-body | ArrowUp and ArrowDown scroll the snapshot lines\n", elementsText)
+	elementsText = sprintf("%s  UI 5 command-prompt | : or ctrl+P opens the prompt, Enter runs, Esc closes\n", elementsText)
+	elementsText = sprintf("%s  UI 6 command-open | open <ctx-id>\n", elementsText)
+	elementsText = sprintf("%s  UI 7 command-comment | comment <ctx-id> <text>\n", elementsText)
+	elementsText = sprintf("%s  UI 8 command-add-violation | add violation <ctx-id> <symbol> <rule>\n", elementsText)
+	elementsText = sprintf("%s  UI 9 command-add-ticket | add ticket <violation-id> <summary>\n", elementsText)
+	elementsText = sprintf("%s  UI 10 command-close | close <violation-id>\n", elementsText)
+	elementsText = sprintf("%s  UI 11 command-ui | ui prints this list\n", elementsText)
+	elementsText = sprintf("%s  UI 12 workflow-log | %s rewritten on every mutation\n", elementsText, ContextLogFilePathText)
+}

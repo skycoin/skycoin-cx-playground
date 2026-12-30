@@ -1,0 +1,56 @@
+package cxoseditor
+
+import "cxostext"
+
+// EditorUndoFon restores the newest state before an edit and keeps the state
+// it replaces for a redo. A single-line edit puts its one line back and moves
+// no buffer copy. The restored revision decides whether the file is unsaved.
+func EditorUndoFon(editorFileDef *EditorFileDef) {
+	if editorFileDef.editorUndoCount == 0 {
+		editorFileDef.editorNoticeText = "nothing to undo"
+		return
+	}
+	if editorFileDef.editorRedoCount == EditorUndoDepthMax {
+		for snapshotIndex := 1; snapshotIndex < EditorUndoDepthMax; snapshotIndex++ {
+			editorFileDef.editorRedoDefs[snapshotIndex - 1] = editorFileDef.editorRedoDefs[snapshotIndex]
+		}
+		editorFileDef.editorRedoCount--
+	}
+	var undoDef EditorUndoDef = editorFileDef.editorUndoDefs[editorFileDef.editorUndoCount - 1]
+	editorFileDef.editorUndoCount--
+	if undoDef.editorUndoSingleLine {
+		// The redo state is the same edit the other way around.
+		editorFileDef.editorRedoDefs[editorFileDef.editorRedoCount] = EditorUndoDef{
+			editorUndoSingleLine: true,
+			editorUndoDeltaLineIndex: undoDef.editorUndoDeltaLineIndex,
+			editorUndoBeforeLineText: undoDef.editorUndoAfterLineText,
+			editorUndoAfterLineText: undoDef.editorUndoBeforeLineText,
+			editorUndoLineIndex: undoDef.editorUndoAfterLineIndex,
+			editorUndoColumn: undoDef.editorUndoAfterColumn,
+			editorUndoAfterLineIndex: undoDef.editorUndoLineIndex,
+			editorUndoAfterColumn: undoDef.editorUndoColumn,
+			editorUndoRevision: undoDef.editorUndoAfterRevision,
+			editorUndoAfterRevision: undoDef.editorUndoRevision,
+		}
+		editorFileDef.editorRedoCount++
+		editorFileDef.editorLines[undoDef.editorUndoDeltaLineIndex] = cxostext.TextLine{textLineText: undoDef.editorUndoBeforeLineText}
+		editorFileDef.editorCursorLineIndex = undoDef.editorUndoLineIndex
+		editorFileDef.editorCursorColumn = undoDef.editorUndoColumn
+		editorFileDef.editorEditRevision = undoDef.editorUndoRevision
+	} else {
+		editorFileDef.editorRedoDefs[editorFileDef.editorRedoCount] = EditorUndoDef{
+			editorUndoLineIndex: editorFileDef.editorCursorLineIndex,
+			editorUndoColumn: editorFileDef.editorCursorColumn,
+			editorUndoRevision: editorFileDef.editorEditRevision,
+			editorUndoLines: EditorLinesCopyFof(editorFileDef.editorLines),
+		}
+		editorFileDef.editorRedoCount++
+		editorFileDef.editorLines = EditorLinesCopyFof(undoDef.editorUndoLines)
+		editorFileDef.editorCursorLineIndex = undoDef.editorUndoLineIndex
+		editorFileDef.editorCursorColumn = undoDef.editorUndoColumn
+		editorFileDef.editorEditRevision = undoDef.editorUndoRevision
+	}
+	editorFileDef.editorUnsaved = editorFileDef.editorEditRevision != editorFileDef.editorSavedRevision
+	editorFileDef.editorSelectActive = false
+	editorFileDef.editorNoticeText = "undone"
+}

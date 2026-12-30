@@ -10,8 +10,9 @@ const (
 	InputEventCodeWindowOpen
 	InputEventCodeWindowClose
 	InputEventCodeWindowMove
+	InputEventCodeMouseScroll
 	InputEventCodeCount
 )
 
 // The name of each event in the text of a recording.
-var InputEventNames []str = []str{"key", "press", "release", "move", "windowopen", "windowclose", "windowmove"}
+var InputEventNames []str = []str{"key", "press", "release", "move", "windowopen", "windowclose", "windowmove", "scroll"}

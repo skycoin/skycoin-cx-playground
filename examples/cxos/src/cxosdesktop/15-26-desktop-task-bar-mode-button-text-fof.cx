@@ -1,0 +1,12 @@
+package cxosdesktop
+
+import "cxoswindow"
+
+// DesktopTaskBarModeButtonTextFof is the label of the mode toggle: it names
+// the mode that one press switches to.
+func DesktopTaskBarModeButtonTextFof(windowState *cxoswindow.WindowState) (modeButtonText str) {
+	modeButtonText = "[AI]"
+	if windowState.windowAiMode {
+		modeButtonText = "[WIN]"
+	}
+}

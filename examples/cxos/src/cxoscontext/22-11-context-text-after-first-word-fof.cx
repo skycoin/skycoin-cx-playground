@@ -1,0 +1,13 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextTextAfterFirstWordFof gives the text after the first word.
+func ContextTextAfterFirstWordFof(text str) (restText str, restFound bool) {
+	var spaceIndex i32 = string.ByteIndexOfFirstSubstring(text, " ")
+	if spaceIndex < 0 {
+		return
+	}
+	restText = string.SubstringByByteRange(text, spaceIndex + 1, string.ByteLength(text))
+	restFound = true
+}

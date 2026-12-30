@@ -1,0 +1,11 @@
+package cxoseditor
+
+import "cxostext"
+
+// EditorLinesCopyFof copies lines into a new slice, so a snapshot keeps its
+// own text while the buffer goes on changing.
+func EditorLinesCopyFof(lines []cxostext.TextLine) (copiedLines []cxostext.TextLine) {
+	for lineIndex := 0; lineIndex < len(lines); lineIndex++ {
+		copiedLines = append(copiedLines, lines[lineIndex])
+	}
+}

@@ -1,0 +1,27 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextTokenTextsFof splits text at its spaces. Runs of spaces count as one,
+// so the token count never holds an empty word.
+func ContextTokenTextsFof(text str) (tokens ContextTokenTexts) {
+	var remainingText str = text
+	for tokens.tokenCount < 12 {
+		var leadingSpaceIndex i32 = string.ByteIndexOfFirstSubstring(remainingText, " ")
+		if leadingSpaceIndex < 0 {
+			if string.ByteLength(remainingText) > 0 {
+				tokens.tokenTexts[tokens.tokenCount] = remainingText
+				tokens.tokenCount++
+			}
+			return
+		}
+		if leadingSpaceIndex > 0 {
+			tokens.tokenTexts[tokens.tokenCount] = string.SubstringByByteRange(remainingText, 0, leadingSpaceIndex)
+			tokens.tokenCount++
+		}
+		remainingText = string.SubstringByByteRange(remainingText, leadingSpaceIndex + 1, string.ByteLength(remainingText))
+		if string.ByteLength(remainingText) == 0 {
+			return
+		}
+	}
+}

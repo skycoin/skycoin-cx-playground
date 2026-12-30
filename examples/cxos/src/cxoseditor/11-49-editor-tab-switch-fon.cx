@@ -1,0 +1,15 @@
+package cxoseditor
+
+import "cxoswindow"
+
+// EditorTabSwitchFon persists the current tab and activates tabIndex.
+func EditorTabSwitchFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, tabIndex i32) {
+	if tabIndex < 0 || tabIndex >= len(editorFileDef.editorTabs) {
+		return
+	}
+	if tabIndex == editorFileDef.editorActiveTabIndex {
+		return
+	}
+	EditorSyncActiveTabFon(editorFileDef)
+	EditorTabApplyFon(editorFileDef, windowState, windowGid, tabIndex)
+}

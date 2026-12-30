@@ -1,0 +1,45 @@
+package cxoseditor
+
+import "cxosrender"
+import "cxoswindow"
+
+// EditorTabBarDrawFon draws the multi-file tab strip at the top of EDITOR.
+func EditorTabBarDrawFon(renderState *cxosrender.RenderState, editorFileDef *EditorFileDef, windowDef *cxoswindow.WindowDef, sidebarWidth i32) {
+	EditorSyncActiveTabFon(editorFileDef)
+	var barTop i32 = cxoswindow.WindowTitleBarHeight
+	var barLeft i32 = sidebarWidth
+	var barWidth i32 = windowDef.windowWidth - barLeft
+	cxosrender.RenderColorSetFon(0.02, 0.055, 0.10, 0.98)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, barLeft, barTop, barWidth, EditorTabBarHeight)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.9)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, barLeft, barTop + EditorTabBarHeight - 1, barWidth, 1)
+	for tabIndex := 0; tabIndex < len(editorFileDef.editorTabs); tabIndex++ {
+		var tabLeft i32 = barLeft + 4 + tabIndex * (EditorTabWidth + 4)
+		if tabLeft + 40 >= windowDef.windowWidth {
+			break
+		}
+		var tabActive bool = tabIndex == editorFileDef.editorActiveTabIndex
+		if tabActive {
+			cxosrender.RenderColorSetFon(0.06, 0.18, 0.30, 1.0)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, tabLeft, barTop + 2, EditorTabWidth, EditorTabBarHeight - 2)
+			cxosrender.RenderColorSetFon(0.35, 0.90, 1.0, 1.0)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, tabLeft, barTop + 2, EditorTabWidth, 2)
+		} else {
+			cxosrender.RenderColorSetFon(0.03, 0.09, 0.16, 0.95)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, tabLeft, barTop + 4, EditorTabWidth, EditorTabBarHeight - 5)
+		}
+		var tabDef *EditorTabDef = &editorFileDef.editorTabs[tabIndex]
+		var labelText str = EditorBaseNameFof(tabDef.tabFilePath.filePathText)
+		if tabDef.tabUnsaved {
+			labelText = sprintf("*%s", labelText)
+		}
+		if tabActive {
+			cxosrender.RenderColorSetFon(0.88, 0.96, 1.0, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.48, 0.68, 0.82, 1.0)
+		}
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(labelText, 16), tabLeft + 8, barTop + 9, 1)
+		cxosrender.RenderColorSetFon(0.45, 0.65, 0.8, 0.9)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, "x", tabLeft + EditorTabWidth - 14, barTop + 9, 1)
+	}
+}

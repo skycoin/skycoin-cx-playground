@@ -1,0 +1,17 @@
+package cxosreplay
+
+import "sys/string"
+
+// ReplayHashTextFof computes a deterministic 64-bit FNV-1a hex fingerprint of
+// traceText in pure CX (zero randomness, identical across machines and runs).
+func ReplayHashTextFof(traceText str) (hashText str) {
+	var bytes []ui8 = string.BytesOfString(traceText)
+	var h1 ui32 = 2166136261U
+	var h2 ui32 = 33554467U
+	for i := 0; i < len(bytes); i++ {
+		var b ui32 = ui8.ui32(bytes[i])
+		h1 = (h1 ^ b) * 16777619U
+		h2 = (h2 ^ (b + ui32.add(i32.ui32(i), 1U))) * 2246822519U
+	}
+	hashText = sprintf("%s%s", ReplayHexWordTextFof(h1), ReplayHexWordTextFof(h2))
+}

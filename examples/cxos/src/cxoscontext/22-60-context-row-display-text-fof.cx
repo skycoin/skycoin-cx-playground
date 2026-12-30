@@ -1,0 +1,6 @@
+package cxoscontext
+
+// ContextRowDisplayTextFof returns the concise display text of a sidebar row.
+func ContextRowDisplayTextFof(viewerState *ContextViewerState, rowDef *ContextRelationRowDef) (displayText str) {
+	displayText = rowDef.relationRowText
+}

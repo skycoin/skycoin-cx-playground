@@ -1,0 +1,14 @@
+package cxoscontext
+
+// ContextTextAfterTokenCountFof skips tokenCount words and gives the rest with
+// its own spacing, so a free text field survives a load and a save unchanged.
+func ContextTextAfterTokenCountFof(text str, tokenCount i32) (restText str) {
+	restText = text
+	for tokenIndex := 0; tokenIndex < tokenCount; tokenIndex++ {
+		var restFound bool
+		restText, restFound = ContextTextAfterFirstWordFof(restText)
+		if !restFound {
+			return
+		}
+	}
+}

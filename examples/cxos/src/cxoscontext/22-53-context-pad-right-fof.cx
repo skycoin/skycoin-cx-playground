@@ -1,0 +1,12 @@
+package cxoscontext
+
+import "cxosrender"
+import "sys/string"
+
+// ContextPadRightFof pads text on the right with ASCII spaces to width chars.
+func ContextPadRightFof(text str, width i32) (padded str) {
+	padded = cxosrender.RenderTextCutToColumnsFof(text, width)
+	for string.ByteLength(padded) < width {
+		padded = sprintf("%s ", padded)
+	}
+}

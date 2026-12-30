@@ -1,0 +1,38 @@
+package cxoseditor
+
+import "cxoswindow"
+import "sys/string"
+
+// EditorClampFirstLineFon clamps editorFirstLineIndex to valid scroll bounds
+// and keeps the cursor within the visible viewport.
+func EditorClampFirstLineFon(editorFileDef *EditorFileDef, windowDef *cxoswindow.WindowDef, desiredFirstLine i32) {
+	var rowCount i32 = EditorRowCountFof(windowDef, editorFileDef)
+	var lineCount i32 = len(editorFileDef.editorLines)
+	var maxFirst i32 = lineCount - rowCount
+	if maxFirst < 0 {
+		maxFirst = 0
+	}
+	if desiredFirstLine < 0 {
+		desiredFirstLine = 0
+	}
+	if desiredFirstLine > maxFirst {
+		desiredFirstLine = maxFirst
+	}
+	editorFileDef.editorFirstLineIndex = desiredFirstLine
+	if editorFileDef.editorCursorLineIndex < editorFileDef.editorFirstLineIndex {
+		editorFileDef.editorCursorLineIndex = editorFileDef.editorFirstLineIndex
+	}
+	if editorFileDef.editorCursorLineIndex >= editorFileDef.editorFirstLineIndex + rowCount {
+		editorFileDef.editorCursorLineIndex = editorFileDef.editorFirstLineIndex + rowCount - 1
+	}
+	if editorFileDef.editorCursorLineIndex >= lineCount {
+		editorFileDef.editorCursorLineIndex = lineCount - 1
+	}
+	if editorFileDef.editorCursorLineIndex < 0 {
+		editorFileDef.editorCursorLineIndex = 0
+	}
+	var lineLen i32 = string.ByteLength(editorFileDef.editorLines[editorFileDef.editorCursorLineIndex].textLineText)
+	if editorFileDef.editorCursorColumn > lineLen {
+		editorFileDef.editorCursorColumn = lineLen
+	}
+}

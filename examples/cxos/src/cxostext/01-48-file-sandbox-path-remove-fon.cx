@@ -1,0 +1,50 @@
+package cxostext
+
+import "sys/os"
+import "sys/string"
+
+// FileSandboxPathRemoveFon removes a path in the overlay and says whether it
+// went. A file the overlay wrote goes first. A path the overlay removed before
+// lives nowhere. A file of the disk gets its removal recorded. A folder goes
+// only when nothing live is inside it, as os.Remove needs a folder empty.
+func FileSandboxPathRemoveFon(pathText str) (pathRemoved bool) {
+	global FileSandbox
+	var fileSandbox *FileSandboxState = &FileSandbox
+	if string.ByteLength(pathText) == 0 {
+		return
+	}
+	var writtenFileIndex i32 = TextNamesIndexOfFof(fileSandbox.fileSandboxWrittenFilePathTexts, pathText)
+	if writtenFileIndex >= 0 {
+		fileSandbox.fileSandboxWrittenFilePathTexts = TextNamesWithoutIndexFof(fileSandbox.fileSandboxWrittenFilePathTexts, writtenFileIndex)
+		fileSandbox.fileSandboxWrittenFileTexts = TextNamesWithoutIndexFof(fileSandbox.fileSandboxWrittenFileTexts, writtenFileIndex)
+		FileSandboxPathRemovedSetFon(pathText, true)
+		pathRemoved = true
+		return
+	}
+	if TextNamesIndexOfFof(fileSandbox.fileSandboxRemovedPathTexts, pathText) >= 0 {
+		return
+	}
+	var filePath FilePath
+	filePath.filePathText = pathText
+	var createdFolderIndex i32 = TextNamesIndexOfFof(fileSandbox.fileSandboxCreatedFolderPathTexts, pathText)
+	var diskEntryKind i32 = FileSandboxDiskEntryKindFof(filePath)
+	if diskEntryKind == FileSandboxDiskEntryNone && createdFolderIndex < 0 {
+		return
+	}
+	if diskEntryKind != FileSandboxDiskEntryFile {
+		var diskEntryNamesText str
+		var diskFolderListed bool
+		diskEntryNamesText, diskFolderListed = os.DirectoryList(FilePathForOperatingSystemFof(filePath))
+		if !diskFolderListed {
+			diskEntryNamesText = ""
+		}
+		if len(FileSandboxFolderEntryNamesFof(filePath, diskEntryNamesText)) > 0 {
+			return
+		}
+		if createdFolderIndex >= 0 {
+			fileSandbox.fileSandboxCreatedFolderPathTexts = TextNamesWithoutIndexFof(fileSandbox.fileSandboxCreatedFolderPathTexts, createdFolderIndex)
+		}
+	}
+	FileSandboxPathRemovedSetFon(pathText, true)
+	pathRemoved = true
+}

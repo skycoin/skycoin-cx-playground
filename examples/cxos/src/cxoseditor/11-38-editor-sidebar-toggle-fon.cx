@@ -1,0 +1,25 @@
+package cxoseditor
+
+import "cxostext"
+import "sys/string"
+
+// EditorSidebarToggleFon opens the sidebar and gives it the keyboard, or
+// closes it and gives the keyboard back to the text.
+func EditorSidebarToggleFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
+	editorFileDef.editorSidebarOpen = !editorFileDef.editorSidebarOpen
+	editorFileDef.editorSidebarFocus = editorFileDef.editorSidebarOpen
+	if !editorFileDef.editorSidebarOpen {
+		cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+		return
+	}
+	editorFileDef.editorSidebarFolderPath = cxostext.FilePath{}
+	// The list starts in the folder of the open file, or in home.
+	var pathText str = editorFileDef.editorFilePath.filePathText
+	var lastSlashIndex i32 = string.ByteIndexOfLastSubstring(pathText, "/")
+	if lastSlashIndex > 0 {
+		editorFileDef.editorSidebarFolderPath = cxostext.FilePath{filePathText: string.SubstringByByteRange(pathText, 0, lastSlashIndex)}
+	}
+	editorFileDef.editorSidebarSelectedIndex = 0
+	EditorSidebarRefreshFon(editorFileDef)
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+}

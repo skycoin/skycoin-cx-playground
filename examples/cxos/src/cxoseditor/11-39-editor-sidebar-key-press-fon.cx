@@ -1,0 +1,67 @@
+package cxoseditor
+
+import "cxostext"
+import "cxoswindow"
+
+// EditorSidebarKeyPressFon runs a key while the sidebar has the keyboard. It
+// returns false for a key it does not use, so the text can have it.
+func EditorSidebarKeyPressFon(editorState *EditorState, editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, keyCode i32, modifierKeyBits i32) (sidebarKey bool) {
+	sidebarKey = true
+	// Other shortcuts than ctrl+B go to the text buffer while the sidebar has
+	// the keyboard, so ctrl+S saves a file the list shows.
+	if modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl && keyCode != cxostext.KeyCodeLetterB {
+		sidebarKey = false
+		return
+	}
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+	if keyCode == cxostext.KeyCodeLetterB && modifierKeyBits & cxostext.ModifierKeyBitControl == cxostext.ModifierKeyBitControl || keyCode == cxostext.KeyCodeEscape {
+		editorFileDef.editorSidebarFocus = false
+		return
+	}
+	if keyCode == cxostext.KeyCodeArrowUp {
+		if editorFileDef.editorSidebarSelectedIndex > 0 {
+			editorFileDef.editorSidebarSelectedIndex--
+			if editorFileDef.editorSidebarSelectedIndex < editorFileDef.editorSidebarFirstIndex {
+				editorFileDef.editorSidebarFirstIndex = editorFileDef.editorSidebarSelectedIndex
+			}
+		}
+		return
+	}
+	if keyCode == cxostext.KeyCodeArrowDown {
+		if editorFileDef.editorSidebarSelectedIndex + 1 < len(editorFileDef.editorSidebarEntryNames) {
+			editorFileDef.editorSidebarSelectedIndex++
+			var sideRows i32 = EditorSidebarVisibleRowsFof(&windowState.windowMgn.windowDefs[windowGid.windowIndex])
+			if editorFileDef.editorSidebarSelectedIndex >= editorFileDef.editorSidebarFirstIndex + sideRows {
+				editorFileDef.editorSidebarFirstIndex = editorFileDef.editorSidebarSelectedIndex - sideRows + 1
+			}
+		}
+		return
+	}
+	if keyCode == cxostext.KeyCodeEnter || keyCode == cxostext.KeyCodeTab {
+		if editorFileDef.editorSidebarSelectedIndex >= len(editorFileDef.editorSidebarEntryNames) {
+			return
+		}
+		var entryName str = editorFileDef.editorSidebarEntryNames[editorFileDef.editorSidebarSelectedIndex]
+		if cxostext.TextEndsWithFof(entryName, "/") {
+			editorFileDef.editorSidebarFolderPath = cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName)
+			editorFileDef.editorSidebarSelectedIndex = 0
+			editorFileDef.editorSidebarFirstIndex = 0
+			EditorSidebarRefreshFon(editorFileDef)
+			return
+		}
+		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+		if windowDef.windowAppIndex == cxoswindow.AppIndexEditor {
+			EditorTabOpenFon(editorFileDef, windowState, windowGid, cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName))
+			editorFileDef.editorSidebarFocus = false
+			return
+		}
+		if editorFileDef.editorUnsaved {
+			editorFileDef.editorNoticeText = "not saved, ctrl+S saves"
+			return
+		}
+		EditorFileLoadFon(editorFileDef, windowState, windowGid, cxostext.FilePathJoinedFof(editorFileDef.editorSidebarFolderPath, entryName))
+		editorFileDef.editorSidebarFocus = false
+		return
+	}
+	sidebarKey = false
+}

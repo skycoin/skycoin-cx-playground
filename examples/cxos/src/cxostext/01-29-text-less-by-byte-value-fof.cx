@@ -1,0 +1,15 @@
+package cxostext
+
+import "sys/string"
+
+// TextLessByByteValueFof says whether one text sorts before another by its bytes.
+func TextLessByByteValueFof(firstText str, secondText str) (less bool) {
+	var firstBytes []ui8 = string.BytesOfString(firstText)
+	var secondBytes []ui8 = string.BytesOfString(secondText)
+	for byteIndex := 0; byteIndex < len(firstBytes) && byteIndex < len(secondBytes); byteIndex++ {
+		if ui8.i32(firstBytes[byteIndex]) != ui8.i32(secondBytes[byteIndex]) {
+			return ui8.i32(firstBytes[byteIndex]) < ui8.i32(secondBytes[byteIndex])
+		}
+	}
+	less = len(firstBytes) < len(secondBytes)
+}

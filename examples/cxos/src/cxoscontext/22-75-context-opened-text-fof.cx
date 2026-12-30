@@ -1,0 +1,11 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextOpenedTextFof names the opened snapshot, or none.
+func ContextOpenedTextFof(viewerState *ContextViewerState) (openedText str) {
+	openedText = "(none opened)"
+	if string.ByteLength(viewerState.contextOpenedIdText) > 0 {
+		openedText = viewerState.contextOpenedIdText
+	}
+}

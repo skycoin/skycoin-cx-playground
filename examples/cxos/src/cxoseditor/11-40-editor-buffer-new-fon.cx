@@ -1,0 +1,26 @@
+package cxoseditor
+
+import "cxostext"
+
+// EditorBufferNewFon makes the window show one empty unnamed line. A buffer
+// with unsaved changes stays, so nothing is lost.
+func EditorBufferNewFon(editorFileDef *EditorFileDef, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
+	if editorFileDef.editorUnsaved {
+		editorFileDef.editorNoticeText = "not saved, ctrl+S saves"
+		return
+	}
+	editorFileDef.editorFilePath = cxostext.FilePath{}
+	editorFileDef.editorLines = []cxostext.TextLine{cxostext.TextLine{textLineText: ""}}
+	editorFileDef.editorCursorLineIndex = 0
+	editorFileDef.editorCursorColumn = 0
+	editorFileDef.editorFirstLineIndex = 0
+	editorFileDef.editorFirstColumn = 0
+	editorFileDef.editorUnsaved = false
+	editorFileDef.editorEditRevision = 0
+	editorFileDef.editorSavedRevision = 0
+	editorFileDef.editorSelectActive = false
+	editorFileDef.editorUndoCount = 0
+	editorFileDef.editorRedoCount = 0
+	editorFileDef.editorNoticeText = "new file"
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+}

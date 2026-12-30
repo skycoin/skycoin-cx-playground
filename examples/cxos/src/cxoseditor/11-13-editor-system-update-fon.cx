@@ -4,24 +4,54 @@ import "cxostext"
 import "cxoswindow"
 
 // EditorSystemUpdateFon gives each window that opened its file or an empty text.
-// It also warns when a window with unsaved changes was asked to close.
+// Direct EDITOR opens start with the folder sidebar and multi-tab workspace;
+// collapsing the sidebar on a single buffer returns to the plain text editor.
+// Files opened from VAULT start in plain single-file layout (ctrl+B toggles the
+// sidebar). TEDIT always opens as a plain terminal text editor.
 func EditorSystemUpdateFon(editorState *EditorState, windowState *cxoswindow.WindowState) {
 	for stackIndex := 0; stackIndex < windowState.windowStackCount; stackIndex++ {
 		var stackGid cxoswindow.WindowGid = windowState.windowStackGids[stackIndex]
 		var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[stackGid.windowIndex]
-		if windowDef.windowAppIndex != cxoswindow.AppIndexEditor || !windowDef.windowOpen {
+		var editorApp bool = windowDef.windowAppIndex == cxoswindow.AppIndexEditor || windowDef.windowAppIndex == cxoswindow.AppIndexTedit
+		if !editorApp || !windowDef.windowOpen {
 			continue
 		}
 		var editorFileDef *EditorFileDef = &editorState.editorFileDefs[stackGid.windowIndex]
 		if !cxoswindow.WindowGidEqualFof(editorFileDef.editorWindowGid, stackGid) || editorFileDef.editorWindowOpenCount != windowDef.windowOpenCount {
 			editorState.editorFileDefs[stackGid.windowIndex] = EditorFileDef{editorWindowGid: stackGid, editorWindowOpenCount: windowDef.windowOpenCount}
 			editorFileDef.editorLines = []cxostext.TextLine{cxostext.TextLine{textLineText: ""}}
-			editorFileDef.editorNoticeText = "ctrl+O opens, ctrl+S saves"
-			if editorState.editorOpenRequested {
+			if windowDef.windowAppIndex == cxoswindow.AppIndexTedit {
+				editorFileDef.editorNoticeText = "^S Save  ^O Open  ^F Find  ^G Goto  ^Z Undo  ^K Cut  ^/ Comment"
+			} else if editorState.editorOpenRequested {
 				editorState.editorOpenRequested = false
+				editorFileDef.editorNoticeText = "ctrl+O opens, ctrl+S saves, ctrl+B sidebar"
 				EditorFileLoadFon(editorFileDef, windowState, stackGid, editorState.editorOpenRequestPath)
+			} else {
+				// Default EDITOR opens in workspace mode (sidebar + tabs) with tab 0 as new file
+				// and tab 1 preloaded with readme.txt when present.
+				editorFileDef.editorSidebarOpen = true
+				editorFileDef.editorSidebarFocus = false
+				EditorSidebarRefreshFon(editorFileDef)
+				editorFileDef.editorTabs = append(editorFileDef.editorTabs, EditorTabDef{
+					tabLines: []cxostext.TextLine{cxostext.TextLine{textLineText: ""}},
+				})
+				var readmePath cxostext.FilePath = cxostext.FilePath{filePathText: "readme.txt"}
+				var readmeRead cxostext.FileResult = cxostext.FileReadFof(readmePath)
+				if readmeRead.fileErrorCode == cxostext.FileErrorCodeNone {
+					var readmeLines []cxostext.TextLine = cxostext.TextLinesFof(readmeRead.fileText)
+					if len(readmeLines) == 0 {
+						readmeLines = append(readmeLines, cxostext.TextLine{})
+					}
+					editorFileDef.editorTabs = append(editorFileDef.editorTabs, EditorTabDef{
+						tabFilePath: readmePath,
+						tabLines: readmeLines,
+					})
+				}
+				editorFileDef.editorActiveTabIndex = 0
+				editorFileDef.editorNoticeText = "^B sidebar, x on a tab closes it, ^Tab next tab"
 			}
 			EditorTitleUpdateFon(editorFileDef, windowState, stackGid)
+			cxoswindow.WindowRedrawRequestFon(windowState, stackGid)
 		}
 		if windowDef.windowCloseRefused {
 			windowDef.windowCloseRefused = false

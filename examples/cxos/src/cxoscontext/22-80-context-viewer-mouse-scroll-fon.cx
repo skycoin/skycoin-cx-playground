@@ -1,0 +1,50 @@
+package cxoscontext
+
+import "cxoswindow"
+
+// ContextViewerMouseScrollFon scrolls the active table or the right projection.
+// A scroll can reach the window before its first draw, so the function runs the
+// lazy-load trigger first.
+func ContextViewerMouseScrollFon(viewerState *ContextViewerState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid, screenX i32, scrollDeltaY i32) {
+	ContextSystemUpdateFon(viewerState, windowState)
+	if scrollDeltaY == 0 {
+		return
+	}
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
+	var localX i32 = screenX - windowDef.windowPositionX
+	var splitX i32 = ContextSplitXFof(viewerState, windowDef.windowWidth)
+	cxoswindow.WindowRedrawRequestFon(windowState, windowGid)
+	if viewerState.activeTabCode == ContextTabProjection && localX >= splitX {
+		var visibleLines i32 = ContextBodyVisibleRowsFof(windowDef.windowHeight)
+		var maxFirstLine i32 = viewerState.contextBodyLineCount - visibleLines
+		if maxFirstLine < 0 {
+			maxFirstLine = 0
+		}
+		viewerState.contextFirstShownLineIndex = viewerState.contextFirstShownLineIndex - scrollDeltaY * 3
+		if viewerState.contextFirstShownLineIndex < 0 {
+			viewerState.contextFirstShownLineIndex = 0
+		}
+		if viewerState.contextFirstShownLineIndex > maxFirstLine {
+			viewerState.contextFirstShownLineIndex = maxFirstLine
+		}
+		return
+	}
+	if viewerState.activeTabCode == ContextTabImports && localX < splitX {
+		var botTop i32 = windowDef.windowHeight - ContextBottomBarHeight
+		var visRows i32 = (botTop - 110) / 22
+		if visRows < 1 {
+			visRows = 1
+		}
+		var maxFirst i32 = viewerState.importRowCount - visRows
+		if maxFirst < 0 {
+			maxFirst = 0
+		}
+		viewerState.importFirstShownIndex = viewerState.importFirstShownIndex - scrollDeltaY * 2
+		if viewerState.importFirstShownIndex < 0 {
+			viewerState.importFirstShownIndex = 0
+		}
+		if viewerState.importFirstShownIndex > maxFirst {
+			viewerState.importFirstShownIndex = maxFirst
+		}
+	}
+}

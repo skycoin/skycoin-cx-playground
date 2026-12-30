@@ -1,0 +1,34 @@
+package cxosreplay
+
+// ReplayViewerState holds all state for the pure-CX REPLAY viewer window.
+type ReplayViewerState struct {
+	replayEntryNames []str
+	replaySelectedIndex i32
+	replayFirstEntryIndex i32
+	replayOpenedName str
+	replayManifestText str
+	replayHashText str
+	// The screen size recorded in the # manifest line of the opened trace, 0
+	// when the trace holds no screen=WxH.
+	replayRecordedWidth i32
+	replayRecordedHeight i32
+	// The state hash the # manifest line of the opened trace expects, "" when
+	// the trace holds no state_hash=<hex>.
+	replayExpectedStateHash str
+	replayEventTicks [256]i32
+	replayEventKinds [256]str
+	replayEventDetails [256]str
+	replayEventCount i32
+	replayTotalTicks i32
+	replayStepIndex i32
+	replayFirstShownEvent i32
+	replayPlaying bool
+	replayLastAdvanceTick i32
+	replayListFocused bool
+	replayVerifyRequested bool
+	replayVerifyText str
+	replayNoticeText str
+	// replayLoaded turns true when ~/replays was read for the first open of the
+	// REPLAY window. It stays false through the boot, so the boot reads nothing.
+	replayLoaded bool
+}

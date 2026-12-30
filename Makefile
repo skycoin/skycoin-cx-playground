@@ -1,4 +1,4 @@
-.PHONY: build run site server-image test vet browser-test
+.PHONY: build run site server-image test vet browser-test cxos-behavioral-cut
 
 build: ## Build the playground server into ./bin
 	go build -o ./bin/cxplayground .
@@ -60,3 +60,11 @@ browser-test: site ## Run the tests in browsertest/tests in headless Brave, flag
 	cd browsertest && go build -o ../bin/codingbench github.com/skycoin/skycoin-cx-playground-android/microagents-cx.tools
 	cd $(AGENTS_DIR) && go build -o ../backendstore ./microagents-cx.tools
 	microagents="$(MICROAGENTS_DIR)" && cxtests="$(CXTESTS_DIR)" && cd browsertest && go run . -site ../_site -cx ../bin/cx -codingbench ../bin/codingbench -backendstore ../bin/backendstore -cxtests "$$cxtests" -microagents "$$microagents" $(BROWSERTEST_FLAGS)
+
+# The replays in browsertest/cxos-behavioral-cut compile examples/cxos, which
+# import sys/gl and sys/glfw, so they need the cx built with the cxfx tag.
+# browser-test leaves bin/cx, which lacks those opcodes. go test runs the test
+# binary in the package folder, so the variable needs an absolute path.
+cxos-behavioral-cut: ## Build the cxfx-tagged native cx into ./bin and run the replays in browsertest/cxos-behavioral-cut
+	cd web && go build -tags cxfx -o ../bin/cx-cxfx github.com/skycoin/skycoin-cx
+	cd browsertest && CXOS_BEHAVIORAL_CUT_CX_BIN="$(CURDIR)/bin/cx-cxfx" go test -v ./cxos-behavioral-cut/...

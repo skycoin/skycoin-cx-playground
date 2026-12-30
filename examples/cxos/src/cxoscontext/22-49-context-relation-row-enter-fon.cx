@@ -1,0 +1,14 @@
+package cxoscontext
+
+// ContextRelationRowEnterFon opens the selected item in PROJECTION.
+func ContextRelationRowEnterFon(viewerState *ContextViewerState) {
+	if viewerState.activeTabCode == ContextTabImports {
+		ContextImportRowActivateFon(viewerState, viewerState.importSelectedIndex)
+		return
+	}
+	if viewerState.contextSelectedIndex >= 0 && viewerState.contextSelectedIndex < viewerState.contextCount {
+		ContextViewerOpenFon(viewerState, viewerState.contextIdTexts[viewerState.contextSelectedIndex])
+		viewerState.activeTabCode = ContextTabProjection
+		viewerState.relationFocused = false
+	}
+}

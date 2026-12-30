@@ -1,0 +1,19 @@
+package cxosreplay
+
+import "sys/string"
+
+// ReplayRecordedInfoTextFof returns the recorded screen size and the expected
+// state hash of the opened trace in the key=value form of its # manifest line:
+// "screen=WxH state_hash=<hex>", with only the fields the trace holds. It
+// returns "" when the trace holds neither.
+func ReplayRecordedInfoTextFof(replayState *ReplayViewerState) (infoText str) {
+	if replayState.replayRecordedWidth > 0 && replayState.replayRecordedHeight > 0 {
+		infoText = sprintf("screen=%dx%d", replayState.replayRecordedWidth, replayState.replayRecordedHeight)
+	}
+	if string.ByteLength(replayState.replayExpectedStateHash) > 0 {
+		if string.ByteLength(infoText) > 0 {
+			infoText = sprintf("%s ", infoText)
+		}
+		infoText = sprintf("%sstate_hash=%s", infoText, replayState.replayExpectedStateHash)
+	}
+}

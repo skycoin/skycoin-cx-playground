@@ -1,9 +1,9 @@
 package cxosdesktop
 
 const DesktopLaunchMenuLeft = 6
-const DesktopLaunchMenuWidth = 264
+const DesktopLaunchMenuWidth = 360
 const DesktopLaunchMenuTitleHeight = 24
 const DesktopLaunchMenuEntryHeight = 26
 
-// The menu has 10 entries, and 6 pixels are free below them.
-const DesktopLaunchMenuHeight = DesktopLaunchMenuTitleHeight + 10 * DesktopLaunchMenuEntryHeight + 6
+// The menu has 13 entries, and 6 pixels are free below them.
+const DesktopLaunchMenuHeight = DesktopLaunchMenuTitleHeight + 13 * DesktopLaunchMenuEntryHeight + 6

@@ -1,0 +1,65 @@
+package cxosreplay
+
+import "cxostext"
+import "sys/string"
+
+// ReplayTraceParseIntoFon parses recording text into ReplayViewerState events
+// and manifest lines. Each # manifest line goes through
+// ReplayManifestParseIntoFon, which reads the recorded screen size and the
+// expected state hash. Returns event count and last tick.
+func ReplayTraceParseIntoFon(replayState *ReplayViewerState, rawText str) (parsedCount i32, lastTick i32) {
+	replayState.replayManifestText = ""
+	replayState.replayRecordedWidth = 0
+	replayState.replayRecordedHeight = 0
+	replayState.replayExpectedStateHash = ""
+	replayState.replayEventCount = 0
+	replayState.replayTotalTicks = 0
+	var lines []cxostext.TextLine = cxostext.TextLinesFof(rawText)
+	for i := 0; i < len(lines); i++ {
+		var line str = string.TrimSurroundingWhitespace(lines[i].textLineText)
+		if string.ByteLength(line) == 0 {
+			continue
+		}
+		if string.ByteIndexOfFirstSubstring(line, "# manifest ") == 0 {
+			ReplayManifestParseIntoFon(replayState, string.SubstringByByteRange(line, 11, string.ByteLength(line)))
+			continue
+		}
+		if string.ByteIndexOfFirstSubstring(line, "#") == 0 {
+			continue
+		}
+		var firstSpace i32 = string.ByteIndexOfFirstSubstring(line, " ")
+		if firstSpace <= 0 {
+			continue
+		}
+		var tickWord str = string.SubstringByByteRange(line, 0, firstSpace)
+		var tickVal i32
+		var tickOk bool
+		tickVal, tickOk = cxostext.DecimalNumberFof(tickWord)
+		if !tickOk {
+			continue
+		}
+		var rest str = string.TrimSurroundingWhitespace(string.SubstringByByteRange(line, firstSpace + 1, string.ByteLength(line)))
+		var kind str = rest
+		var detail str = ""
+		var secondSpace i32 = string.ByteIndexOfFirstSubstring(rest, " ")
+		if secondSpace > 0 {
+			kind = string.SubstringByByteRange(rest, 0, secondSpace)
+			detail = string.TrimSurroundingWhitespace(string.SubstringByByteRange(rest, secondSpace + 1, string.ByteLength(rest)))
+		}
+		if replayState.replayEventCount < ReplayEventCap {
+			var idx i32 = replayState.replayEventCount
+			replayState.replayEventTicks[idx] = tickVal
+			replayState.replayEventKinds[idx] = kind
+			replayState.replayEventDetails[idx] = detail
+			replayState.replayEventCount++
+		}
+		if tickVal > lastTick {
+			lastTick = tickVal
+		}
+	}
+	parsedCount = replayState.replayEventCount
+	replayState.replayTotalTicks = lastTick
+	if string.ByteLength(replayState.replayManifestText) == 0 {
+		replayState.replayManifestText = sprintf("cxos_commit=%s tick_hz=60", cxostext.CxosBuildCommitHash)
+	}
+}

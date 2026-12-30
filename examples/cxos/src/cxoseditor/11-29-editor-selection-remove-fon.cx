@@ -1,0 +1,20 @@
+package cxoseditor
+
+import "cxostext"
+import "sys/string"
+
+// EditorSelectionRemoveFon deletes the selected range and puts the cursor
+// where it started. The caller takes the snapshot before it.
+func EditorSelectionRemoveFon(editorFileDef *EditorFileDef) {
+	var fromLineIndex i32
+	var fromColumn i32
+	var toLineIndex i32
+	var toColumn i32
+	fromLineIndex, fromColumn, toLineIndex, toColumn = EditorSelectionRangeFof(editorFileDef)
+	var beforeText str = string.SubstringByByteRange(editorFileDef.editorLines[fromLineIndex].textLineText, 0, fromColumn)
+	var afterText str = string.SubstringByByteRange(editorFileDef.editorLines[toLineIndex].textLineText, toColumn, string.ByteLength(editorFileDef.editorLines[toLineIndex].textLineText))
+	EditorLineReplaceFon(editorFileDef, fromLineIndex, toLineIndex - fromLineIndex + 1, []cxostext.TextLine{cxostext.TextLine{textLineText: sprintf("%s%s", beforeText, afterText)}})
+	editorFileDef.editorCursorLineIndex = fromLineIndex
+	editorFileDef.editorCursorColumn = fromColumn
+	editorFileDef.editorSelectActive = false
+}

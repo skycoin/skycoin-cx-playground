@@ -1,0 +1,38 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextJumpToRefLineFon ensures parentContextIndex is open in the snapshot
+// pane, scrolls directly to the line matching targetText, and highlights it.
+func ContextJumpToRefLineFon(viewerState *ContextViewerState, parentContextIndex i32, targetText str) {
+	if parentContextIndex >= 0 && parentContextIndex < viewerState.contextCount {
+		var parentId str = viewerState.contextIdTexts[parentContextIndex]
+		if !string.EqualityByByteValue(parentId, viewerState.contextOpenedIdText) {
+			var loaded bool = ContextSnapshotLoadFon(viewerState, parentId)
+			if loaded {
+				viewerState.contextSelectedIndex = parentContextIndex
+				ContextRelationRowsBuildFon(viewerState)
+			}
+		}
+	}
+	var shortTarget str = ContextShortLabelFof(targetText)
+	var matchedLine i32 = -1
+	for lineIndex := 0; lineIndex < viewerState.contextBodyLineCount; lineIndex++ {
+		if string.EqualityByByteValue(viewerState.contextBodyLines[lineIndex], targetText) || string.ByteIndexOfFirstSubstring(viewerState.contextBodyLines[lineIndex], shortTarget) >= 0 {
+			matchedLine = lineIndex
+			break
+		}
+	}
+	viewerState.contextHighlightedLineIndex = matchedLine
+	if matchedLine >= 0 {
+		var scrollTop i32 = matchedLine - 4
+		if scrollTop < 0 {
+			scrollTop = 0
+		}
+		viewerState.contextFirstShownLineIndex = scrollTop
+		ContextBodyScrollClampFon(viewerState)
+		viewerState.noticeText = sprintf("ref %s at line %d (no own snapshot)", shortTarget, matchedLine + 1)
+	} else {
+		viewerState.noticeText = sprintf("%s has no snapshot in ~/contexts", shortTarget)
+	}
+}

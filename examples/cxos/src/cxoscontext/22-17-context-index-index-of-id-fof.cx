@@ -1,0 +1,14 @@
+package cxoscontext
+
+import "sys/string"
+
+// ContextIndexIndexOfIdFof finds the index entry of a context id, or -1.
+func ContextIndexIndexOfIdFof(viewerState *ContextViewerState, contextIdText str) (indexEntryIndex i32) {
+	indexEntryIndex = -1
+	for indexCandidate := 0; indexCandidate < viewerState.contextCount; indexCandidate++ {
+		if string.EqualityByByteValue(viewerState.contextIdTexts[indexCandidate], contextIdText) {
+			indexEntryIndex = indexCandidate
+			return
+		}
+	}
+}

@@ -1,0 +1,22 @@
+package cxosdesktop
+
+// DesktopTaskBarCoreAppTextFof is the label of the core app quick button
+// coreIndex.
+func DesktopTaskBarCoreAppTextFof(coreIndex i32) (coreAppText str) {
+	coreAppText = ""
+	if coreIndex == 0 {
+		coreAppText = "F1 TERM"
+	} else if coreIndex == 1 {
+		coreAppText = "F2 EDITOR"
+	} else if coreIndex == 2 {
+		coreAppText = "F3 TEDIT"
+	} else if coreIndex == 3 {
+		coreAppText = "F4 VAULT"
+	} else if coreIndex == 4 {
+		coreAppText = "F5 CONTEXT"
+	} else if coreIndex == 5 {
+		coreAppText = "F6 REPLAY"
+	} else if coreIndex == 6 {
+		coreAppText = "F7 AGENT"
+	}
+}

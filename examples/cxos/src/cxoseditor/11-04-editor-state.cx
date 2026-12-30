@@ -1,6 +1,7 @@
 package cxoseditor
 
 import "cxostext"
+import "cxoswindow"
 
 // EditorState is the state of EDITOR. The file of a window has the index of
 // the window.
@@ -9,4 +10,9 @@ type EditorState struct {
 	// The file for the next window that opens.
 	editorOpenRequested bool
 	editorOpenRequestPath cxostext.FilePath
+	// The text that Ctrl+C and Ctrl+X wrote and Ctrl+V pastes.
+	editorClipboardText str
+	// Active scrollbar/minimap drag target (0=none, 1=scrollbar, 2=minimap, 3=sidebar).
+	editorScrollDragGid cxoswindow.WindowGid
+	editorScrollDragMode i32
 }

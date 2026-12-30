@@ -1,0 +1,37 @@
+package cxostext
+
+import "sys/os"
+import "sys/string"
+
+// FileSandboxDiskEntryKindFof says what the disk holds at a path, without the
+// overlay: FileSandboxDiskEntryNone, FileSandboxDiskEntryFile for a file or
+// FileSandboxDiskEntryFolder for a folder. The home folder is a folder.
+func FileSandboxDiskEntryKindFof(filePath FilePath) (diskEntryKind i32) {
+	diskEntryKind = FileSandboxDiskEntryNone
+	var pathText str = filePath.filePathText
+	if string.ByteLength(pathText) == 0 {
+		diskEntryKind = FileSandboxDiskEntryFolder
+		return
+	}
+	var parentPath FilePath
+	parentPath.filePathText = FileSandboxParentFolderTextFof(pathText)
+	var entryNameText str = FileSandboxEntryNameTextFof(pathText)
+	var entryNamesText str
+	var folderListed bool
+	entryNamesText, folderListed = os.DirectoryList(FilePathForOperatingSystemFof(parentPath))
+	if !folderListed {
+		return
+	}
+	var entryLines []TextLine = TextLinesFof(entryNamesText)
+	for lineIndex := 0; lineIndex < len(entryLines); lineIndex++ {
+		var entryText str = entryLines[lineIndex].textLineText
+		if string.EqualityByByteValue(entryText, entryNameText) {
+			diskEntryKind = FileSandboxDiskEntryFile
+			return
+		}
+		if string.EqualityByByteValue(entryText, sprintf("%s/", entryNameText)) {
+			diskEntryKind = FileSandboxDiskEntryFolder
+			return
+		}
+	}
+}

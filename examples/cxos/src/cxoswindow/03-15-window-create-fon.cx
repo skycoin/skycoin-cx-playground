@@ -14,6 +14,13 @@ func WindowCreateFon(renderState *cxosrender.RenderState, windowState *WindowSta
 			newWindowDef.windowGid = windowGid
 			newWindowDef.windowOpen = false
 			newWindowDef.windowOpenCount = 0
+			newWindowDef.windowSavedPositionX = newWindowDef.windowPositionX
+			newWindowDef.windowSavedPositionY = newWindowDef.windowPositionY
+			newWindowDef.windowSavedWidth = newWindowDef.windowWidth
+			newWindowDef.windowSavedHeight = newWindowDef.windowHeight
+			newWindowDef.windowFullscreenActive = false
+			newWindowDef.windowSurfaceWidth = newWindowDef.windowWidth
+			newWindowDef.windowSurfaceHeight = newWindowDef.windowHeight
 			newWindowDef.windowSurfaceGid = cxosrender.RenderSurfaceCreateFon(renderState, newWindowDef.windowWidth, newWindowDef.windowHeight)
 			windowState.windowMgn.windowDefs[windowIndex] = newWindowDef
 			windowState.windowStackGids[windowState.windowStackCount] = windowGid

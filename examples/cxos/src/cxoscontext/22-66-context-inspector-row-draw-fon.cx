@@ -1,0 +1,19 @@
+package cxoscontext
+
+import "cxosrender"
+
+// ContextInspectorRowDrawFon draws one key / value line in the right inspector.
+func ContextInspectorRowDrawFon(renderState *cxosrender.RenderState, leftX i32, rowY i32, cols i32, keyText str, valText str, highlightVal bool) {
+	cxosrender.RenderColorSetFon(0.48, 0.68, 0.82, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, ContextPadRightFof(keyText, 9), leftX, rowY, 2)
+	if highlightVal {
+		cxosrender.RenderColorSetFon(1.0, 0.78, 0.36, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.80, 0.94, 1.0, 1.0)
+	}
+	var valCols i32 = cols - 10
+	if valCols < 6 {
+		valCols = 6
+	}
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(valText, valCols), leftX + 120, rowY, 2)
+}

@@ -1,0 +1,10 @@
+package cxoscontext
+
+// ContextOpenViolationCountFof counts the violations that are open.
+func ContextOpenViolationCountFof(viewerState *ContextViewerState) (openCount i32) {
+	for violationIndex := 0; violationIndex < viewerState.violationCount; violationIndex++ {
+		if viewerState.violationOpenFlags[violationIndex] {
+			openCount++
+		}
+	}
+}

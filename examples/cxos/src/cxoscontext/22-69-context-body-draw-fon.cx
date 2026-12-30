@@ -1,0 +1,40 @@
+package cxoscontext
+
+import "cxosrender"
+import "cxoswindow"
+import "sys/string"
+
+// ContextBodyDrawFon draws the wide-right numbered snapshot text on PROJECTION.
+func ContextBodyDrawFon(renderState *cxosrender.RenderState, viewerState *ContextViewerState, windowDef *cxoswindow.WindowDef, bodyLeft i32) {
+	var bodyColumnCount i32 = (windowDef.windowWidth - bodyLeft - 12) / 12
+	if bodyColumnCount < 12 {
+		bodyColumnCount = 12
+	}
+	var shownRowCount i32 = ContextBodyVisibleRowsFof(windowDef.windowHeight)
+	var headerText str = sprintf("PROJECTION %s (%d/%d)", viewerState.contextOpenedIdText, viewerState.contextFirstShownLineIndex + 1, viewerState.contextBodyLineCount)
+	cxosrender.RenderColorSetFon(0.45, 0.92, 1.0, 1.0)
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(headerText, bodyColumnCount), bodyLeft, 84, 2)
+	cxosrender.RenderColorSetFon(0.12, 0.36, 0.56, 0.7)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, bodyLeft, 103, windowDef.windowWidth - bodyLeft - 10, 1)
+	for lineIndex := 0; lineIndex < shownRowCount; lineIndex++ {
+		var bodyLineIndex i32 = viewerState.contextFirstShownLineIndex + lineIndex
+		if bodyLineIndex >= viewerState.contextBodyLineCount {
+			break
+		}
+		var rowTop i32 = 108 + lineIndex * ContextBodyRowHeight
+		var rawLine str = viewerState.contextBodyLines[bodyLineIndex]
+		var bodyLineText str = sprintf("%s | %s", ContextNumberThreeDigitTextFof(bodyLineIndex + 1), rawLine)
+		if bodyLineIndex == viewerState.contextHighlightedLineIndex {
+			cxosrender.RenderColorSetFon(0.12, 0.34, 0.52, 0.90)
+			cxosrender.RenderRectangleWholePixelsFillFon(renderState, bodyLeft - 4, rowTop, windowDef.windowWidth - bodyLeft - 6, ContextBodyRowHeight)
+			cxosrender.RenderColorSetFon(1.0, 0.92, 0.52, 1.0)
+		} else if string.EqualityByByteValue(rawLine, "files:") || string.EqualityByByteValue(rawLine, "inbound:") || string.EqualityByByteValue(rawLine, "outbound:") || string.EqualityByByteValue(rawLine, "types:") || string.EqualityByByteValue(rawLine, "functions:") || string.EqualityByByteValue(rawLine, "ui-elements:") {
+			cxosrender.RenderColorSetFon(1.0, 0.86, 0.45, 1.0)
+		} else if ContextTextStartsWithFof(rawLine, "context-") || ContextTextStartsWithFof(rawLine, "snapshot-") {
+			cxosrender.RenderColorSetFon(0.40, 0.95, 0.80, 1.0)
+		} else {
+			cxosrender.RenderColorSetFon(0.68, 0.88, 0.98, 1.0)
+		}
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, cxosrender.RenderTextCutToColumnsFof(bodyLineText, bodyColumnCount), bodyLeft, rowTop + 2, 2)
+	}
+}

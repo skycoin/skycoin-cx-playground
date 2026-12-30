@@ -1,0 +1,19 @@
+package cxosterm
+
+import "cxostext"
+
+// PeditCheckRunFof reads a file, runs the balanced-syntax check and reports
+// ok with the line count, or the first syntax problem with its line.
+func PeditCheckRunFof(filePath cxostext.FilePath, pathName str) (resultLines []cxostext.TextLine) {
+	var readResult cxostext.FileResult = cxostext.FileReadFof(filePath)
+	if readResult.fileErrorCode != cxostext.FileErrorCodeNone {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT ERROR check: %s", readResult.fileErrorText)})
+		return
+	}
+	var checkResult PeditCheckResult = PeditTextCheckFof(readResult.fileText)
+	if checkResult.peditCheckLineIndex > 0 {
+		resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT REJECT syntax check %s line %d %s", pathName, checkResult.peditCheckLineIndex, checkResult.peditCheckErrorText)})
+		return
+	}
+	resultLines = append(resultLines, cxostext.TextLine{textLineText: sprintf("PEDIT OK check %s lines %d", pathName, checkResult.peditLineCount)})
+}

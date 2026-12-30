@@ -1,0 +1,9 @@
+package cxoseditor
+
+import "sys/string"
+
+// EditorWordByteFof says whether a byte belongs to a word: a letter, a
+// digit or an underscore.
+func EditorWordByteFof(byteValue i32) (wordByte bool) {
+	wordByte = byteValue >= 48 && byteValue <= 57 || byteValue >= 65 && byteValue <= 90 || byteValue == 95 || byteValue >= 97 && byteValue <= 122
+}
