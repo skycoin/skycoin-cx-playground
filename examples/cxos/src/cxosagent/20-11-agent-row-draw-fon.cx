@@ -1,0 +1,28 @@
+package cxosagent
+
+import "cxosrender"
+import "sys/string"
+
+// AgentRowDrawFon draws a row in the color of its style. The prompt of a typed
+// line, up to its first space, is green.
+func AgentRowDrawFon(renderState *cxosrender.RenderState, row AgentRow, rowTop i32) {
+	var styleCode i32 = row.agentRowStyleCode
+	if styleCode == AgentRowStyleCodeDim {
+		cxosrender.RenderColorSetFon(0.4, 0.6, 0.75, 1.0)
+	} else if styleCode == AgentRowStyleCodeBold {
+		cxosrender.RenderColorSetFon(0.9, 1.0, 1.0, 1.0)
+	} else if styleCode == AgentRowStyleCodeCyan {
+		cxosrender.RenderColorSetFon(0.45, 0.75, 1.0, 1.0)
+	} else if styleCode == AgentRowStyleCodeGreen {
+		cxosrender.RenderColorSetFon(0.4, 1.0, 0.6, 1.0)
+	} else if styleCode == AgentRowStyleCodeRed {
+		cxosrender.RenderColorSetFon(1.0, 0.45, 0.5, 1.0)
+	} else {
+		cxosrender.RenderColorSetFon(0.75, 0.95, 1.0, 1.0)
+	}
+	cxosrender.RenderTextWholePixelsDrawFon(renderState, row.agentRowText, AgentContentLeft, rowTop, 2)
+	if styleCode == AgentRowStyleCodePrompt {
+		cxosrender.RenderColorSetFon(0.4, 1.0, 0.6, 1.0)
+		cxosrender.RenderTextWholePixelsDrawFon(renderState, string.SubstringByByteRange(row.agentRowText, 0, string.ByteIndexOfFirstSubstring(row.agentRowText, " ")), AgentContentLeft, rowTop, 2)
+	}
+}

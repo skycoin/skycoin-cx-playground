@@ -1,0 +1,8 @@
+package cxosagent
+
+import "cxoswindow"
+
+// AgentRowCountFof is how many rows of the terminal the window shows.
+func AgentRowCountFof(windowDef *cxoswindow.WindowDef) (rowCount i32) {
+	rowCount = (windowDef.windowHeight - AgentRowTop - AgentRowBottomSpacing) / AgentRowHeight
+}

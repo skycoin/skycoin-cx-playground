@@ -1,45 +1,111 @@
-# A visitor opens AGENT in DEEPLINE, with no key and no backend, and presses
-# EXAMPLE. A person allows the write and the program.
+# A visitor opens AGENT in DEEPLINE, which shows cx-tui, with no key and no
+# backend. The commands of cx-tui work, and a person allows the write and the
+# program of EXAMPLE.
 open /os.html
 wait-eval document.querySelector("#log").textContent.includes("boot ")
 key Enter
 wait 500
 eval window.control = (command) => window.osControl(command).then((text) => { window.answer = text; }, (error) => { window.answer = "Error: " + error.message; })
-# The icon AGENT.
+eval window.agentScreen = () => agentTerminal.view().lines.map((line) => line.text).join("\n"); window.agentWaits = (prompt) => !agentTerminal.view().running && agentTerminal.view().lines.at(-1).text === prompt; 0
+# The icon AGENT starts cx-tui.
 click-at #cxfx-canvas 64 608
 wait-text #log open agent
+wait-eval agentWaits("you> ")
 wait 500
-# The button EXAMPLE of the window at 340 230.
-click-at #cxfx-canvas 400 296
+type /help
+key Enter
+wait-eval agentScreen().includes("/quit") && agentWaits("you> ")
+wait 500
+eval control({operation: "screen_text", window: "agent"})
+eval-save help window.answer
+screenshot help
+# The programs of cx-tui, one from a file and one typed.
+type /run squares.cx.txt
+key Enter
+wait-eval agentScreen().includes("squares.cx.txt ended with code 0") && agentWaits("you> ")
+type /cx
+key Enter
+wait-eval agentWaits("cx| ")
+type package main
+key Enter
+wait-eval agentScreen().endsWith("cx| package main\ncx| ") && agentWaits("cx| ")
+type func main() { i32.print(5050) }
+key Enter
+wait-eval agentScreen().endsWith("i32.print(5050) }\ncx| ") && agentWaits("cx| ")
+type .
+key Enter
+wait-eval agentScreen().includes("typed.cx ended with code 0") && agentWaits("you> ")
+eval-save programs agentScreen()
+type /clear
+key Enter
+wait-eval agentScreen() === "you> "
+wait 500
+# The button EXAMPLE of the window at 126 130.
+click-at #cxfx-canvas 188 196
 wait-eval document.querySelector("#agent-permission") !== null
 screenshot ask
 click #agent-permission button[data-answer="yes"]
 wait-eval (document.querySelector("#agent-permission")?.innerText || "").includes("run a program")
 click #agent-permission button[data-answer="yes"]
-wait-eval !agentService.view().running
+wait-eval agentWaits("you> ")
 wait 500
 eval control({operation: "screen_text", window: "agent"})
 eval-save shown window.answer
-screenshot talk
-# A typed task, without a model, gets an honest answer.
+screenshot turn
+# A typed message, without a model, gets an honest answer. The next one belongs
+# to the same conversation until /new.
 click-at #cxfx-canvas 600 400
 type hello agent
 key Enter
-wait-eval agentService.view().talk.at(-1).text.startsWith("No model backend is set")
-eval-save honest agentService.view().talk.at(-1).text
-# STOP ends a program that never ends.
-eval jsfs.writeFile("/home/cx/forever.cx", "package main\n\nfunc main() {\n\tfor true {\n\t}\n}\n"); agentService.start('[[tool desktop {"operation":"program_run","command":"cx forever.cx"}]]'); 0
+wait-eval agentScreen().includes("you> hello agent\n") && agentWaits("you> ")
+eval-save honest agentScreen()
+eval agentTerminal.lineEnter("count [[next attempt]]"); 0
+wait-eval agentScreen().includes("turn 3 done") && agentWaits("you> ")
+eval agentTerminal.lineEnter("/new"); 0
+wait-eval agentScreen().includes("turn 4 done") && agentWaits("you> ")
+eval agentTerminal.lineEnter("again [[next attempt]]"); 0
+wait-eval agentScreen().includes("turn 5 done") && agentWaits("you> ")
+eval-save conversation agentScreen()
+# STOP ends a program that never ends, and cx-tui waits for a line again.
+eval jsfs.writeFile("/home/cx/forever.cx", "package main\n\nfunc main() {\n\tfor true {\n\t}\n}\n"); agentTerminal.lineEnter('[[tool desktop {"operation":"program_run","command":"cx forever.cx"}]]'); 0
 wait-eval document.querySelector("#agent-permission") !== null
 click #agent-permission button[data-answer="yes"]
 wait 2000
-click-at #cxfx-canvas 620 296
-wait-eval !agentService.view().running
-eval-save stopped agentService.view().talk.at(-1).text
+eval-save busy agentTerminal.view().running
+click-at #cxfx-canvas 416 196
+wait-eval agentScreen().includes("Stopped.") && agentWaits("you> ")
+# Refuse and "Allow all in this task" hold for one message.
+eval window.programLine = '[[tool desktop {"operation":"program_run","command":"cx agent-hello.cx"}]]'; agentTerminal.lineEnter(programLine); 0
+wait-eval document.querySelector("#agent-permission") !== null
+click #agent-permission button[data-answer="no"]
+wait-eval agentWaits("you> ")
+eval-save refused agentTerminal.view().calls.at(-1).text
+eval agentTerminal.lineEnter(programLine + " " + programLine); 0
+wait-eval document.querySelector("#agent-permission") !== null
+click #agent-permission button[data-answer="always"]
+wait-eval agentWaits("you> ")
+eval-save allowed agentTerminal.view().calls.slice(-2).map((call) => call.output_exit_status_code).join(" ")
+eval agentTerminal.lineEnter(programLine); 0
+wait-eval document.querySelector("#agent-permission") !== null
+eval-save asked true
+# Ctrl+C in the window stops too, and closes the question.
+click-at #cxfx-canvas 600 400
+eval document.querySelector("#cxfx-canvas").dispatchEvent(new KeyboardEvent("keydown", {code: "KeyC", key: "c", ctrlKey: true, bubbles: true})); 0
+wait-eval document.querySelector("#agent-permission") === null && agentWaits("you> ")
 # The button MODEL opens the setting, and the keys typed there stay there.
-click-at #cxfx-canvas 510 296
+click-at #cxfx-canvas 302 196
 wait-eval document.querySelector("#agent-setting input") !== null
 type abc
 eval-save typed document.querySelector("#agent-setting input").value
 key Escape
 wait-eval document.querySelector("#agent-setting") === null
+# /quit ends cx-tui, and Enter starts it again.
+click-at #cxfx-canvas 600 400
+type /quit
+key Enter
+wait-eval agentScreen().includes("Press Enter to start cx-agent again.")
+eval-save quit agentScreen()
+wait 500
+key Enter
+wait-eval agentWaits("you> ")
 eval-save log document.querySelector("#log").textContent

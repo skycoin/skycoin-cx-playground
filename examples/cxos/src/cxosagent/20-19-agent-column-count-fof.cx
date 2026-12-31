@@ -1,0 +1,8 @@
+package cxosagent
+
+import "cxoswindow"
+
+// AgentColumnCountFof is how many characters a row of the window holds.
+func AgentColumnCountFof(windowDef *cxoswindow.WindowDef) (columnCount i32) {
+	columnCount = (windowDef.windowWidth - 2 * AgentContentLeft) / 12
+}

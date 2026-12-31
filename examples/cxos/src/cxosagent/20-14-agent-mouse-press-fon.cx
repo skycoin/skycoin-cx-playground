@@ -9,10 +9,7 @@ func AgentMousePressFon(agentState *AgentState, contentX i32, contentY i32) {
 		return
 	}
 	var buttonIndex i32 = (contentX - AgentContentLeft) / AgentButtonSpacing
-	if buttonIndex >= len(AgentButtonActionNames) {
-		buttonIndex = len(AgentButtonActionNames) - 1
-	}
-	if contentX - AgentContentLeft - buttonIndex * AgentButtonSpacing < AgentButtonWidthFof(agentState, buttonIndex) {
+	if buttonIndex < len(AgentButtonActionNames) && contentX - AgentContentLeft - buttonIndex * AgentButtonSpacing < AgentButtonWidth {
 		AgentActionWriteFon(agentState, AgentButtonActionNames[buttonIndex], "")
 	}
 }

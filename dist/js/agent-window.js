@@ -1,6 +1,6 @@
 // agentWindow draws the talk with the agent in an element: the tasks, each
 // call of the desktop tool with its answer, an input line and a stop button.
-// The workstation shows it in a window, and DEEPLINE draws its own.
+// The workstation shows it in a window.
 (function () {
     "use strict";
 

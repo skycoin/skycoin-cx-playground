@@ -1,8 +1,22 @@
-contains shown.txt program run cx agent-hello.cx
+contains help.txt cx-tui, chatting with cx-agent
+contains help.txt /llm-request-failed-repeat
+contains help.txt /quit       end the session
+lacks help.txt warning
+contains programs.txt 5 squared is 25
+contains programs.txt 5050
+contains shown.txt model round 1: status 200, tool_use
+contains shown.txt tool desktop {"operation":"program_run","command":"cx
 contains shown.txt This was an example with fixed steps
+contains shown.txt turn 1 done after 7 model rounds
 contains honest.txt No model backend is set
-contains stopped.txt Stopped.
+contains conversation.txt I see 1 message(s) in this conversation
+contains busy.txt true
+contains refused.txt Error: the user refused this
+contains allowed.txt 0 0
+contains asked.txt true
 contains typed.txt abc
+contains quit.txt session ended after
 lacks log.txt error
+png help
 png ask
-png talk
+png turn

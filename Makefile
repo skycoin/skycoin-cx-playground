@@ -7,8 +7,9 @@ build: ## Build the playground server into ./bin
 SKYWIRE_CX_COMMIT = a40e341e2d0809b2f981c3bb9f9f4010b45b65b2
 SKYWIRE_CX_DIR = $$(cd web && GOPRIVATE=github.com/skycoin/skywire-cx go mod download -json github.com/skycoin/skywire-cx@$(SKYWIRE_CX_COMMIT) | sed -n 's/.*"Dir": "\(.*\)",/\1/p')
 
-# The agent of the desktops, cx-agent with the runner that needs no process.
-AGENTS_COMMIT = ab4d97cb901ac59bb6b23af599f052678944cec3
+# The agent of the desktops, cx-agent and its terminal interface cx-tui, with
+# the runner that needs no process.
+AGENTS_COMMIT = ea3e4663163aa6bbd1505763d900e0a9aff60d58
 AGENTS_DIR = bin/skycoin-cx-agents-$(AGENTS_COMMIT)
 
 $(AGENTS_DIR)/go.mod:

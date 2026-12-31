@@ -1,35 +1,39 @@
-# A visitor opens AGENT, runs EXAMPLE to fill the talk, then presses CLEAR.
+# A visitor opens AGENT, runs EXAMPLE to fill the terminal, then presses CLEAR.
 open /os.html
 wait-eval document.querySelector("#log").textContent.includes("boot ")
 key Enter
 wait 500
-eval window.control = (command) => window.osControl(command).then((text) => { window.answer = text; }, (error) => { window.answer = "Error: " + error.message; })
+eval window.agentScreen = () => agentTerminal.view().lines.map((line) => line.text).join("\n"); window.agentWaits = (prompt) => !agentTerminal.view().running && agentTerminal.view().lines.at(-1).text === prompt; window.screenStart = "cx-tui, chatting with cx-agent\nenter a message, or /help\nyou> "; 0
 # The icon AGENT.
 click-at #cxfx-canvas 64 608
 wait-text #log open agent
+wait-eval agentWaits("you> ")
 wait 500
-# The button EXAMPLE fills the talk.
-click-at #cxfx-canvas 400 296
+# The button EXAMPLE fills the terminal.
+click-at #cxfx-canvas 188 196
 wait-eval document.querySelector("#agent-permission") !== null
 click #agent-permission button[data-answer="yes"]
 wait-eval (document.querySelector("#agent-permission")?.innerText || "").includes("run a program")
 click #agent-permission button[data-answer="yes"]
-wait-eval !agentService.view().running
+wait-eval agentWaits("you> ")
 wait 500
-eval-save beforenonempty (agentService.view().talk.length > 0)
+eval-save beforenonempty agentScreen().includes("turn 1 done")
 screenshot before-clear
-# The button CLEAR empties the talk.
-click-at #cxfx-canvas 746 296
-wait-eval agentService.view().talk.length === 0
-eval-save afterempty (agentService.view().talk.length === 0)
+# The button CLEAR empties the terminal and starts a new conversation.
+click-at #cxfx-canvas 530 196
+wait-eval agentScreen() === screenStart && agentWaits("you> ")
+eval-save afterempty agentTerminal.view().calls.length
+wait 500
 screenshot after-clear
-# CLEAR during a task stops it, and the stopped task writes nothing into the empty talk.
-eval jsfs.writeFile("/home/cx/forever.cx", "package main\n\nfunc main() {\n\tfor true {\n\t}\n}\n"); agentService.start('[[tool desktop {"operation":"program_run","command":"cx forever.cx"}]]'); 0
+eval agentTerminal.lineEnter("[[say no]] [[next attempt]]"); 0
+wait-eval agentScreen().includes("turn 1 done") && agentWaits("you> ")
+# CLEAR during a task stops it, and the stopped task writes nothing into the empty terminal.
+eval jsfs.writeFile("/home/cx/forever.cx", "package main\n\nfunc main() {\n\tfor true {\n\t}\n}\n"); agentTerminal.lineEnter('[[tool desktop {"operation":"program_run","command":"cx forever.cx"}]]'); 0
 wait-eval document.querySelector("#agent-permission") !== null
 click #agent-permission button[data-answer="yes"]
 wait 2000
-eval-save busy agentService.view().running
-click-at #cxfx-canvas 746 296
-wait-eval !agentService.view().running
+eval-save busy agentTerminal.view().running
+click-at #cxfx-canvas 530 196
+wait-eval agentWaits("you> ")
 wait 1000
-eval-save stillempty agentService.view().talk.length
+eval-save stillempty (agentScreen() === screenStart) + " " + agentTerminal.view().calls.length

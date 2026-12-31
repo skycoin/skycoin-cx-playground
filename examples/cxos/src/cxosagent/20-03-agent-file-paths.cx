@@ -1,6 +1,6 @@
 package cxosagent
 
-// The page writes the talk and DEEPLINE what the user asks for. The page
-// starts the agent, see dist/js/os-agent.js.
+// The page writes what the terminal of cx-tui shows and DEEPLINE what the user
+// asks for. The page runs cx-tui, see dist/js/agent-terminal.js.
 const AgentViewFilePathText = "deepline/agent-link/view.txt"
 const AgentActionFilePathText = "deepline/agent-link/action.txt"

@@ -4,15 +4,16 @@ import "cxostext"
 import "cxoswindow"
 import "sys/string"
 
-// AgentViewApplyFon takes a new talk of the page. A line is running,
-// failed-request, backend or the kind of a line of the talk, a space and the text.
+// AgentViewApplyFon takes what the terminal shows from the page. A line is
+// running, backend or the style of a line of the terminal, a space and the text.
 func AgentViewApplyFon(agentState *AgentState, windowState *cxoswindow.WindowState, viewText str) {
-	global AgentTalkKindNames
+	global AgentRowStyleNames
 	var agentGid cxoswindow.WindowGid = windowState.windowAppGids[cxoswindow.AppIndexAgent]
-	var columnCount i32 = (windowState.windowMgn.windowDefs[agentGid.windowIndex].windowWidth - 2 * AgentContentLeft) / 12
-	var noRows []AgentTalkRow
+	var columnCount i32 = AgentColumnCountFof(&windowState.windowMgn.windowDefs[agentGid.windowIndex])
+	var noRows []AgentRow
 	agentState.agentViewText = viewText
-	agentState.agentTalkRows = noRows
+	agentState.agentRows = noRows
+	agentState.agentOpenLine = AgentRow{}
 	var viewLines []cxostext.TextLine = cxostext.TextLinesFof(viewText)
 	for lineIndex := 0; lineIndex < len(viewLines); lineIndex++ {
 		var lineText str = viewLines[lineIndex].textLineText
@@ -24,16 +25,27 @@ func AgentViewApplyFon(agentState *AgentState, windowState *cxoswindow.WindowSta
 		var valueText str = string.SubstringByByteRange(lineText, spaceIndex + 1, string.ByteLength(lineText))
 		if string.EqualityByByteValue(lineName, "running") {
 			agentState.agentRunning = string.EqualityByByteValue(valueText, "yes")
-		} else if string.EqualityByByteValue(lineName, "failed-request") {
-			agentState.agentFailedRequestPresent = string.EqualityByByteValue(valueText, "yes")
 		} else if string.EqualityByByteValue(lineName, "backend") {
 			agentState.agentBackendText = valueText
 		}
-		for kindIndex := 0; kindIndex < len(AgentTalkKindNames); kindIndex++ {
-			if string.EqualityByByteValue(lineName, AgentTalkKindNames[kindIndex]) {
+		for styleIndex := 0; styleIndex < len(AgentRowStyleNames); styleIndex++ {
+			if !string.EqualityByByteValue(lineName, AgentRowStyleNames[styleIndex]) {
+				continue
+			}
+			var row AgentRow = AgentRow{agentRowText: valueText, agentRowStyleCode: styleIndex}
+			if lineIndex == len(viewLines) - 1 {
+				agentState.agentOpenLine = row
+			} else if string.ByteLength(valueText) == 0 {
+				agentState.agentRows = append(agentState.agentRows, row)
+			} else {
 				var rowLines []cxostext.TextLine = cxostext.TextRowsFof(valueText, columnCount)
 				for rowIndex := 0; rowIndex < len(rowLines); rowIndex++ {
-					agentState.agentTalkRows = append(agentState.agentTalkRows, AgentTalkRow{agentTalkRowText: rowLines[rowIndex].textLineText, agentTalkKindCode: kindIndex})
+					row.agentRowText = rowLines[rowIndex].textLineText
+					agentState.agentRows = append(agentState.agentRows, row)
+					// Only the first row of a typed line has the prompt.
+					if styleIndex == AgentRowStyleCodePrompt {
+						row.agentRowStyleCode = AgentRowStyleCodeText
+					}
 				}
 			}
 		}

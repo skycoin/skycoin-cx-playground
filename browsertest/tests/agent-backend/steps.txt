@@ -32,16 +32,27 @@ screenshot failed
 click .agent-window .agent-failed-request-repeat
 wait-eval !agentService.view().running && agentService.view().talk.at(-1).kind !== "error"
 eval-save repeated document.querySelector(".agent-talk").innerText + " offered again: " + agentService.view().failedRequest
+# cx-tui in DEEPLINE keeps one conversation and has its own command to send a
+# failed request again.
 open /os.html
-eval agentService.start("[[say hello from DEEPLINE]]"); 0
-wait-eval !agentService.view().running
-eval-save os JSON.stringify(agentService.view())
+eval window.agentScreen = () => agentTerminal.view().lines.map((line) => line.text).join("\n"); agentTerminal.lineEnter("[[say hello from DEEPLINE]]"); 0
+wait-eval !agentTerminal.view().running
+eval agentTerminal.lineEnter("[[status 400]] [[next attempt]] [[say an answer after all]]"); 0
+wait-eval !agentTerminal.view().running
+eval-save os-failed agentScreen()
+eval agentTerminal.lineEnter("/llm-request-failed-repeat"); 0
+wait-eval !agentTerminal.view().running
+eval-save os agentScreen() + agentTerminal.view().backend
 eval-save stored JSON.stringify(localStorage)
 eval-save addresses performance.getEntriesByType("resource").map((entry) => entry.name).join("\n")
 host stop . sh $test/backend.sh stop
-# The backend is gone now, which the talk says.
-eval agentService.start("Hello?"); 0
-wait-eval !agentService.view().running
-eval-save gone agentService.view().talk.at(-1).kind + " " + agentService.view().talk.at(-1).text
+# The backend is gone now, which the terminal says. Without a setting cx-tui
+# starts again with the stand-in model.
+eval agentTerminal.lineEnter("Hello?"); 0
+wait-eval !agentTerminal.view().running
+eval-save gone agentScreen()
 # An empty address removes the setting, also for the tests after this one.
-eval-save removed agentSetting.backendWrite("") + "," + localStorage.length + "," + agentService.view().backend + ","
+eval-save removed agentSetting.backendWrite("") + "," + localStorage.length + "," + agentTerminal.view().backend + ","
+eval agentTerminal.lineEnter("Hello again"); 0
+wait-eval !agentTerminal.view().running
+eval-save changed agentScreen()

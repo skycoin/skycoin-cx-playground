@@ -4,7 +4,8 @@ import "cxostext"
 import "cxoswindow"
 import "sys/string"
 
-// AgentKeyPressFon edits the task. Enter gives it to the agent, unless one runs.
+// AgentKeyPressFon edits the typed line. Enter gives it to cx-tui, unless cx-tui
+// works.
 func AgentKeyPressFon(agentState *AgentState, windowState *cxoswindow.WindowState, keyCode i32, modifierKeyBits i32) {
 	cxoswindow.WindowAppRedrawRequestFon(windowState, cxoswindow.AppIndexAgent)
 	var inputLength i32 = string.ByteLength(agentState.agentInputText)
@@ -15,12 +16,14 @@ func AgentKeyPressFon(agentState *AgentState, windowState *cxoswindow.WindowStat
 			AgentActionWriteFon(agentState, "stop", "")
 		}
 	} else if keyCode == cxostext.KeyCodeEnter {
-		if !agentState.agentRunning && string.ByteLength(string.TrimSurroundingWhitespace(agentState.agentInputText)) > 0 {
-			AgentActionWriteFon(agentState, "start", agentState.agentInputText)
+		if !agentState.agentRunning {
+			AgentActionWriteFon(agentState, "line", agentState.agentInputText)
 			agentState.agentInputText = ""
+			// Until the page shows the line, so a second Enter does not replace it.
+			agentState.agentRunning = true
 		}
 	} else if keyCode == cxostext.KeyCodeArrowUp {
-		if agentState.agentScrolledRowCount < len(agentState.agentTalkRows) {
+		if agentState.agentScrolledRowCount < len(agentState.agentRows) {
 			agentState.agentScrolledRowCount = agentState.agentScrolledRowCount + 3
 		}
 	} else if keyCode == cxostext.KeyCodeArrowDown {

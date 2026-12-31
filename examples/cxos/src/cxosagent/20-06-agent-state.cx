@@ -1,19 +1,22 @@
 package cxosagent
 
-// AgentState is the state of AGENT, the window of the agent.
+// AgentState is the state of AGENT, the window with the terminal of cx-tui.
 type AgentState struct {
 	// False in a replay, which starts no agent.
 	agentProcessAllowed bool
+	// True once the window asked the page to start cx-tui.
+	agentStartRequested bool
 	agentNextReadSeconds f64
 	// The file of the page as it was last read.
 	agentViewText str
+	// True while cx-tui does not wait for a line.
 	agentRunning bool
-	// A request to the model failed and can be sent again.
-	agentFailedRequestPresent bool
 	agentBackendText str
-	agentTalkRows []AgentTalkRow
+	agentRows []AgentRow
+	// The last line of the terminal, where the user types, such as "you> ".
+	agentOpenLine AgentRow
 	agentInputText str
-	// The rows between the newest row and the bottom of the talk.
+	// The rows between the newest row and the bottom of the window.
 	agentScrolledRowCount i32
 	agentActionNumber i32
 }

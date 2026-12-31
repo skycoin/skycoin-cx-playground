@@ -8,7 +8,7 @@ contains talk.txt tool program run cx agent-hello.cx
 contains talk.txt Hello from the agent
 contains talk.txt DEEPLINE term
 contains talk.txt tool window close terminal
-contains talk.txt agent This was an example with fixed steps
+contains talk.txt This was an example with fixed steps
 lacks left.txt  term at
 contains closed.txt Error: no such window is open
 contains secret.txt the agent may not use this folder
@@ -16,4 +16,7 @@ contains secret.txt key (secret key hidden)
 contains secret.txt Error: the messages of SKYCHAT are private
 lacks secret.txt 00112233445566778899
 contains flags.txt Error: DEEPLINE runs only cx with its files
+contains terminal-programs.txt opcode outside subset os.Open
+lacks terminal-programs.txt 00112233445566778899
+contains terminal-programs.txt library function outside subset
 lacks log.txt error

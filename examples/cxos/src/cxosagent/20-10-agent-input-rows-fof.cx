@@ -1,0 +1,16 @@
+package cxosagent
+
+import "cxostext"
+import "sys/string"
+
+// AgentInputRowsFof is the last line of the terminal with the typed text after
+// it, cut at the width of the window.
+func AgentInputRowsFof(agentState *AgentState, columnCount i32) (inputRows []cxostext.TextLine) {
+	var remainingText str = string.Concatenation(agentState.agentOpenLine.agentRowText, agentState.agentInputText)
+	// The cursor stands after the text, so a full row has an empty one below.
+	for string.ByteLength(remainingText) >= columnCount {
+		inputRows = append(inputRows, cxostext.TextLine{textLineText: string.SubstringByByteRange(remainingText, 0, columnCount)})
+		remainingText = string.SubstringByByteRange(remainingText, columnCount, string.ByteLength(remainingText))
+	}
+	inputRows = append(inputRows, cxostext.TextLine{textLineText: remainingText})
+}

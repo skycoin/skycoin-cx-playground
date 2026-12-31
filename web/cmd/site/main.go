@@ -1,7 +1,7 @@
 // Command site writes the static playground of the repository into a
 // directory: the pages from dist, bottle's scripts, the top level examples
 // with an index, the opengl, games and cxos example folders, the chat program
-// of cxos with its packages from a skywire-cx folder, the files the
+// of cxos with its packages from a skywire-cx folder, cx-tui, the files the
 // workstation page seeds, and the licence texts. The Makefile adds the wasm programs and
 // wasm_exec.js.
 package main
@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -31,6 +32,9 @@ func main() {
 	}
 	if err == nil {
 		err = build(out, os.Args[3])
+	}
+	if err == nil {
+		err = tuiSourcesWrite(os.Args[4], filepath.Join(out, "cx-tui.json"))
 	}
 	if err == nil {
 		err = licencesWrite(out, os.Args[4], os.Args[5], os.Args[6])
@@ -130,6 +134,48 @@ func licencesWrite(out, agents, agentsCommit, sourceCommit string) error {
 	}
 	text := strings.NewReplacer("SOURCE_COMMIT", sourceCommit, "AGENTS_COMMIT", agentsCommit).Replace(string(b))
 	return os.WriteFile(page, []byte(text), 0o644)
+}
+
+// tuiSourcesWrite writes the CX files of cx-tui with cx-agent, and the files
+// that it reads, as a JSON object of path and text. agents is a checkout of
+// skycoin-cx-agents, whose compose.sh puts them together.
+func tuiSourcesWrite(agents, out string) error {
+	folder, err := os.MkdirTemp("", "cx-tui")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(folder) //nolint:errcheck
+	compose := exec.Command("sh", filepath.Join(agents, "t0-cxtui-cx.tools", "compose.sh"), "cx-agent", folder)
+	if output, err := compose.CombinedOutput(); err != nil {
+		return fmt.Errorf("compose.sh: %w\n%s", err, output)
+	}
+	sources := map[string]string{}
+	err = filepath.WalkDir(folder, func(p string, entry os.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		if extension := filepath.Ext(p); entry.Name() == "FILES.txt" || (extension != ".cx" && extension != ".txt") {
+			return nil
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(folder, p)
+		if err != nil {
+			return err
+		}
+		sources[filepath.ToSlash(rel)] = string(b)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	b, err := json.Marshal(sources)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(out, b, 0o644)
 }
 
 // skychatServicePackages maps the packages that the chat program of CX OS

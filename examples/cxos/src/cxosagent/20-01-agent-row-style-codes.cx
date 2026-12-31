@@ -1,0 +1,15 @@
+package cxosagent
+
+// How cx-tui writes a row of its terminal. Each has its name in the file of the
+// page at its number in AgentRowStyleNames.
+const (
+	AgentRowStyleCodeText = iota
+	AgentRowStyleCodeDim
+	AgentRowStyleCodeBold
+	AgentRowStyleCodeCyan
+	AgentRowStyleCodeGreen
+	AgentRowStyleCodeRed
+	AgentRowStyleCodePrompt
+)
+
+var AgentRowStyleNames []str = []str{"text", "dim", "bold", "cyan", "green", "red", "prompt"}

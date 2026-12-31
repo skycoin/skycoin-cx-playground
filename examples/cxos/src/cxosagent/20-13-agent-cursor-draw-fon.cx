@@ -1,16 +1,23 @@
 package cxosagent
 
 import "cxosrender"
+import "cxostext"
 import "cxoswindow"
 import "sys/string"
 
-// AgentCursorDrawFon draws the blinking cursor of the input field.
+// AgentCursorDrawFon draws the blinking cursor after the typed text, unless the
+// user scrolled it out of the window.
 func AgentCursorDrawFon(renderState *cxosrender.RenderState, agentState *AgentState, windowState *cxoswindow.WindowState, tickTimeSeconds f64, windowGid cxoswindow.WindowGid) {
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
 	if !cxoswindow.WindowGidEqualFof(cxoswindow.WindowFocusedGidFof(windowState, cxoswindow.DeskCodeDeepline), windowGid) || f64.i32(tickTimeSeconds * 2.0D) % 2 == 1 {
 		return
 	}
-	var cursorLeft i32 = string.ByteLength(AgentInputRowTextFof(agentState, windowDef)) * 12
+	var inputRows []cxostext.TextLine = AgentInputRowsFof(agentState, AgentColumnCountFof(windowDef))
+	var cursorRowIndex i32 = len(agentState.agentRows) + len(inputRows) - 1 - AgentRowFirstIndexFof(agentState, windowDef, len(inputRows))
+	if cursorRowIndex >= AgentRowCountFof(windowDef) {
+		return
+	}
+	var cursorLeft i32 = string.ByteLength(inputRows[len(inputRows) - 1].textLineText) * 12
 	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 0.85)
-	cxosrender.RenderRectangleWholePixelsFillFon(renderState, windowDef.windowPositionX + AgentContentLeft + 5 + cursorLeft, windowDef.windowPositionY + windowDef.windowHeight - AgentInputFieldHeight - 6, 10, 15)
+	cxosrender.RenderRectangleWholePixelsFillFon(renderState, windowDef.windowPositionX + AgentContentLeft + cursorLeft, windowDef.windowPositionY + AgentRowTop + cursorRowIndex * AgentRowHeight, 10, 15)
 }

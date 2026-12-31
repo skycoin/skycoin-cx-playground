@@ -1,6 +1,5 @@
 package cxosagent
 
 // The buttons from the left, with the action that each asks the page for.
-// The last one sends the request to the model that failed again.
-var AgentButtonTexts []str = []str{"EXAMPLE", "MODEL", "STOP", "CLEAR", "SEND FAILED AGAIN"}
-var AgentButtonActionNames []str = []str{"example", "model", "stop", "clear", "failed-request-repeat"}
+var AgentButtonTexts []str = []str{"EXAMPLE", "MODEL", "STOP", "CLEAR"}
+var AgentButtonActionNames []str = []str{"example", "model", "stop", "clear"}

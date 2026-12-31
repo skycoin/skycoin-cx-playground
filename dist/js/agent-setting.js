@@ -59,5 +59,16 @@
         return "";
     }
 
-    globalThis.agentSetting = {backendCheck, backendRead, backendWrite};
+    // backendReach fails when the page cannot reach the backend. The browser
+    // may ask the user here, since it does not ask for a program in a Worker.
+    async function backendReach(backend) {
+        try {
+            await fetch(backend);
+        } catch {
+            throw new Error("The backend " + backend + " does not answer. Is backendstore serve running there, with -allow-origin " + location.origin +
+                "? The browser must also allow this page to reach this computer.");
+        }
+    }
+
+    globalThis.agentSetting = {backendCheck, backendRead, backendWrite, backendReach};
 })();

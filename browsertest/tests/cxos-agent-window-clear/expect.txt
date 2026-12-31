@@ -1,6 +1,6 @@
 contains beforenonempty.txt true
-contains afterempty.txt true
+contains afterempty.txt 0
 png before-clear
 png after-clear
 contains busy.txt true
-contains stillempty.txt 0
+contains stillempty.txt true 0

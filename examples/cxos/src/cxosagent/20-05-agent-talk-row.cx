@@ -1,7 +1,0 @@
-package cxosagent
-
-// AgentTalkRow is one row of the talk, cut to the width of the window.
-type AgentTalkRow struct {
-	agentTalkRowText str
-	agentTalkKindCode i32
-}

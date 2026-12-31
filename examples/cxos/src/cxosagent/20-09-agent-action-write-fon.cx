@@ -2,15 +2,15 @@ package cxosagent
 
 import "cxostext"
 
-// AgentActionWriteFon asks the page for an action. taskText is the task of the
-// action start.
-func AgentActionWriteFon(agentState *AgentState, actionName str, taskText str) {
+// AgentActionWriteFon asks the page for an action. typedLineText is the line of
+// the action line.
+func AgentActionWriteFon(agentState *AgentState, actionName str, typedLineText str) {
 	if !agentState.agentProcessAllowed {
 		return
 	}
 	agentState.agentActionNumber++
 	agentState.agentScrolledRowCount = 0
-	var writeResult cxostext.FileResult = cxostext.FileWriteFon(cxostext.FilePath{filePathText: AgentActionFilePathText}, sprintf("number %d\naction %s\ntask %s\nend\n", agentState.agentActionNumber, actionName, taskText))
+	var writeResult cxostext.FileResult = cxostext.FileWriteFon(cxostext.FilePath{filePathText: AgentActionFilePathText}, sprintf("number %d\naction %s\nline %s\nend\n", agentState.agentActionNumber, actionName, typedLineText))
 	if writeResult.fileErrorCode != cxostext.FileErrorCodeNone {
 		cxostext.PageLogLinePrintFon(sprintf("agent error: %s", writeResult.fileErrorText))
 	}

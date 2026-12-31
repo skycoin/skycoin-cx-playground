@@ -43,18 +43,18 @@ eval termRun("cx build -o three-errors.cx sum.cx")
 eval-save refused-overwrite output
 eval-save kept fileText("/home/cx/work/three-errors.cx")
 # The agent, with recorded steps. A person allows each program and the write.
-eval window.agentAnswer = () => { const {text, output_elapsed_milliseconds, ...fields} = agentService.view().talk.findLast((entry) => entry.kind === "result"); return JSON.stringify(fields) + " " + (output_elapsed_milliseconds > 0) + "\n" + text + "\n" + fileText("/tmp/cx-agent/answer.json"); }
-eval agentService.start('[[tool desktop {"operation":"program_run","command":"cx check work/three-errors.cx"}]]'); 0
+eval window.agentAnswer = () => { const {title, text, output_elapsed_milliseconds, ...fields} = agentTerminal.view().calls.at(-1); return JSON.stringify(fields) + " " + (output_elapsed_milliseconds > 0) + "\n" + text + "\n" + fileText("/tmp/cx-agent/answer.json"); }
+eval agentTerminal.lineEnter('[[tool desktop {"operation":"program_run","command":"cx check work/three-errors.cx"}]]'); 0
 wait-eval document.querySelector("#agent-permission") !== null
 click #agent-permission button[data-answer="yes"]
-wait-eval !agentService.view().running
+wait-eval !agentTerminal.view().running
 eval-save agent-check agentAnswer()
-eval agentService.start('[[tool desktop {"operation":"program_run","command":"cx work/sum.cx"}]]'); 0
+eval agentTerminal.lineEnter('[[tool desktop {"operation":"program_run","command":"cx work/sum.cx"}]]'); 0
 wait-eval document.querySelector("#agent-permission") !== null
 click #agent-permission button[data-answer="yes"]
-wait-eval !agentService.view().running
+wait-eval !agentTerminal.view().running
 eval-save agent-run agentAnswer()
 # A command written to the folder of TERM would run without a question.
-eval agentService.start('[[tool desktop {"operation":"file_write","path":"deepline/term-link/input_cx_command.txt","content":"x"}]]'); 0
-wait-eval !agentService.view().running
+eval agentTerminal.lineEnter('[[tool desktop {"operation":"file_write","path":"deepline/term-link/input_cx_command.txt","content":"x"}]]'); 0
+wait-eval !agentTerminal.view().running
 eval-save agent-link agentAnswer()

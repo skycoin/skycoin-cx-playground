@@ -1,44 +1,43 @@
 package cxosagent
 
 import "cxosrender"
+import "cxostext"
 import "cxoswindow"
 
 func AgentContentDrawFon(renderState *cxosrender.RenderState, agentState *AgentState, windowState *cxoswindow.WindowState, windowGid cxoswindow.WindowGid) {
 	global AgentButtonTexts
 	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[windowGid.windowIndex]
-	var inputFieldTop i32 = windowDef.windowHeight - AgentInputFieldHeight - 10
-	var fieldWidth i32 = windowDef.windowWidth - 2 * AgentContentLeft
 	cxosrender.RenderColorSetFon(0.4, 0.6, 0.75, 1.0)
 	cxosrender.RenderTextWholePixelsDrawFon(renderState, agentState.agentBackendText, AgentContentLeft, AgentStatusTop, 2)
 	for buttonIndex := 0; buttonIndex < len(AgentButtonTexts); buttonIndex++ {
-		var buttonWidth i32 = AgentButtonWidthFof(agentState, buttonIndex)
-		if buttonWidth == 0 {
-			continue
-		}
 		var buttonLeft i32 = AgentContentLeft + buttonIndex * AgentButtonSpacing
-		// STOP works only during a task, and EXAMPLE only without one.
+		// STOP works only while cx-tui works, and EXAMPLE only while it waits.
 		if (buttonIndex == 2 && !agentState.agentRunning) || (buttonIndex == 0 && agentState.agentRunning) {
 			cxosrender.RenderColorSetFon(0.03, 0.12, 0.2, 1.0)
 		} else {
 			cxosrender.RenderColorSetFon(0.08, 0.35, 0.5, 1.0)
 		}
-		cxosrender.RenderRectangleWholePixelsFillFon(renderState, buttonLeft, AgentButtonTop, buttonWidth, AgentButtonHeight)
+		cxosrender.RenderRectangleWholePixelsFillFon(renderState, buttonLeft, AgentButtonTop, AgentButtonWidth, AgentButtonHeight)
 		cxosrender.RenderColorSetFon(0.8, 1.0, 1.0, 1.0)
 		cxosrender.RenderTextWholePixelsDrawFon(renderState, AgentButtonTexts[buttonIndex], buttonLeft + 8, AgentButtonTop + 4, 2)
 	}
-	var talkBottom i32 = inputFieldTop - 8
-	var rowTop i32 = talkBottom + agentState.agentScrolledRowCount * AgentTalkRowHeight
-	for rowIndex := len(agentState.agentTalkRows) - 1; rowIndex >= 0 && rowTop > AgentTalkTop; rowIndex-- {
-		rowTop = rowTop - AgentTalkRowHeight
-		if rowTop >= AgentTalkTop && rowTop + AgentTalkRowHeight <= talkBottom {
-			AgentTalkRowColorSetFon(agentState.agentTalkRows[rowIndex].agentTalkKindCode)
-			cxosrender.RenderTextWholePixelsDrawFon(renderState, agentState.agentTalkRows[rowIndex].agentTalkRowText, AgentContentLeft, rowTop, 2)
-		}
+	var inputRows []cxostext.TextLine = AgentInputRowsFof(agentState, AgentColumnCountFof(windowDef))
+	var firstIndex i32 = AgentRowFirstIndexFof(agentState, windowDef, len(inputRows))
+	var endIndex i32 = firstIndex + AgentRowCountFof(windowDef)
+	if endIndex > len(agentState.agentRows) + len(inputRows) {
+		endIndex = len(agentState.agentRows) + len(inputRows)
 	}
-	cxosrender.RenderColorSetFon(0.0, 0.05, 0.1, 1.0)
-	cxosrender.RenderRectangleWholePixelsFillFon(renderState, AgentContentLeft, inputFieldTop, fieldWidth, AgentInputFieldHeight)
-	cxosrender.RenderColorSetFon(0.4, 0.9, 1.0, 1.0)
-	cxosrender.RenderRectangleOutlineDrawFon(renderState, i32.f32(AgentContentLeft), i32.f32(inputFieldTop), i32.f32(fieldWidth), i32.f32(AgentInputFieldHeight), 1.0)
-	cxosrender.RenderColorSetFon(0.65, 0.9, 1.0, 1.0)
-	cxosrender.RenderTextWholePixelsDrawFon(renderState, AgentInputRowTextFof(agentState, windowDef), AgentContentLeft + 5, inputFieldTop + 4, 2)
+	for rowIndex := firstIndex; rowIndex < endIndex; rowIndex++ {
+		var row AgentRow
+		var inputRowIndex i32 = rowIndex - len(agentState.agentRows)
+		if inputRowIndex < 0 {
+			row = agentState.agentRows[rowIndex]
+		} else {
+			row.agentRowText = inputRows[inputRowIndex].textLineText
+			if inputRowIndex == 0 {
+				row.agentRowStyleCode = agentState.agentOpenLine.agentRowStyleCode
+			}
+		}
+		AgentRowDrawFon(renderState, row, AgentRowTop + (rowIndex - firstIndex) * AgentRowHeight)
+	}
 }

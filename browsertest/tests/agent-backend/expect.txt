@@ -3,7 +3,10 @@ exit start 0
 exit stop 0
 contains fields.txt agent-backend-address
 contains desk.txt {"kind":"agent","text":"hello from the workstation"}
-contains os.txt {"kind":"agent","text":"hello from DEEPLINE"}
+contains os.txt hello from DEEPLINE
+contains os-failed.txt error 400
+contains os.txt an answer after all
+contains os.txt turn 3 done after 1 model rounds
 contains tape.txt hello from the workstation
 contains tape.txt hello from DEEPLINE
 lacks desk.txt not-a-real-key
@@ -16,6 +19,8 @@ contains repeated.txt The failed request is sent again.
 contains repeated.txt an answer after all
 contains repeated.txt offered again: false
 png failed
-contains gone.txt error The backend http://127.0.0.1:
+contains gone.txt The backend http://127.0.0.1:
 png setting
 contains removed.txt ,0,,
+contains changed.txt A new conversation starts.
+contains changed.txt No model backend is set

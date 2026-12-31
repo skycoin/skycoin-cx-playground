@@ -7,11 +7,9 @@ const AgentButtonTop = 54
 const AgentButtonHeight = 24
 const AgentButtonWidth = 104
 const AgentButtonSpacing = 114
-// The last button has the longer text.
-const AgentFailedRequestRepeatButtonWidth = 228
-const AgentTalkTop = 88
-const AgentTalkRowHeight = 17
-const AgentInputFieldHeight = 24
+const AgentRowTop = 88
+const AgentRowHeight = 17
+const AgentRowBottomSpacing = 8
 
-// AgentInputSizeMax is the most that the input field takes, in bytes.
+// AgentInputSizeMax is the most that a typed line holds, in bytes.
 const AgentInputSizeMax = 1000

@@ -6,7 +6,8 @@ wait-eval document.querySelector("#log").textContent.includes("boot ")
 key Enter
 wait 500
 eval window.control = (command) => window.osControl(command).then((text) => { window.answer = text; }, (error) => { window.answer = "Error: " + error.message; })
-eval agentService.exampleStart(); 0
+eval window.agentScreen = () => agentTerminal.view().lines.map((line) => line.text).join("\n"); window.agentWaits = () => !agentTerminal.view().running; window.agentCalls = (start) => agentTerminal.view().calls.slice(start).map((call) => "tool " + call.title + "\nresult " + call.text).join("\n"); 0
+eval agentTerminal.exampleStart(); 0
 wait-eval document.querySelector("#agent-permission") !== null
 eval-save ask document.querySelector("#agent-permission").innerText
 eval control({operation: "window_list"})
@@ -15,20 +16,26 @@ click #agent-permission button[data-answer="yes"]
 wait-eval (document.querySelector("#agent-permission")?.innerText || "").includes("run a program")
 eval-save ask-program document.querySelector("#agent-permission").innerText
 click #agent-permission button[data-answer="yes"]
-wait-eval !agentService.view().running
-eval-save talk agentService.view().talk.map((entry) => entry.kind + " " + entry.text).join("\n")
+wait-eval agentWaits()
+eval-save talk agentScreen() + "\n" + agentCalls(0)
 eval control({operation: "window_list"})
 eval-save left window.answer
 eval control({operation: "window_focus", window: "trace"})
 eval-save closed window.answer
 # SKYCHAT and its key stay away from the agent, and cx takes no flags.
 eval jsfs.mkdirp("/home/cx/skychat"); jsfs.writeFile("/home/cx/skychat/secret-key.txt", "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"); jsfs.writeFile("/home/cx/copy.txt", "key 00112233445566778899aabbccddeeff\n00112233445566778899aabbccddeeff")
-eval agentService.start('[[tool desktop {"operation":"file_read","path":"skychat/secret-key.txt"}]] [[tool desktop {"operation":"file_read","path":"copy.txt"}]] [[tool desktop {"operation":"window_open","application":"skychat"}]] [[tool desktop {"operation":"screen_text","window":"skychat"}]] [[tool desktop {"operation":"window_close","window":"skychat"}]]'); 0
-wait-eval !agentService.view().running
-eval-save secret agentService.view().talk.slice(-12).map((entry) => entry.kind + " " + entry.text).join("\n")
-eval agentService.start('[[tool desktop {"operation":"program_run","command":"cx --enable=file agent-hello.cx"}]]'); 0
+eval agentTerminal.lineEnter('[[tool desktop {"operation":"file_read","path":"skychat/secret-key.txt"}]] [[tool desktop {"operation":"file_read","path":"copy.txt"}]] [[tool desktop {"operation":"window_open","application":"skychat"}]] [[tool desktop {"operation":"screen_text","window":"skychat"}]] [[tool desktop {"operation":"window_close","window":"skychat"}]]'); 0
+wait-eval agentWaits()
+eval-save secret agentCalls(-5)
+eval agentTerminal.lineEnter('[[tool desktop {"operation":"program_run","command":"cx --enable=file agent-hello.cx"}]]'); 0
 wait-eval document.querySelector("#agent-permission") !== null
 click #agent-permission button[data-answer="yes"]
-wait-eval !agentService.view().running
-eval-save flags agentService.view().talk.slice(-3).map((entry) => entry.kind + " " + entry.text).join("\n")
+wait-eval agentWaits()
+eval-save flags agentCalls(-1)
+# cx refuses a program for cx-tui that opens a file or calls the desktop tool.
+eval jsfs.writeFile("/tmp/cx-agent/work/key-open.cx", "package main\n\nimport \"sys/os\"\n\nfunc main() {\n\ti32.print(os.Open(\"/home/cx/skychat/secret-key.txt\"))\n}\n"); agentTerminal.lineEnter("/run key-open.cx"); 0
+wait-eval agentWaits()
+eval jsfs.writeFile("/tmp/cx-agent/work/client-run.cx", "package main\n\nimport \"sys/osproc\"\nimport \"sys/string\"\n\nfunc main() {\n\tvar runError i32\n\tvar exitCode i32\n\tvar answer str\n\trunError, exitCode, answer = osproc.Run(\"desktop -name desktop -input key-open.cx\", 0, 5000, \".\")\n\tstring.PrintLine(answer)\n}\n"); agentTerminal.lineEnter("/run client-run.cx"); 0
+wait-eval agentWaits()
+eval-save terminal-programs agentScreen()
 eval-save log document.querySelector("#log").textContent

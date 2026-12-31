@@ -1,0 +1,12 @@
+package cxosagent
+
+import "cxoswindow"
+
+// AgentRowFirstIndexFof is the index of the top row in the window. The typed
+// line has inputRowCount rows below agentRows.
+func AgentRowFirstIndexFof(agentState *AgentState, windowDef *cxoswindow.WindowDef, inputRowCount i32) (firstIndex i32) {
+	firstIndex = len(agentState.agentRows) + inputRowCount - AgentRowCountFof(windowDef) - agentState.agentScrolledRowCount
+	if firstIndex < 0 {
+		firstIndex = 0
+	}
+}

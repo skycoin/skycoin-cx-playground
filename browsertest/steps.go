@@ -322,7 +322,7 @@ var characterPunctuationCodes = map[rune]struct {
 	'/': {"Slash", false}, '?': {"Slash", true}, ';': {"Semicolon", false}, ':': {"Semicolon", true},
 	'=': {"Equal", false}, '+': {"Equal", true}, '[': {"BracketLeft", false}, '{': {"BracketLeft", true},
 	']': {"BracketRight", false}, '}': {"BracketRight", true}, '\\': {"Backslash", false}, '|': {"Backslash", true},
-	'`': {"Backquote", false}, '~': {"Backquote", true}, ' ': {"Space", false},
+	'`': {"Backquote", false}, '~': {"Backquote", true}, ' ': {"Space", false}, '(': {"Digit9", true}, ')': {"Digit0", true},
 }
 
 // characterCode returns the KeyboardEvent code of the key that types c on a

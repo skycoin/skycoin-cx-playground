@@ -1,9 +1,10 @@
 package cxosagent
 
-// AgentContentTextFof is the talk, one line for each row.
+// AgentContentTextFof is the terminal, one line for each row.
 func AgentContentTextFof(agentState *AgentState) (contentText str) {
 	contentText = agentState.agentBackendText
-	for rowIndex := 0; rowIndex < len(agentState.agentTalkRows); rowIndex++ {
-		contentText = sprintf("%s\n%s", contentText, agentState.agentTalkRows[rowIndex].agentTalkRowText)
+	for rowIndex := 0; rowIndex < len(agentState.agentRows); rowIndex++ {
+		contentText = sprintf("%s\n%s", contentText, agentState.agentRows[rowIndex].agentRowText)
 	}
+	contentText = sprintf("%s\n%s%s", contentText, agentState.agentOpenLine.agentRowText, agentState.agentInputText)
 }
