@@ -12,4 +12,4 @@ const AgentRowHeight = 17
 const AgentRowBottomSpacing = 8
 
 // AgentInputSizeMax is the most that a typed line holds, in bytes.
-const AgentInputSizeMax = 1000
+const AgentInputSizeMax = 1024

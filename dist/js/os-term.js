@@ -8,10 +8,10 @@
     const inputPath = folder + "/input_cx_command.txt";
     const outputPath = folder + "/output_cx_command.txt";
     const pollMilliseconds = 50;
-    // TERM keeps 200 to 300 lines, and adds this many in a frame with ease.
-    const linesWaitingMax = 300;
-    const linesInPartMax = 40;
-    const lineCharactersMax = 1000;
+    // TERM keeps 256 to 512 lines, and adds this many in a frame with ease.
+    const linesWaitingMax = 256;
+    const linesInPartMax = 32;
+    const lineCharactersMax = 1024;
 
     let lastNumber = 0;
     // The command of TERM until its last part is written.

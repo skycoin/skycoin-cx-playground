@@ -1,0 +1,26 @@
+package cxosskychat
+
+import "cxostext"
+import "cxoswindow"
+
+// SkychatScrollFon moves the messages by rowCount rows, to older messages when
+// it is positive. It stops at the oldest and at the newest message.
+func SkychatScrollFon(skychatState *SkychatState, windowState *cxoswindow.WindowState, rowCount i32) {
+	var skychatGid cxoswindow.WindowGid = windowState.windowAppGids[cxoswindow.AppIndexSkychat]
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[skychatGid.windowIndex]
+	var listHeight i32 = windowDef.windowHeight - SkychatInputFieldHeight - SkychatNoticeHeight - 18 - SkychatMessageListTop
+	var columnCount i32 = (windowDef.windowWidth - 2 * SkychatContentLeft) / 12
+	var scrolledRowCountMax i32 = SkychatMessageListRowCountFof(skychatState, columnCount) - listHeight / 17
+	var previousCount i32 = skychatState.skychatScrolledRowCount
+	skychatState.skychatScrolledRowCount = skychatState.skychatScrolledRowCount + rowCount
+	if skychatState.skychatScrolledRowCount > scrolledRowCountMax {
+		skychatState.skychatScrolledRowCount = scrolledRowCountMax
+	}
+	if skychatState.skychatScrolledRowCount < 0 {
+		skychatState.skychatScrolledRowCount = 0
+	}
+	if skychatState.skychatScrolledRowCount != previousCount {
+		cxostext.PageLogLinePrintFon(sprintf("skychat scrolled %d", skychatState.skychatScrolledRowCount))
+	}
+	cxoswindow.WindowAppRedrawRequestFon(windowState, cxoswindow.AppIndexSkychat)
+}

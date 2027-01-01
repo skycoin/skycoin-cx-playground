@@ -156,7 +156,8 @@ profile, and any script of the same web address, can read that file. The last 64
 messages are shown until the page is closed, none are stored.
 
 The keys are `` ` `` for the APPS menu, Tab to focus the next window,
-Escape to close the focused window and Ctrl with an arrow to move it. The
+Escape to close the focused window and Ctrl with an arrow to move it. The mouse
+wheel scrolls AGENT and SKYCHAT under the pointer, as the arrow keys do. The
 program prints a line for each window it opens, moves and closes, for each
 command of TERM and the frame rate every 5 seconds, which the browser tests
 read from `#log`.
@@ -227,6 +228,7 @@ folder and the skycoin-cx-playground-android files.
 | `cxos-boot` | DEEPLINE compiles in the page, shows its boot screen and reaches the desktop |
 | `cxos-window` | a click on an icon opens a window, a drag of its title bar moves it, its close box closes it, and the APPS menu and escape open and close another from the keyboard |
 | `cxos-window-two` | `new vault` in TERM opens a second VAULT window, which shows another folder and closes alone |
+| `cxos-mouse-wheel` | the mouse wheel scrolls AGENT to its oldest row and back, also in parts of a notch, and new rows do not move what the user reads |
 | `cxos-console` | commands typed into TERM run, and a file it writes is in bottle's filesystem |
 | `cxos-term-cx` | `cx`, `cx check`, `cx build` and `cxcorefile` typed into TERM, and an endless loop that Ctrl+C stops |
 | `cxos-files-kept` | a file written in TERM and a picture saved in Sketch are there after a reload |

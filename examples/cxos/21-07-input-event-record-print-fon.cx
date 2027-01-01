@@ -11,7 +11,7 @@ func InputEventRecordPrintFon(secondsSinceStart f64, inputEvent InputEvent) {
 	var replayTickNumber i32 = f64.i32(secondsSinceStart * i32.f64(ReplayTicksPerSecond)) + 1
 	var firstNumber i32 = inputEvent.inputEventKeyCode
 	var secondNumber i32 = inputEvent.inputEventModifierKeyBits
-	if inputEvent.inputEventCode == InputEventCodeMouseMove || inputEvent.inputEventCode == InputEventCodeWindowMove {
+	if inputEvent.inputEventCode == InputEventCodeMouseMove || inputEvent.inputEventCode == InputEventCodeMouseWheel || inputEvent.inputEventCode == InputEventCodeWindowMove {
 		firstNumber = inputEvent.inputEventX
 		secondNumber = inputEvent.inputEventY
 	} else if inputEvent.inputEventCode == InputEventCodeWindowOpen || inputEvent.inputEventCode == InputEventCodeWindowClose {

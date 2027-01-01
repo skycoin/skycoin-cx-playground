@@ -1,0 +1,7 @@
+contains before.txt agent scrolled 10
+same before.txt after.txt
+lacks log.txt error
+png newest
+png oldest
+png more
+differs newest.png oldest.png

@@ -4,51 +4,47 @@ import "cxostext"
 import "cxoswindow"
 import "sys/string"
 
-// AgentViewApplyFon takes what the terminal shows from the page. A line is
-// running, backend or the style of a line of the terminal, a space and the text.
+// AgentViewApplyFon takes what the terminal shows from the page. The first four
+// lines are running, backend, first, which is the number of the first line, and
+// the open line. The other lines are the terminal, each a style, a space and
+// the text. Only lines that were not there before are cut into rows, because a
+// cut of 1024 lines takes longer than a frame.
 func AgentViewApplyFon(agentState *AgentState, windowState *cxoswindow.WindowState, viewText str) {
-	global AgentRowStyleNames
-	var agentGid cxoswindow.WindowGid = windowState.windowAppGids[cxoswindow.AppIndexAgent]
-	var columnCount i32 = AgentColumnCountFof(&windowState.windowMgn.windowDefs[agentGid.windowIndex])
-	var noRows []AgentRow
+	var headTexts [4]str
+	var linesText str = viewText
+	for headIndex := 0; headIndex < len(headTexts); headIndex++ {
+		var lineEndIndex i32 = string.ByteIndexOfFirstSubstring(linesText, "\n")
+		if lineEndIndex < 0 {
+			return
+		}
+		headTexts[headIndex] = string.SubstringByByteRange(linesText, 0, lineEndIndex)
+		linesText = string.SubstringByByteRange(linesText, lineEndIndex + 1, string.ByteLength(linesText))
+	}
+	var firstNumber i32
+	var firstNumberValid bool
+	firstNumber, firstNumberValid = cxostext.DecimalNumberFof(AgentLineValueFof(headTexts[2]))
+	if !firstNumberValid {
+		return
+	}
 	agentState.agentViewText = viewText
-	agentState.agentRows = noRows
-	agentState.agentOpenLine = AgentRow{}
-	var viewLines []cxostext.TextLine = cxostext.TextLinesFof(viewText)
-	for lineIndex := 0; lineIndex < len(viewLines); lineIndex++ {
-		var lineText str = viewLines[lineIndex].textLineText
-		var spaceIndex i32 = string.ByteIndexOfFirstSubstring(lineText, " ")
-		if spaceIndex < 0 {
-			continue
-		}
-		var lineName str = string.SubstringByByteRange(lineText, 0, spaceIndex)
-		var valueText str = string.SubstringByByteRange(lineText, spaceIndex + 1, string.ByteLength(lineText))
-		if string.EqualityByByteValue(lineName, "running") {
-			agentState.agentRunning = string.EqualityByByteValue(valueText, "yes")
-		} else if string.EqualityByByteValue(lineName, "backend") {
-			agentState.agentBackendText = valueText
-		}
-		for styleIndex := 0; styleIndex < len(AgentRowStyleNames); styleIndex++ {
-			if !string.EqualityByByteValue(lineName, AgentRowStyleNames[styleIndex]) {
-				continue
-			}
-			var row AgentRow = AgentRow{agentRowText: valueText, agentRowStyleCode: styleIndex}
-			if lineIndex == len(viewLines) - 1 {
-				agentState.agentOpenLine = row
-			} else if string.ByteLength(valueText) == 0 {
-				agentState.agentRows = append(agentState.agentRows, row)
-			} else {
-				var rowLines []cxostext.TextLine = cxostext.TextRowsFof(valueText, columnCount)
-				for rowIndex := 0; rowIndex < len(rowLines); rowIndex++ {
-					row.agentRowText = rowLines[rowIndex].textLineText
-					agentState.agentRows = append(agentState.agentRows, row)
-					// Only the first row of a typed line has the prompt.
-					if styleIndex == AgentRowStyleCodePrompt {
-						row.agentRowStyleCode = AgentRowStyleCodeText
-					}
-				}
-			}
-		}
+	agentState.agentRunning = string.EqualityByByteValue(AgentLineValueFof(headTexts[0]), "yes")
+	agentState.agentBackendText = AgentLineValueFof(headTexts[1])
+	agentState.agentOpenLine = AgentRow{agentRowText: AgentLineValueFof(headTexts[3]), agentRowStyleCode: AgentLineStyleCodeFof(headTexts[3])}
+	AgentRowsOfOldLinesRemoveFon(agentState, firstNumber)
+	var keptSize i32 = string.ByteLength(agentState.agentLinesText)
+	if string.ByteLength(linesText) < keptSize || !string.EqualityByByteValue(string.SubstringByByteRange(linesText, 0, keptSize), agentState.agentLinesText) {
+		var noRows []AgentRow
+		agentState.agentRows = noRows
+		agentState.agentNextLineNumber = firstNumber
+		agentState.agentScrolledRowCount = 0
+		keptSize = 0
+	}
+	agentState.agentLinesText = linesText
+	var previousRowCount i32 = len(agentState.agentRows)
+	AgentRowsAppendFon(agentState, windowState, string.SubstringByByteRange(linesText, keptSize, string.ByteLength(linesText)))
+	// New rows at the end do not move the older rows that the user reads.
+	if agentState.agentScrolledRowCount > 0 {
+		AgentScrollFon(agentState, windowState, len(agentState.agentRows) - previousRowCount)
 	}
 	cxoswindow.WindowAppRedrawRequestFon(windowState, cxoswindow.AppIndexAgent)
 }

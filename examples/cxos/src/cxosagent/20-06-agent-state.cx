@@ -12,6 +12,9 @@ type AgentState struct {
 	// True while cx-tui does not wait for a line.
 	agentRunning bool
 	agentBackendText str
+	// The lines of the terminal that agentRows has, as the page wrote them.
+	agentLinesText str
+	agentNextLineNumber i32
 	agentRows []AgentRow
 	// The last line of the terminal, where the user types, such as "you> ".
 	agentOpenLine AgentRow

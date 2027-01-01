@@ -9,8 +9,9 @@
     const workFolder = folder + "/work";
     const sourceFolder = folder + "/cx-tui";
     const programPath = "/opt/cx-agent/cx-agent.wasm";
-    const screenLineCountMax = 1000;
-    const callCountMax = 200;
+    const screenLineCountMax = 1024;
+    const screenLineCountDropped = 256;
+    const callCountMax = 256;
     const requestPrompt = "you> ";
     const sourcePrompt = "cx| ";
     const escapeSequence = /^\x1b\[([0-9;]*)([A-Za-z])/;
@@ -22,6 +23,8 @@
     let session = null;
     // A line is {style, text}. The last one has no line end yet.
     let screenLines = [{style: "text", text: ""}];
+    // How many lines left screenLines since the last clear.
+    let screenLineFirst = 0;
     let calls = [];
     const listeners = [];
 
@@ -47,6 +50,7 @@
                 rest = rest.slice(found[0].length);
                 if (found[2] === "J") {
                     screenLines = [{style: "text", text: ""}];
+                    screenLineFirst = 0;
                 } else if (found[2] === "m") {
                     const style = styles[Number(found[1])] || "text";
                     screen.style = screen.style === "bold" && style === "green" ? "prompt" : style;
@@ -54,7 +58,12 @@
             } else if (rest[0] === "\n") {
                 rest = rest.slice(1);
                 screenLines.push({style: "text", text: ""});
-                screenLines = screenLines.slice(-screenLineCountMax);
+                // The oldest lines leave 256 at a time, so most changes only
+                // add lines, which the window AGENT takes faster.
+                if (screenLines.length > screenLineCountMax) {
+                    screenLines = screenLines.slice(screenLineCountDropped);
+                    screenLineFirst += screenLineCountDropped;
+                }
             } else {
                 const end = rest.search(/[\x1b\n]/);
                 const part = end < 0 ? rest : rest.slice(0, end);
@@ -284,6 +293,7 @@
             end();
         }
         screenLines = [{style: "text", text: ""}];
+        screenLineFirst = 0;
         calls = [];
         start();
     }
@@ -291,7 +301,7 @@
     // view is what the window shows. calls has the calls of the desktop tool
     // with their answers, and the numbers of a program that ran.
     function view() {
-        return {lines: screenLines.slice(), running: running(), backend: agentSetting.backendRead(), calls: calls.slice()};
+        return {lines: screenLines.slice(), lineFirst: screenLineFirst, running: running(), backend: agentSetting.backendRead(), calls: calls.slice()};
     }
 
     globalThis.agentTerminal = {

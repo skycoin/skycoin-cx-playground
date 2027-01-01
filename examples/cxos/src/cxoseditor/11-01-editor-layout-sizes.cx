@@ -8,4 +8,4 @@ const EditorColumnWidth = 12
 const EditorStatusHeight = 24
 
 // EditorFileSizeMax is the largest file that the editor opens, in bytes.
-const EditorFileSizeMax = 100000
+const EditorFileSizeMax = 128 * 1024

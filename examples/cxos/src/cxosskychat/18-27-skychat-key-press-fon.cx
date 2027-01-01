@@ -33,12 +33,9 @@ func SkychatKeyPressFon(skychatState *SkychatState, windowState *cxoswindow.Wind
 	if keyCode == cxostext.KeyCodeEnter {
 		SkychatMessageSendFon(skychatState)
 	} else if keyCode == cxostext.KeyCodeArrowUp {
-		skychatState.skychatScrolledRowCount = skychatState.skychatScrolledRowCount + 3
+		SkychatScrollFon(skychatState, windowState, 3)
 	} else if keyCode == cxostext.KeyCodeArrowDown {
-		skychatState.skychatScrolledRowCount = skychatState.skychatScrolledRowCount - 3
-		if skychatState.skychatScrolledRowCount < 0 {
-			skychatState.skychatScrolledRowCount = 0
-		}
+		SkychatScrollFon(skychatState, windowState, -3)
 	} else if keyCode == cxostext.KeyCodeBackspace {
 		if inputLength > 0 {
 			skychatState.skychatInputText = string.SubstringByByteRange(skychatState.skychatInputText, 0, inputLength - 1)
@@ -46,7 +43,7 @@ func SkychatKeyPressFon(skychatState *SkychatState, windowState *cxoswindow.Wind
 	} else {
 		var characterCode i32 = cxostext.KeyCharacterFof(keyCode, modifierKeyBits)
 		if characterCode > 0 && inputLength >= SkychatInputSizeMax {
-			SkychatNoticeSetFon(skychatState, "A message can have 1000 characters.", true)
+			SkychatNoticeSetFon(skychatState, "A message can have 1024 characters.", true)
 		} else if characterCode > 0 {
 			skychatState.skychatInputText = sprintf("%s%s", skychatState.skychatInputText, cxostext.CharacterStringFof(characterCode))
 			SkychatNoticeSetFon(skychatState, "", false)

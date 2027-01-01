@@ -1,0 +1,25 @@
+package cxosagent
+
+import "cxostext"
+import "cxoswindow"
+
+// AgentScrollFon moves the rows by rowCount, to older rows when it is positive.
+// It stops at the oldest and at the newest row.
+func AgentScrollFon(agentState *AgentState, windowState *cxoswindow.WindowState, rowCount i32) {
+	var agentGid cxoswindow.WindowGid = windowState.windowAppGids[cxoswindow.AppIndexAgent]
+	var windowDef *cxoswindow.WindowDef = &windowState.windowMgn.windowDefs[agentGid.windowIndex]
+	var inputRows []cxostext.TextLine = AgentInputRowsFof(agentState, AgentColumnCountFof(windowDef))
+	var scrolledRowCountMax i32 = len(agentState.agentRows) + len(inputRows) - AgentRowCountFof(windowDef)
+	var previousCount i32 = agentState.agentScrolledRowCount
+	agentState.agentScrolledRowCount = agentState.agentScrolledRowCount + rowCount
+	if agentState.agentScrolledRowCount > scrolledRowCountMax {
+		agentState.agentScrolledRowCount = scrolledRowCountMax
+	}
+	if agentState.agentScrolledRowCount < 0 {
+		agentState.agentScrolledRowCount = 0
+	}
+	if agentState.agentScrolledRowCount != previousCount {
+		cxostext.PageLogLinePrintFon(sprintf("agent scrolled %d", agentState.agentScrolledRowCount))
+	}
+	cxoswindow.WindowAppRedrawRequestFon(windowState, cxoswindow.AppIndexAgent)
+}

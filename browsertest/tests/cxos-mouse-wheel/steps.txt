@@ -1,0 +1,37 @@
+# The mouse wheel scrolls the terminal in AGENT. The test writes the file that
+# the page gives to DEEPLINE, so the number of rows is known.
+open /os.html
+wait-eval document.querySelector("#log").textContent.includes("boot ")
+key Enter
+wait 500
+click-at #cxfx-canvas 64 608
+wait-text #log open agent
+wait-eval !agentTerminal.view().running && agentTerminal.view().lines.at(-1).text === "you> "
+wait 500
+eval window.viewLines = (count) => jsfs.writeFile("/home/cx/deepline/agent-link/view.txt", "running no\nbackend test\nfirst 0\nprompt you> \n" + Array.from({length: count}, (_, index) => "text line " + (index + 1) + "\n").join("")); window.wheel = (deltaY) => { document.getElementById("cxfx-canvas").dispatchEvent(new WheelEvent("wheel", {deltaY, bubbles: true, cancelable: true})); }; window.scrolled = () => (document.getElementById("log").textContent.match(/agent scrolled \d+/g) || []).join(", "); viewLines(300)
+wait 500
+# The pointer stands over the text. Three half notches scroll 4 rows.
+click-at #cxfx-canvas 400 400
+screenshot newest
+eval wheel(-100)
+wait-eval scrolled().endsWith("scrolled 3")
+eval wheel(-50); wheel(-50); wheel(-50)
+wait-eval scrolled().endsWith("scrolled 7")
+key ArrowUp
+wait-eval scrolled().endsWith("scrolled 10")
+# The oldest row is the end, and new rows do not move the rows on the screen.
+eval wheel(-100000)
+wait 500
+screenshot oldest
+eval window.oldest = Number(scrolled().split(" ").at(-1)); viewLines(305)
+wait-eval Number(scrolled().split(" ").at(-1)) === oldest + 5
+screenshot more
+eval wheel(100000)
+wait-eval scrolled().endsWith("scrolled 0")
+# Over the desktop, the wheel does nothing.
+eval-save before scrolled()
+click-at #cxfx-canvas 600 705
+eval wheel(-100)
+wait 500
+eval-save after scrolled()
+eval-save log document.getElementById("log").textContent

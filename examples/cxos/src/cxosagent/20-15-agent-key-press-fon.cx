@@ -23,14 +23,9 @@ func AgentKeyPressFon(agentState *AgentState, windowState *cxoswindow.WindowStat
 			agentState.agentRunning = true
 		}
 	} else if keyCode == cxostext.KeyCodeArrowUp {
-		if agentState.agentScrolledRowCount < len(agentState.agentRows) {
-			agentState.agentScrolledRowCount = agentState.agentScrolledRowCount + 3
-		}
+		AgentScrollFon(agentState, windowState, 3)
 	} else if keyCode == cxostext.KeyCodeArrowDown {
-		agentState.agentScrolledRowCount = agentState.agentScrolledRowCount - 3
-		if agentState.agentScrolledRowCount < 0 {
-			agentState.agentScrolledRowCount = 0
-		}
+		AgentScrollFon(agentState, windowState, -3)
 	} else if keyCode == cxostext.KeyCodeBackspace {
 		if inputLength > 0 {
 			agentState.agentInputText = string.SubstringByByteRange(agentState.agentInputText, 0, inputLength - 1)

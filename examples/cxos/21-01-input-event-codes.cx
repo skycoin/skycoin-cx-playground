@@ -10,8 +10,10 @@ const (
 	InputEventCodeWindowOpen
 	InputEventCodeWindowClose
 	InputEventCodeWindowMove
+	// The mouse wheel scrolls by Y rows, to older rows when Y is positive.
+	InputEventCodeMouseWheel
 	InputEventCodeCount
 )
 
 // The name of each event in the text of a recording.
-var InputEventNames []str = []str{"key", "press", "release", "move", "windowopen", "windowclose", "windowmove"}
+var InputEventNames []str = []str{"key", "press", "release", "move", "windowopen", "windowclose", "windowmove", "wheel"}

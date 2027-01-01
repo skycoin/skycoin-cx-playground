@@ -1,0 +1,17 @@
+package cxosskychat
+
+import "cxostext"
+import "sys/string"
+
+// SkychatMessageListRowCountFof is how many rows the messages with the peer
+// take. Each message has one row more than its text.
+func SkychatMessageListRowCountFof(skychatState *SkychatState, columnCount i32) (rowCount i32) {
+	var messageNumber i32 = skychatState.skychatMessageCount - 1
+	for messageNumber >= 0 && skychatState.skychatMessageCount - messageNumber <= len(skychatState.skychatMessages) {
+		var messageIndex i32 = messageNumber % len(skychatState.skychatMessages)
+		if string.EqualityByByteValue(skychatState.skychatMessages[messageIndex].skychatMessagePeerPublicKeyText, skychatState.skychatPeerPublicKeyText) {
+			rowCount = rowCount + 1 + len(cxostext.TextRowsFof(skychatState.skychatMessages[messageIndex].skychatMessageText, columnCount))
+		}
+		messageNumber--
+	}
+}

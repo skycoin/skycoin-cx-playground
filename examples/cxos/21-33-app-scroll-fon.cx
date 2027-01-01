@@ -1,0 +1,17 @@
+package main
+
+import "cxoswindow"
+import "cxosskychat"
+import "cxosagent"
+
+// AppScrollFon scrolls the app of a window by rows, to older rows when rowCount
+// is positive.
+func AppScrollFon(cxosState *CxosState, windowGid cxoswindow.WindowGid, rowCount i32) {
+	var windowState *cxoswindow.WindowState = &cxosState.windowState
+	var appIndex i32 = windowState.windowMgn.windowDefs[windowGid.windowIndex].windowAppIndex
+	if appIndex == cxoswindow.AppIndexSkychat {
+		cxosskychat.SkychatScrollFon(&cxosState.skychatState, windowState, rowCount)
+	} else if appIndex == cxoswindow.AppIndexAgent {
+		cxosagent.AgentScrollFon(&cxosState.agentState, windowState, rowCount)
+	}
+}

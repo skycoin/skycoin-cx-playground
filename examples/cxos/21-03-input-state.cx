@@ -7,4 +7,6 @@ type InputState struct {
 	// True when the program argument record asks to print each event.
 	inputRecording bool
 	inputRecordingStartSeconds f64
+	// The part of a row that the mouse wheel turned and that no event has yet.
+	inputMouseWheelRows f64
 }
