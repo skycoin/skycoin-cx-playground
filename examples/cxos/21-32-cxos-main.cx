@@ -49,6 +49,7 @@ func main() {
 	glfw.SetKeyCallback(glfwWindowIdentifier, InputKeyEventReceiveFon)
 	glfw.SetMouseButtonCallback(glfwWindowIdentifier, InputMouseButtonEventReceiveFon)
 	glfw.SetCursorPosCallback(glfwWindowIdentifier, InputMousePositionEventReceiveFon)
+	glfw.SetScrollCallback(glfwWindowIdentifier, InputMouseWheelEventReceiveFon)
 	cxosState.tickTimeSeconds = glfw.GetTime()
 	cxosState.bootScreenState.bootScreenStartSeconds = cxosState.tickTimeSeconds
 	cxosState.inputState.inputRecordingStartSeconds = cxosState.tickTimeSeconds

@@ -1,0 +1,31 @@
+package cxosagent
+
+import "cxostext"
+import "cxoswindow"
+import "sys/string"
+
+// AgentRowsAppendFon cuts new lines of the terminal into rows of the window.
+func AgentRowsAppendFon(agentState *AgentState, windowState *cxoswindow.WindowState, newLinesText str) {
+	var agentGid cxoswindow.WindowGid = windowState.windowAppGids[cxoswindow.AppIndexAgent]
+	var columnCount i32 = AgentColumnCountFof(&windowState.windowMgn.windowDefs[agentGid.windowIndex])
+	var newLines []cxostext.TextLine = cxostext.TextLinesFof(newLinesText)
+	for lineIndex := 0; lineIndex < len(newLines); lineIndex++ {
+		var valueText str = AgentLineValueFof(newLines[lineIndex].textLineText)
+		var row AgentRow = AgentRow{agentRowStyleCode: AgentLineStyleCodeFof(newLines[lineIndex].textLineText), agentRowLineNumber: agentState.agentNextLineNumber}
+		agentState.agentNextLineNumber++
+		if string.ByteLength(valueText) <= columnCount {
+			row.agentRowText = valueText
+			agentState.agentRows = append(agentState.agentRows, row)
+			continue
+		}
+		var rowLines []cxostext.TextLine = cxostext.TextRowsFof(valueText, columnCount)
+		for rowIndex := 0; rowIndex < len(rowLines); rowIndex++ {
+			row.agentRowText = rowLines[rowIndex].textLineText
+			agentState.agentRows = append(agentState.agentRows, row)
+			// Only the first row of a typed line has the prompt.
+			if row.agentRowStyleCode == AgentRowStyleCodePrompt {
+				row.agentRowStyleCode = AgentRowStyleCodeText
+			}
+		}
+	}
+}

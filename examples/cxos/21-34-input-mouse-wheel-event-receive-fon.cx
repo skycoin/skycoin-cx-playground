@@ -1,0 +1,17 @@
+package main
+
+// InputMouseWheelRowsPerNotch is how many rows one notch of the wheel scrolls.
+const InputMouseWheelRowsPerNotch = 3.0D
+
+// InputMouseWheelEventReceiveFon adds an event for the whole rows. A touchpad
+// sends parts of a notch, and the rest counts for the next event.
+func InputMouseWheelEventReceiveFon(glfwWindowIdentifier i32, offsetX f64, offsetY f64) {
+	global CxosStateGlobal
+	var inputState *InputState = &CxosStateGlobal.inputState
+	inputState.inputMouseWheelRows = inputState.inputMouseWheelRows + offsetY * InputMouseWheelRowsPerNotch
+	var rowCount i32 = f64.i32(inputState.inputMouseWheelRows)
+	if rowCount != 0 {
+		inputState.inputMouseWheelRows = inputState.inputMouseWheelRows - i32.f64(rowCount)
+		InputEventAddFon(inputState, InputEvent{inputEventCode: InputEventCodeMouseWheel, inputEventY: rowCount})
+	}
+}

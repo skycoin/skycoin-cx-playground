@@ -4,4 +4,6 @@ package cxosagent
 type AgentRow struct {
 	agentRowText str
 	agentRowStyleCode i32
+	// The line of the terminal that the row belongs to, counted since a clear.
+	agentRowLineNumber i32
 }

@@ -96,17 +96,36 @@
     // src/cxosagent.
     const viewPath = linkFolder + "/view.txt";
     const actionPath = linkFolder + "/action.txt";
-    const viewLineCountMax = 200;
     const actionMillisecondsBetween = 100;
 
-    // viewWrite writes the end of the terminal. The font of DEEPLINE has only
-    // the ASCII characters.
+    // viewWrite writes the terminal for AgentViewApplyFon, the open line before
+    // the others. The font of DEEPLINE has only the ASCII characters.
     function viewWrite() {
         const view = agentTerminal.view();
+        const lineTexts = view.lines.map(({style, text}) => style + " " + text.replace(/\t/g, "    "));
+        const openLineText = lineTexts.pop();
         jsfs.mkdirp(linkFolder);
         jsfs.writeFile(viewPath, ["running " + (view.running ? "yes" : "no"),
             "backend " + (view.backend === "" ? "stand-in model, fixed steps only" : "model at " + view.backend),
-            ...view.lines.slice(-viewLineCountMax).map(({style, text}) => style + " " + text.replace(/\t/g, "    "))].join("\n").replace(/[^\x20-\x7e\n]/gu, "?") + "\n");
+            "first " + view.lineFirst, openLineText, ...lineTexts].join("\n").replace(/[^\x20-\x7e\n]/gu, "?") + "\n");
+    }
+
+    // viewWriteSoon writes once for all the changes of a short time, and at once
+    // when cx-tui starts or stops to work, so that Enter is taken without delay.
+    let viewWriteTimer = 0;
+    let runningWritten = null;
+    function viewWriteSoon() {
+        if (agentTerminal.view().running !== runningWritten) {
+            runningWritten = agentTerminal.view().running;
+            clearTimeout(viewWriteTimer);
+            viewWriteTimer = 0;
+            viewWrite();
+            return;
+        }
+        viewWriteTimer ||= setTimeout(() => {
+            viewWriteTimer = 0;
+            viewWrite();
+        }, actionMillisecondsBetween / 2);
     }
 
     // actionRead does what the user asked for in the window AGENT.
@@ -142,7 +161,7 @@
         }
     }
 
-    agentTerminal.changeListen(viewWrite);
+    agentTerminal.changeListen(viewWriteSoon);
     viewWrite();
     setInterval(actionRead, actionMillisecondsBetween);
 })();

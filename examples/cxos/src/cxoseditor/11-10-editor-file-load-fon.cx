@@ -13,7 +13,7 @@ func EditorFileLoadFon(editorFileDef *EditorFileDef, windowState *cxoswindow.Win
 		return
 	}
 	if string.ByteLength(readResult.fileText) > EditorFileSizeMax {
-		editorFileDef.editorNoticeText = "the file is too large, the editor opens up to 100 KB"
+		editorFileDef.editorNoticeText = "the file is too large, the editor opens up to 128 KiB"
 		return
 	}
 	editorFileDef.editorFilePath = filePath

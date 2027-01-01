@@ -2,8 +2,9 @@ package main
 
 import "cxoswindow"
 
-// InputEvent is one key press, one press, release or move of the mouse, or one
-// change of a window. X and Y are the point of the screen of a move.
+// InputEvent is one key press, one press, release, move or wheel turn of the
+// mouse, or one change of a window. X and Y are the point of the screen of a
+// move, and Y is the rows of a wheel turn.
 type InputEvent struct {
 	inputEventCode i32
 	inputEventKeyCode i32

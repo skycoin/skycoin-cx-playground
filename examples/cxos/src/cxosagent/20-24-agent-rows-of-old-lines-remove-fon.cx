@@ -1,0 +1,25 @@
+package cxosagent
+
+import "sys/string"
+
+// AgentRowsOfOldLinesRemoveFon removes the rows of the lines before firstNumber,
+// which the terminal does not keep any more.
+func AgentRowsOfOldLinesRemoveFon(agentState *AgentState, firstNumber i32) {
+	if len(agentState.agentRows) == 0 || agentState.agentRows[0].agentRowLineNumber >= firstNumber {
+		return
+	}
+	for lineNumber := agentState.agentRows[0].agentRowLineNumber; lineNumber < firstNumber; lineNumber++ {
+		var lineEndIndex i32 = string.ByteIndexOfFirstSubstring(agentState.agentLinesText, "\n")
+		agentState.agentLinesText = string.SubstringByByteRange(agentState.agentLinesText, lineEndIndex + 1, string.ByteLength(agentState.agentLinesText))
+		if lineEndIndex < 0 {
+			break
+		}
+	}
+	var keptRows []AgentRow
+	for rowIndex := 0; rowIndex < len(agentState.agentRows); rowIndex++ {
+		if agentState.agentRows[rowIndex].agentRowLineNumber >= firstNumber {
+			keptRows = append(keptRows, agentState.agentRows[rowIndex])
+		}
+	}
+	agentState.agentRows = keptRows
+}

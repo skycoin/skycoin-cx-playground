@@ -4,7 +4,7 @@ import "cxoswindow"
 import "sys/string"
 
 // TermOutputPrintFon adds a text to the output, on more lines when it is wider
-// than the window. It keeps the last 200 to 300 lines.
+// than the window. It keeps the last 256 to 512 lines.
 func TermOutputPrintFon(termState *TermState, windowState *cxoswindow.WindowState, text str, lineStyleCode i32) {
 	var termGid cxoswindow.WindowGid = windowState.windowAppGids[cxoswindow.AppIndexTerm]
 	var columnCount i32 = (windowState.windowMgn.windowDefs[termGid.windowIndex].windowWidth - 16) / 12
@@ -14,9 +14,9 @@ func TermOutputPrintFon(termState *TermState, windowState *cxoswindow.WindowStat
 		remainingText = string.SubstringByByteRange(remainingText, columnCount, string.ByteLength(remainingText))
 	}
 	termState.termOutputLines = append(termState.termOutputLines, TermLine{termLineText: remainingText, termLineStyleCode: lineStyleCode})
-	if len(termState.termOutputLines) > 300 {
+	if len(termState.termOutputLines) > 512 {
 		var keptLines []TermLine
-		for lineIndex := len(termState.termOutputLines) - 200; lineIndex < len(termState.termOutputLines); lineIndex++ {
+		for lineIndex := len(termState.termOutputLines) - 256; lineIndex < len(termState.termOutputLines); lineIndex++ {
 			keptLines = append(keptLines, termState.termOutputLines[lineIndex])
 		}
 		termState.termOutputLines = keptLines

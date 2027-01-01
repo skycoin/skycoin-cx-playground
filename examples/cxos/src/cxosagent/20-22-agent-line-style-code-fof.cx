@@ -1,0 +1,20 @@
+package cxosagent
+
+import "sys/string"
+
+// AgentLineStyleCodeFof is the code of the style before the first space of a
+// line of the page, or AgentRowStyleCodeText for a style that it does not know.
+func AgentLineStyleCodeFof(lineText str) (styleCode i32) {
+	global AgentRowStyleNames
+	var spaceIndex i32 = string.ByteIndexOfFirstSubstring(lineText, " ")
+	if spaceIndex < 0 {
+		return
+	}
+	var styleName str = string.SubstringByByteRange(lineText, 0, spaceIndex)
+	for styleIndex := 0; styleIndex < len(AgentRowStyleNames); styleIndex++ {
+		if string.EqualityByByteValue(styleName, AgentRowStyleNames[styleIndex]) {
+			styleCode = styleIndex
+			return
+		}
+	}
+}

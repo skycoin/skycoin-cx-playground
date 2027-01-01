@@ -4,7 +4,7 @@
 (function () {
     "use strict";
 
-    const textSizeMax = 16000;
+    const textSizeMax = 16 * 1024;
 
     // pathCheck returns the full path of a file below the home folder, or
     // throws. Folders with secrets are refused.

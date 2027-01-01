@@ -19,4 +19,4 @@ const SkychatNoticeHeight = 22
 const SkychatPublicKeyRowColumnCount = 33
 
 // SkychatInputSizeMax is the most that the message field takes, in bytes.
-const SkychatInputSizeMax = 1000
+const SkychatInputSizeMax = 1024

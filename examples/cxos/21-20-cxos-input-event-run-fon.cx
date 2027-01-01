@@ -33,6 +33,11 @@ func CxosInputEventRunFon(cxosState *CxosState, inputEvent InputEvent) {
 		if cxoswindow.WindowGidLiveFof(windowState, contentGid) {
 			AppMousePressFon(cxosState, contentGid, contentX, contentY)
 		}
+	} else if inputEvent.inputEventCode == InputEventCodeMouseWheel {
+		var wheelGid cxoswindow.WindowGid = cxoswindow.WindowAtPointGidFof(windowState, cxoswindow.DeskCodeDeepline, screenState.screenMouseX, screenState.screenMouseY)
+		if cxoswindow.WindowGidLiveFof(windowState, wheelGid) {
+			AppScrollFon(cxosState, wheelGid, inputEvent.inputEventY)
+		}
 	} else if inputEvent.inputEventCode == InputEventCodeWindowOpen {
 		cxoswindow.WindowCommandAddFon(windowState, cxoswindow.WindowCommandCodeOpen, inputEvent.inputEventWindowGid, 0, 0)
 	} else if inputEvent.inputEventCode == InputEventCodeWindowClose {

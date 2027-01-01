@@ -16,10 +16,10 @@
     const outcomeContextFull = "3";
     const programPath = "/opt/cx-agent/cx-agent.wasm";
     // What a new task tells the model of the talk so far, in characters.
-    const talkSizeMax = 8000;
+    const talkSizeMax = 8 * 1024;
 
     // How much of an answer of the desktop the talk shows, in characters.
-    const resultSizeMax = 300;
+    const resultSizeMax = 256;
 
     let desktop = null;
     let process = null;

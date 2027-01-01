@@ -1,0 +1,11 @@
+package cxosagent
+
+import "sys/string"
+
+// AgentLineValueFof is the text after the first space of a line of the page.
+func AgentLineValueFof(lineText str) (valueText str) {
+	var spaceIndex i32 = string.ByteIndexOfFirstSubstring(lineText, " ")
+	if spaceIndex >= 0 {
+		valueText = string.SubstringByByteRange(lineText, spaceIndex + 1, string.ByteLength(lineText))
+	}
+}

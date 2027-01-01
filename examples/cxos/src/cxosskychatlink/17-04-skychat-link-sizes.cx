@@ -12,4 +12,4 @@ const SkychatPublicKeyTextSize = 66
 // public key as text, and the message text.
 const SkychatLinkFrameHeadSize = 4
 const SkychatLinkFrameTextStart = 86
-const SkychatLinkFrameSizeMax = 131072
+const SkychatLinkFrameSizeMax = 128 * 1024
